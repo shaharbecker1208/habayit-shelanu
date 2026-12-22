@@ -15,6 +15,7 @@ function supabaseApi({url, key}) {
     /* false: Supabase is set to confirm addresses first, so there is no session yet */
     async signUp(email, password) { return !!must(await sb.auth.signUp({email, password, options: {emailRedirectTo: location.origin}})).session; },
     async signOut() { await sb.auth.signOut(); },
+    async setPassword(password) { must(await sb.auth.updateUser({password})); },
     async homes() { return must(await sb.from('homes').select('*').order('created_at')).map(camel); },
     async load(t, home) {
       const out = [];

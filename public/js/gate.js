@@ -35,7 +35,8 @@ const suits = s => { const p = g.members.filter(m => m.kind === 'pet').map(m => 
 
 const VIEWS = {
   auth: () => `<div class="hero"><h1>הבית שלנו</h1><p>${g.invite ? `${esc(g.invite.member)}, מחכים לך ב״${esc(g.invite.home)}״` : 'מטלות הבית, אבל בכיף'}</p></div><form class="panel" data-gs="${g.up ? 'up' : 'in'}">
-    <h2>${g.up ? 'נעים להכיר' : 'טוב שחזרת'}</h2>${gIn('email', 'אימייל', 'type="email" dir="ltr" autocomplete="email" required')}${gIn('pw', 'סיסמה', `type="password" dir="ltr" minlength="8" autocomplete="${g.up ? 'new-password' : 'current-password'}" required`)}
+    <h2>${g.up ? 'נעים להכיר' : 'טוב שחזרת'}</h2>${gIn('email', 'אימייל', 'type="email" dir="ltr" autocomplete="email" required')}${gIn('pw', 'סיסמה', `type="${g.show ? 'text' : 'password'}" dir="ltr" autocapitalize="none" autocorrect="off" spellcheck="false" minlength="8" autocomplete="${g.up ? 'new-password' : 'current-password'}" required`)}
+    <button type="button" class="link" data-g="show" data-k="show" aria-pressed="${!!g.show}">${g.show ? 'הסתרת הסיסמה' : 'הצגת הסיסמה'}</button>
     ${g.up ? '<p class="note">לפחות 8 תווים.</p>' : ''}${gErr()}<button class="btn" ${g.wait ? 'disabled' : ''}>${g.wait ? 'רגע…' : g.up ? 'הרשמה' : 'כניסה'}</button>
     <button type="button" class="link" data-g="flip">${g.up ? 'כבר יש לי חשבון' : 'עוד אין לי חשבון'}</button></form>${g.invite ? '' : '<button class="link" data-g="demo" style="display:block;margin:18px auto 0">לנסות בלי להירשם</button>'}`,
   setup: () => `<div class="hero"><h1>הבית שלנו</h1><p>האתר כמעט מוכן. נשאר לחבר אותו למאגר הנתונים.</p></div><div class="panel"><h2>בינתיים אפשר לשחק</h2><p class="note">מה שעושים בגרסת הניסיון נשמר רק בדפדפן הזה.</p>${gBtn('demo', 'לנסות את האפליקציה')}</div>`,
@@ -52,7 +53,11 @@ const VIEWS = {
 const authErr = e => ({invalid_credentials: 'האימייל או הסיסמה לא נכונים.', user_already_exists: 'כבר יש חשבון עם האימייל הזה.', weak_password: 'הסיסמה קלה מדי לניחוש. נסו אחת אחרת.', email_not_confirmed: 'צריך קודם לאשר את המייל ששלחנו.', signup_disabled: 'ההרשמה סגורה כרגע.', email_address_invalid: 'האימייל לא נראה תקין.', over_request_rate_limit: 'יותר מדי ניסיונות. נסו שוב עוד כמה דקות.', over_email_send_rate_limit: 'יותר מדי ניסיונות. נסו שוב עוד כמה דקות.'})[e?.code] || 'לא הצלחנו להתחבר. בדקו את החיבור ונסו שוב.';
 const inviteCode = () => new URLSearchParams(location.search).get('join');
 const dropInvite = () => history.replaceState(null, '', location.pathname);
+/* phones can fill the fields in without telling the page, so read what is really there */
+const gRead = () => document.querySelectorAll('#gate [data-gf]').forEach(n => g[n.dataset.gf] = n.value);
+const HEB = /[\u0590-\u05ff]/;
 const G = {
+  show: () => { gRead(); gate.show({show: !g.show}); },
   flip: () => gate.show({up: !g.up, err: ''}), back: () => gate.show({view: 'auth', up: false, err: ''}), cancel: () => gate.hide(),
   demo: () => { LS.set('habayit.mode', 'demo'); location.href = location.pathname; },
   kind: v => { g.kind = v; g.members = HOME_KINDS[v][1].map((k, i) => ({...newMember(k, i), name: g.members?.[i]?.kind === k ? g.members[i].name : ''})); gate.paint(); },
@@ -84,9 +89,10 @@ $('#gate').addEventListener('click', e => {
 $('#gate').addEventListener('input', e => { const d = e.target.dataset; if (d.gf) g[d.gf] = e.target.value; if (d.gm) g.members.find(x => x.key === g.key)[d.gm] = e.target.value; });
 $('#gate').addEventListener('change', async e => { if (e.target.id !== 'g-file') return; try { const o = JSON.parse(await e.target.files[0].text()); if (!Array.isArray(o.collections?.log)) throw 0; g.old = o; g.err = ''; gate.paint(); } catch { gate.err('זה לא קובץ של האפליקציה הקודמת.'); } });
 $('#gate').addEventListener('submit', async e => {
-  e.preventDefault(); if (g.wait) return; const up = g.up; g.wait = true; g.err = ''; gate.paint();
+  e.preventDefault(); if (g.wait) return; gRead(); const up = g.up;
+  if (up && HEB.test(g.pw)) { g.show = true; return gate.err('בסיסמה יש אותיות בעברית. כדאי לעבור למקלדת באנגלית.'); } g.wait = true; g.err = ''; gate.paint();
   try { if (up) { if (!await api.signUp(g.email.trim(), g.pw)) return gate.show({view: 'mail', wait: false, pw: ''}); } else await api.signIn(g.email.trim(), g.pw); g.pw = ''; await boot(); }
-  catch (x) { gate.err(authErr(x)); }
+  catch (x) { gate.err(authErr(x) + (x?.code === 'invalid_credentials' ? HEB.test(g.pw) ? ' בסיסמה יש אותיות בעברית, אולי המקלדת בשפה הלא נכונה.' : ' אפשר ללחוץ על ״הצגת הסיסמה״ ולבדוק.' : '')); }
 });
 
 /* ---------- bring everything over from the first version (its JSON export) ---------- */
