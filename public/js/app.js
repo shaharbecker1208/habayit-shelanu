@@ -1,0 +1,430 @@
+/* ---------- state ---------- */
+let api = null, user = null, home = null, homes = [], ready = false, unwatch = null;
+let members = [], chores = [], tasks = [], logs = [], groc = [], gfreq = {};
+let tab = 'home', room = null, period = 'week', pick = null, draft = null, onlyMine = false, prevDue = null, tap = null;
+const TABS = {home: 'בית', shop: 'קניות', score: 'בועות'};
+const SET = {homes: r => { home = r[0]; }, members: r => { members = r; }, chores: r => { chores = r; }, tasks: r => { tasks = r; }, log: r => { logs = r; }, groceries: r => { groc = r; }, usuals: r => { gfreq = Object.fromEntries(r.map(u => [u.name, u.count])); }};
+
+const bySort = (a, b) => a.sort - b.sort || a.createdAt.localeCompare(b.createdAt);
+const memberOf = id => members.find(m => m.id === id);
+const me = () => members.find(m => m.userId && m.userId === user?.id && !m.archivedAt);
+const adult = () => me()?.kind === 'adult';
+const living = () => members.filter(m => !m.archivedAt).sort(bySort);
+const people = () => living().filter(m => m.kind !== 'pet');
+const order = () => people().sort((a, b) => (b.id === me()?.id) - (a.id === me()?.id) || bySort(a, b));
+const colorOf = id => safe(memberOf(id)?.color, '#8c8296');
+const and = l => new Intl.ListFormat('he', {type: 'conjunction'}).format(l);
+const nameOf = w => { w = w.filter(memberOf); const p = people(); return !w.length ? '' : w.length === 1 ? memberOf(w[0]).name : w.length === p.length && p.every(m => w.includes(m.id)) ? (w.length === 2 ? 'ביחד' : 'כולם') : and(w.map(i => memberOf(i).name)); };
+/* a person's colour, or equal stripes for several people */
+const bg = w => { const c = w.map(colorOf); return !c.length ? 'background:var(--line)' : `background:${c.length === 1 ? c[0] : `linear-gradient(90deg,${c.map((x, i) => `${x} ${i / c.length * 100}% ${(i + 1) / c.length * 100}%`).join(',')})`};color:${inkOn(c[0])}`; };
+const ini = w => w.length === 1 ? esc(nameOf(w).charAt(0)) : w.length ? '+' : '';
+const dot = w => w.length ? `<i class="dot" style="${bg(w)}"></i>` : '';
+const taskPts = () => home?.taskPoints || 1;
+const sorted = a => a.slice().sort((x, y) => y.date.localeCompare(x.date) || y.createdAt.localeCompare(x.createdAt));
+const active = l => l.filter(x => !x.archivedAt), isMine = x => !x.forWho.length || x.forWho.includes(me()?.id);
+
+function stat(c) {
+  const every = Math.max(1, Number(c.everyDays) || 1);
+  if (!c.lastDone) return {cls: 'new', label: 'עוד לא נעשה', f: 0, left: 0, due: true, never: true};
+  const s = Math.max(0, since(c.lastDone)), left = every - s, f = Math.min(100, Math.max(6, s / every * 100));
+  return left < 0 ? {cls: 'late', label: `באיחור של ${days(-left)}`, f, left, due: true}
+    : left < 1 ? {cls: 'now', label: 'להיום', f, left, due: true}
+    : {cls: left === 1 ? 'now' : 'ok', label: left === 1 ? 'מחר' : `בעוד ${days(left)}`, f, left, due: false};
+}
+
+/* ---------- painting: replace a block only when its HTML changed, keep keyboard focus ---------- */
+const cache = new Map();
+function set(sel, html) {
+  const n = $(sel);
+  if (cache.get(sel) === html) return;
+  cache.set(sel, html);
+  const a = document.activeElement, k = n.contains(a) && a.dataset.k;
+  n.innerHTML = html;
+  if (k) n.querySelector(`[data-k="${CSS.escape(k)}"]`)?.focus({preventScroll: true});
+}
+
+function paintHouse() {
+  const due = {}, late = {};
+  for (const k in ROOMS) due[k] = late[k] = 0;
+  for (const c of chores) { const s = stat(c); if (s.due) { due[roomOf(c)]++; if (s.cls === 'late') late[roomOf(c)]++; } }
+  const h = $('#house');
+  if (!h.firstChild) {
+    h.innerHTML = `<path d="M-900 266H0q90-14 180-8t180 2h900v2000H-900z" class="ground"/><rect x="272" y="10" width="24" height="46" class="roof2"/><rect x="268" y="6" width="32" height="8" rx="2" class="frame"/><g><circle class="smoke" cx="284" cy="0" r="5"/><circle class="smoke" cx="284" cy="0" r="4" style="animation-delay:-1.500s"/><circle class="smoke" cx="284" cy="0" r="6" style="animation-delay:-3s"/></g>
+    <rect x="11" y="72" width="338" height="188" rx="4" class="frame"/><path d="M180 4L354 76H6z" class="roof"/><path d="M180 4L354 76h-22L180 13 28 76H6z" class="roof2"/>
+    <g role="button" tabindex="0" data-act="tab" data-v="score" id="attic"></g>`
+    + Object.entries(POS).map(([k, [x, y]]) => `<g transform="translate(${x} ${y})"><g class="room" id="room-${k}" role="button" tabindex="0" data-act="room" data-v="${k}"><rect width="106" height="86" class="r-${k}"/><rect y="78" width="106" height="8" class="floor"/>${RP[k][0]}<g class="fix">${RP[k][1]}</g><g class="mess">${RP[k][2]}</g><rect width="106" height="86" class="dim"/><g class="bdg"><circle cx="93" cy="13" r="10.500"/><text x="93" y="18" font-size="14" fill="#fff"></text></g><rect x="1" y="1" width="104" height="84" class="hit"/></g></g>`).join('');
+  }
+  for (const k in ROOMS) {
+    const g = $('#room-' + k);
+    g.classList.toggle('due', due[k] > 0);
+    g.setAttribute('aria-pressed', room === k);
+    g.setAttribute('aria-label', `${ROOMS[k]}: ${due[k] ? `${due[k]} לעשות` : 'מסודר'}`);
+    const b = g.querySelector('.bdg'); b.style.display = due[k] ? '' : 'none';
+    b.firstChild.setAttribute('fill', late[k] ? '#c9301a' : '#1f1726'); b.lastChild.textContent = due[k];
+    if (prevDue && prevDue[k] && !due[k]) { g.classList.add('just'); setTimeout(() => g.classList.remove('just'), 600); }
+  }
+  prevDue = ready ? due : null;
+  const w = score('week'), ps = people().slice(0, 5), gap = Math.min(54, 150 / Math.max(1, ps.length)), rad = Math.min(16, gap / 2 - 2.5);
+  set('#attic', `<rect x="100" y="30" width="160" height="44" class="hit" style="stroke:none"/>` + ps.map((m, i) => { const x = 180 + ((ps.length - 1) / 2 - i) * gap; return `<circle cx="${x}" cy="53" r="${rad + 3}" class="frame"/><circle cx="${x}" cy="53" r="${rad}" fill="${colorOf(m.id)}"/><text x="${x}" y="${53 + rad * .37}" font-size="${rad * 1.06}" fill="${inkOn(colorOf(m.id))}">${w.by[m.id] || 0}</text>`; }).join(''));
+  $('#attic').setAttribute('aria-label', `בועות השבוע: ${ps.map(m => `${m.name} ${w.by[m.id] || 0}`).join(', ')}. למסך הבועות`);
+  folk.mount(living());
+}
+
+/* ---------- home ---------- */
+const worth = id => chores.find(x => x.id === id)?.points || taskPts();
+function tray(id) {
+  if (pick?.id !== id) return '';
+  const w = pick.when, p = adult() ? order() : [me()].filter(Boolean), two = p.length === 2;
+  const btn = (ids, l, act, on) => `<button class="${pick.multi && !on ? 'off' : ''}" style="${bg(ids)}" data-act="${act}" data-v="${ids.join()}" data-k="did${ids.join()}" ${pick.multi ? `aria-pressed="${on}"` : ''}>${esc(l)}</button>`;
+  return `<div class="tray"><h3>${pick.multi ? 'מי היה שותף?' : 'מי עשה את זה?'}<span class="pb">${worth(id)}${ic('bub')}</span></h3><div class="whos ${two ? '' : 'many'}">${p.map(m => btn([m.id], m.name, pick.multi ? 'mark' : 'did', pick.who.includes(m.id))).join('')}${two ? btn(p.map(m => m.id), 'ביחד', 'did') : ''}</div>
+  <div class="seg">${p.length > 2 ? pick.multi ? `<button aria-pressed="true" data-act="did" data-v="${pick.who.join()}" data-k="ok" ${pick.who.length ? '' : 'disabled'}>${ic('check')}סימון</button>` : '<button data-act="multi" data-k="multi">כמה ביחד</button>' : ''}${[['0', 'היום'], ['1', 'אתמול'], ...(adult() ? [['d', 'תאריך אחר']] : [])].map(([v, l]) => `<button aria-pressed="${w === v}" data-act="when" data-v="${v}" data-k="w${v}">${l}</button>`).join('')}</div>
+  ${w === 'd' ? `<input type="date" id="pick-date" aria-label="תאריך" style="margin-top:10px" max="${today()}" value="${esc(pick.date)}">` : ''}</div>`;
+}
+const forTag = x => x.forWho.length && people().length > 1 ? ` · <span class="for">${dot(x.forWho)}של ${esc(nameOf(x.forWho) === 'ביחד' ? 'שניכם' : nameOf(x.forWho))}</span>` : '';
+const ckBtn = (x, done, undo, l) => `<button class="ck${done ? ' on' : pick?.id === x.id ? ' open' : ''}" data-act="${done ? undo : 'pick'}" data-id="${esc(x.id)}" data-k="p${esc(x.id)}" aria-label="${done ? 'ביטול הסימון' : 'סימון כבוצע'}: ${esc(l)}">${ic(pick?.id === x.id ? 'x' : 'check')}</button>`;
+function choreRow(c) {
+  const s = stat(c), done = c.lastDone === today(), id = esc(c.id);
+  return `<li class="row${done ? ' done' : ''}"><div class="rl"><button class="rm" data-act="chore" data-id="${id}" data-k="c${id}"><span class="tile ${done ? 'ok' : s.cls}" style="--f:${done ? 100 : s.f}%">${emo(c.icon || guessIcon(c.name))}</span>
+  <span><span class="nm">${esc(c.name)}</span><span class="sub ${s.cls}">${done ? `${dot(c.lastWho)}${esc(nameOf(c.lastWho) || 'נעשה')} · ${freq(c.everyDays)}` : `<em>${s.label}</em> · ${freq(c.everyDays)}${forTag(c)}${c.lastDone ? `<br>${dot(c.lastWho)}${c.lastWho.length ? esc(nameOf(c.lastWho)) + ', ' : ''}${ago(since(c.lastDone))}` : ''}`}</span></span></button>${ckBtn(c, done, 'undo-chore', c.name)}</div>${tray(c.id)}</li>`;
+}
+function taskRow(t) {
+  const id = esc(t.id), late = !t.done && t.date < today();
+  return `<li class="row${t.done ? ' done' : ''}"><div class="rl"><button class="rm" data-act="task" data-id="${id}" data-k="c${id}"><span class="tile ${t.done ? 'ok' : 'now'}" style="--f:100%">${ic('star')}</span>
+  <span><span class="nm">${esc(t.title)}</span><span class="sub now">${t.done ? `${dot(t.who)}${esc(nameOf(t.who))} · חד-פעמית` : `<em>חד-פעמית</em>${forTag(t)}${late ? ` · נוספה ${ago(since(t.date))}` : ''}`}</span></span></button>${ckBtn(t, t.done, 'undo-task', t.title)}</div>${tray(t.id)}</li>`;
+}
+const openCount = () => active(chores).filter(c => stat(c).due).length + active(tasks).filter(t => !t.done && t.date <= today()).length;
+function paintHome() {
+  const T = today(), n = openCount();
+  const who = me()?.name || '';
+  $('#hi').textContent = greet() + (who ? `, ${who}` : '');
+  $('#hi2').textContent = !ready ? 'טוען את המטלות…' : !active(chores).length && !active(tasks).length ? 'הבית מוכן למטלה הראשונה' : n === 0 ? 'הבית מבריק. אפשר לנוח.' : n === 1 ? 'דבר אחד מחכה להיום' : `${n} דברים מחכים להיום`;
+  const dn = active(chores).filter(c => c.lastDone === T).length + active(tasks).filter(t => t.done && t.doneDate === T).length, rg = $('#ring');
+  rg.toggleAttribute('hidden', !ready || !(n + dn)); rg.setAttribute('aria-label', `${dn} מתוך ${n + dn} נעשו היום`);
+  rg.children[1].style.strokeDashoffset = 100 - (n + dn ? dn / (n + dn) * 100 : 0); rg.children[1].style.visibility = dn ? '' : 'hidden'; rg.lastChild.textContent = `${dn}/${n + dn}`;
+  if (ready && n && dn) $('#hi2').textContent = n === 1 ? 'עוד דבר אחד והבית מבריק' : `עוד ${n} והבית מבריק`;
+  const C = active(chores), K = active(tasks);
+  paintHouse();
+  if (!ready) return;
+  const all = C.filter(c => (!room || roomOf(c) === room) && (!onlyMine || isMine(c))).map(c => ({c, s: stat(c)}))
+    .sort((x, y) => !!x.s.never - !!y.s.never || x.s.left - y.s.left || x.c.name.localeCompare(y.c.name, 'he'));
+  const rows = f => all.filter(f).map(r => choreRow(r.c));
+  const tk = room ? [] : K.filter(t => !onlyMine || isMine(t)).sort((x, y) => x.createdAt.localeCompare(y.createdAt));
+  const now = [...rows(r => r.s.due), ...tk.filter(t => !t.done && t.date <= T).map(taskRow)];
+  const did = [...rows(r => r.c.lastDone === T), ...tk.filter(t => t.done && t.doneDate === T).map(taskRow)];
+  const soon = rows(r => !r.s.due && r.c.lastDone !== T && r.s.left <= 3), later = rows(r => r.c.lastDone !== T && r.s.left > 3);
+  const sec = (h, l, x = '') => l.length ? `<section class="sec"><div class="sh"><h2>${h}</h2>${x}</div><ul>${l.join('')}</ul></section>` : '';
+  const split = people().length > 1 && [...C, ...K].some(x => x.forWho.length && !x.done);
+  let html = room || split ? `<div class="seg" style="margin-bottom:18px">${split ? `<button aria-pressed="${!onlyMine}" data-act="mine" data-v="" data-k="mine0">של כולם</button><button aria-pressed="${onlyMine}" data-act="mine" data-v="1" data-k="mine1">מה שלי</button>` : ''}${room ? `<button aria-pressed="true" data-act="room" data-v="${room}">${ROOMS[room]} ${ic('x')}</button>` : ''}</div>` : '';
+  if (!C.length && !K.length) html += `<div class="calm"><b>עוד אין מטלות</b><p>לוחצים על הפלוס ומוסיפים את הראשונה, למשל ״להשקות עציצים, כל 3 ימים״.</p></div>`;
+  else html += (now.length ? sec('להיום', now) : `<div class="calm sec"><b>${room ? 'החדר הזה מסודר' : onlyMine ? 'סיימת את שלך' : 'הכול נעשה להיום'}</b><p>${soon.length ? 'הבא בתור מחכה למטה.' : 'אין כאן מה לעשות עכשיו.'}</p></div>`)
+    + sec('נעשה היום', did) + sec('בימים הקרובים', soon) + sec('בהמשך', later);
+  set('#list', html);
+}
+
+/* ---------- shop ---------- */
+const CATS = [['veg','leaf','פירות וירקות',/עגבני|מלפפו|בצל|שום|תפוח|בננ|לימו|גזר|חסה|פלפל|אבוקדו|פטרוזיל|כוסבר|שמיר|ענב|תות|אבטיח|קישוא|חציל|ברוקולי|כרוב|פטרי|תרד|ירק|פירות|תמר|בטטה/],
+['snacks','sweet','חטיפים ומתוקים',/שוקול|חטיף|במבה|ביסלי|עוגי|ופל|ממתק|צ'יפס|פופקורן|מתוק/],
+['clean','bottle','ניקיון וטואלטיקה',/סבון|נוזל|אקונומ|נייר|מגבו|שמפו|מרכך|משחת|שקיות|ספוג|אבקת|מטהר|דאודור|טישו/],
+['dairy','milk','חלב וביצים',/חלב|גבינ|יוגורט|ביצ|חמאה|שמנת|קוטג|לבנה|מעדן|צפתית|בולגרית|מוצרל/],
+['bread','bread','לחם ומאפים',/לחם|פית|חלה|חלות|לחמני|באגט|עוג|קרואס|טורטי|פריכ/],
+['frozen','snow','קפואים',/קפוא|גלידה|אפונה|בורקס/],
+['pantry','can','מזווה',/אורז|פסט|קמח|סוכר|מלח|שמן|קפה|תה|דגני|טחינ|חומוס|שימור|רוטב|רסק|תבלי|פתיתים|קוסקוס|עדש|שעועית|דבש|ריבה|ממרח|קטשופ|מיונז|חומץ|אגוז|שקד|קוקוס|קארי|ניוקי|לבבות דקל/],
+['meat','meat','בשר ודגים',/עוף|בשר|חזה|שניצל|טחון|דג|סלמון|טונה|נקניק|כבד|פרגי|המבורג/],
+['drinks','cup','שתייה',/מים|סודה|מיץ|קולה|ביר[הו]|יין|משקה/],
+['other','bag','אחר',/^$/]];
+const CAT_ORDER = ['veg','dairy','bread','meat','pantry','frozen','drinks','snacks','clean','other'].map(k => CATS.find(c => c[0] === k));
+const catK = g => CATS.some(c => c[0] === g.cat) ? g.cat : 'other';
+const guessCat = n => (CATS.find(c => c[3].test(n)) || ['other'])[0];
+const gRow = g => { const id = esc(g.id); return `<li class="g${g.got ? ' got' : ''}"><button class="gt" data-act="got" data-id="${id}" data-k="g${id}"  aria-pressed="${!!g.got}" aria-label="${esc(g.name)} בסל"><i>${ic('check')}</i></button>
+<button class="gm" data-act="item" data-id="${id}" data-k="i${id}">${esc(g.name)}${g.note ? `<small>${esc(g.note)}</small>` : ''}</button>${g.qty ? `<span class="qty">${esc(g.qty)}</span>` : ''}${memberOf(g.addedBy) ? `<span class="dot" style="${bg([g.addedBy])}" title="הוסיף/ה: ${esc(nameOf([g.addedBy]))}"></span>` : ''}</li>`; };
+function paintShop() {
+  const open = groc.filter(g => !g.got), got = groc.filter(g => g.got).sort((a, b) => (b.gotAt || '').localeCompare(a.gotAt || ''));
+  $('#shop-n').textContent = open.length ? `${open.length === 1 ? 'נשאר פריט אחד' : `נשארו ${open.length} פריטים`}${got.length ? `, ${got.length} כבר בסל` : ''}` : got.length ? 'הכול בסל' : 'הרשימה ריקה';
+  const have = new Set(open.map(g => clean(g.name)));
+  const usual = Object.entries(gfreq).filter(([n]) => !have.has(n)).sort((a, b) => b[1] - a[1]).slice(0, 14);
+  let h = usual.length ? `<div class="sec"><div class="sh"><h2>קונים בדרך כלל</h2></div><div class="usual">${usual.map(([n]) => `<button data-act="usual" data-v="${esc(n)}" >+ ${esc(n)}</button>`).join('')}</div></div>` : '';
+  if (open.length) h += `<section class="sec"><div class="sh"><h2>לקנות</h2></div>${CAT_ORDER.map(c => { const l = open.filter(g => catK(g) === c[0]).sort((a, b) => a.createdAt.localeCompare(b.createdAt)); return l.length ? `<h3 class="cat">${ic(c[1])}${c[2]}</h3><ul>${l.map(gRow).join('')}</ul>` : ''; }).join('')}</section>`;
+  else h += `<div class="calm sec"><b>${got.length ? 'קניתם הכול' : 'אין מה לקנות'}</b><p>${got.length ? 'אפשר לרוקן את הסל, והפריטים יישמרו ב״קונים בדרך כלל״.' : 'מה שמוסיפים כאן מופיע מיד אצל כל הבית.'}</p></div>`;
+  if (got.length) h += `<section class="sec"><div class="sh"><h2>בסל</h2><button class="link" data-act="empty" >ריקון הסל</button></div><ul>${got.map(gRow).join('')}</ul></section>`;
+  set('#shop-list', h);
+}
+
+/* ---------- score ---------- */
+const weekStart = () => shift(today(), -new Date().getDay());
+function tally(list) { const by = {}, solo = {}; let both = 0, sum = 0; for (const l of list) { for (const w of l.who) { by[w] = (by[w] || 0) + l.points; sum += l.points; } if (l.who.length === 1) solo[l.who[0]] = (solo[l.who[0]] || 0) + 1; else both++; } return {by, solo, both, sum, list}; }
+function score(p) { const from = p === 'week' ? weekStart() : p === 'month' ? today().slice(0, 8) + '01' : ''; return tally(logs.filter(l => l.date >= from)); }
+const choreName = l => chores.find(c => c.id === l.choreId)?.name || l.title;
+const canFix = l => adult();
+const logRow = l => `<button class="lg" data-act="log" data-id="${esc(l.id)}" data-k="l${esc(l.id)}" ${canFix(l) ? '' : 'disabled style="opacity:1"'}><span class="av" style="${bg(l.who)}">${ini(l.who)}</span><span>${esc(choreName(l))}<small>${esc(nameOf(l.who))} · ${ago(since(l.date))}</small></span><span class="pb">${l.points}${ic('bub')}</span></button>`;
+function paintScore() {
+  set('#per', [['week', 'השבוע'], ['month', 'החודש'], ['all', 'מאז ומעולם']].map(([k, l]) => `<button data-act="per" data-v="${k}" data-k="${k}" aria-pressed="${period === k}">${l}</button>`).join(''));
+  const s = score(period), P = people(), rank = P.slice().sort((a, b) => (s.by[b.id] || 0) - (s.by[a.id] || 0)), pts = m => s.by[m.id] || 0, best = pts(rank[0] || {}), lead = P.length > 1 && best > pts(rank[1] || {}) ? rank[0] : null;
+  const z = p => best ? .6 + .4 * Math.sqrt(p / best) : .8;
+  $('#duel').classList.toggle('many', P.length > 2);
+  set('#duel', P.map(m => `<div class="bub" style="--z:${z(pts(m)).toFixed(3)};background-color:${colorOf(m.id)};color:${inkOn(colorOf(m.id))}">${m === lead ? ic('crown') : ''}<span>${esc(m.name)}</span><b>${pts(m)}</b><small>${s.solo[m.id] && P.length > 1 ? `${s.solo[m.id]} לבד` : 'בועות'}</small></div>`).join(''));
+  const by = new Map();
+  for (const l of s.list) { const k = l.kind === 'chore' ? l.choreId || l.title : 'one', o = by.get(k) || {n: l.kind === 'chore' ? choreName(l) : 'משימות חד-פעמיות', t: 0, w: {}}; for (const w of l.who) { o.w[w] = (o.w[w] || 0) + 1; o.t++; } by.set(k, o); }
+  const list = [...by.values()].sort((x, y) => y.t - x.t);
+  const wk = many(8, i => { const f = shift(weekStart(), (i - 7) * 7), t = shift(f, 7); return {f, ...tally(logs.filter(l => l.date >= f && l.date < t))}; }), stack = P.length > 3;
+  const max = Math.max(1, ...wk.map(w => stack ? w.sum : Math.max(0, ...P.map(m => w.by[m.id] || 0)))), rec = sorted(s.list).slice(0, 10), legend = P.length > 1 ? `<div class="legend">${P.map(m => `<span>${dot([m.id])}${esc(m.name)}</span>`).join('')}</div>` : '';
+  const bars = w => stack ? `<i class="st" style="height:${w.sum / max * 84}%">${P.map(m => w.by[m.id] ? `<b style="flex:${w.by[m.id]};${bg([m.id])}"></b>` : '').join('')}</i>` : P.map(m => `<i style="height:${(w.by[m.id] || 0) / max * 84}%;${bg([m.id])}"><span>${w.by[m.id] || ''}</span></i>`).join('');
+  const head = !s.list.length ? 'עוד אין בועות. מי פותח?' : P.length < 2 ? `${ptsW(best)}. כל הכבוד!` : !lead ? 'תיקו' : P.length === 2 ? `${esc(lead.name)} ביתרון של ${ptsW(best - pts(rank[1]))}` : `${esc(lead.name)} בראש`;
+  set('#score-list', `<div class="verdict"><h1>${head}</h1>${P.length > 1 ? `<p>${s.both ? `${s.both === 1 ? 'מטלה אחת נעשתה' : `${s.both} מטלות נעשו`} ביחד, וכל השותפים קיבלו עליהן בועות` : 'על מטלה שעושים ביחד, כל אחד מקבל את הבועות'}</p>` : ''}</div>
+  <section class="sec"><div class="sh"><h2>שבוע אחרי שבוע</h2></div>${legend}<div class="weeks card" style="height:220px">${wk.map((w, i) => `<div class="wk"><div>${bars(w)}</div>${i === 7 ? 'השבוע' : `${parse(w.f).getDate()}.${parse(w.f).getMonth() + 1}`}</div>`).join('')}</div></section>
+  ${list.length && P.length > 1 ? `<section class="sec"><div class="sh"><h2>מי עושה מה</h2></div>${legend}<div class="card">${list.map(o => `<div class="vs"><b>${esc(o.n)}</b><div>${members.filter(m => o.w[m.id]).sort(bySort).map(m => `<i style="flex:${o.w[m.id]};${bg([m.id])}" title="${esc(m.name)}">${o.w[m.id]}</i>`).join('')}</div></div>`).join('')}</div></section>` : ''}
+  <section class="sec"><div class="sh"><h2>פעילות אחרונה</h2></div><div id="recent">${rec.map(logRow).join('') || '<p class="note" style="padding:12px 0">כשמסמנים מטלה, היא מופיעה כאן.</p>'}</div>${adult() ? '<p class="note">טעות ברישום? לוחצים עליו ומתקנים.</p>' : ''}<div class="two"><button class="btn q" data-act="history">כל ההיסטוריה</button>${adult() ? '<button class="btn q" data-act="add-log">ביצוע מהעבר</button>' : ''}</div></section>`);
+}
+
+/* ---------- shell ---------- */
+function render() {
+  paintSky();
+  for (const b of document.querySelectorAll('.brand')) b.textContent = home?.name || 'הבית שלנו';
+  for (const t in TABS) $('#' + t).hidden = t !== tab;
+  const n = openCount(), g = groc.filter(x => !x.got).length;
+  set('#nav', Object.entries(TABS).map(([k, l]) => { const c = k === 'home' ? n : k === 'shop' ? g : 0; return `<button data-act="tab" data-v="${k}" data-k="${k}" ${tab === k ? 'aria-current="page"' : ''}>${ic({home: 'home', shop: 'cart', score: 'bub'}[k])}${l}${c ? `<u>${c}</u>` : ''}</button>`; }).join('') + `<button class="plus" data-act="plus" aria-label="הוספה" ${ready ? '' : 'disabled'}>${ic('plus')}</button>`);
+  $('#ind').style.transform = `translateX(calc(${-Object.keys(TABS).indexOf(tab)} * (100% + 6px)))`;
+  ({home: paintHome, shop: paintShop, score: paintScore})[tab]();
+  if (draft?.type === 'history' && $('#hist')) paintHist();
+}
+function notice(m) { $('#notice').textContent = m || ''; $('#notice').hidden = !m; }
+let tt;
+function toast(m, undo) {
+  clearTimeout(tt);
+  const t = $('#toast'); t.innerHTML = `<span>${esc(m)}</span>${undo ? '<button>ביטול</button>' : ''}`; t.hidden = false;
+  if (undo) t.lastChild.onclick = () => { t.hidden = true; run(undo); };
+  tt = setTimeout(() => t.hidden = true, 6500);
+}
+async function run(f) {
+  if (!ready) return false;
+  try { await f(); return true; }
+  catch (e) { console.error(e); notice(e?.code === '42501' ? 'רק מבוגרים בבית יכולים לשנות את זה.' : 'השינוי לא נשמר. בדקו את החיבור ונסו שוב.'); setTimeout(() => notice(''), 8000); return false; }
+}
+/* reload tables after a change, here or on another device. Late answers never overwrite newer ones */
+const turn = {};
+async function pull(...ts) {
+  if (!home) return; const h = home.id;
+  await Promise.all(ts.map(async t => { const n = turn[t] = (turn[t] || 0) + 1, r = await api.load(t, h); if (n === turn[t] && home?.id === h) SET[t](r); }));
+  render();
+}
+const write = async (ts, f) => { await f(); await pull(...ts); };
+const DONE = ['chores', 'tasks', 'log'];
+
+/* ---------- writes ---------- */
+async function doneIt(c, t, who, date) {
+  const id = uid(), x = c || t, pts = c ? c.points : taskPts();
+  await write(DONE, () => api.insert('log', {id, homeId: home.id, kind: c ? 'chore' : 'task', choreId: c?.id || null, taskId: t?.id || null, title: x.name || x.title, who, date, points: pts}));
+  toast(`${x.name || x.title}: ${ptsW(pts)} ל${who.length > 1 ? 'כל אחד' : nameOf(who)}`, () => write(DONE, () => api.remove('log', id)));
+}
+const logBack = l => ({id: l.id, homeId: l.homeId, kind: l.kind, choreId: l.choreId, taskId: l.taskId, title: l.title, who: l.who, date: l.date, points: l.points, createdAt: l.createdAt});
+async function removeLog(l) { await write(DONE, () => api.remove('log', l.id)); toast('הרישום נמחק', () => write(DONE, () => api.insert('log', logBack(l)))); }
+const G1 = ['groceries'], gBack = g => ({id: g.id, homeId: g.homeId, name: g.name, qty: g.qty, note: g.note, cat: g.cat, got: g.got, gotAt: g.gotAt, addedBy: g.addedBy, createdAt: g.createdAt});
+async function addItem(n, q) {
+  n = clean(n); q = String(q || '').trim(); if (!n) return;
+  const dup = groc.find(g => !g.got && clean(g.name) === n), old = groc.find(g => g.got && clean(g.name) === n);
+  if (dup) { if (q) await write(G1, () => api.update('groceries', dup.id, {qty: q})); return toast(`${n} כבר ברשימה`); }
+  if (old) return write(G1, () => api.update('groceries', old.id, {got: false, gotAt: null, ...(q ? {qty: q} : {})}));
+  await write(G1, () => api.insert('groceries', {homeId: home.id, name: n, qty: q, cat: guessCat(n), addedBy: me()?.id || null}));
+}
+async function emptyCart() {
+  const got = groc.filter(g => g.got), next = {}, old = {}; for (const g of got) { const k = clean(g.name); old[k] = gfreq[k] || 0; next[k] = (next[k] || old[k]) + 1; }
+  const all = ['groceries', 'usuals'];
+  await write(all, async () => { await api.setUsuals(home.id, next); await api.remove('groceries', got.map(g => g.id)); });
+  toast('הסל רוקן', () => write(all, async () => { await api.setUsuals(home.id, old); await api.insert('groceries', got.map(gBack)); }));
+}
+async function inviteLink(id) {
+  const m = memberOf(id), url = `${location.origin}${location.pathname}?join=${await api.invite(id)}`, text = `${m.name}, מחכים לך ב״${home.name}״`;
+  open_({type: 'invite', url, text, name: m.name, back: draft});
+}
+
+/* ---------- sheets: everything typed lives in `draft` ---------- */
+const seg = (k, opts, cls = 'seg') => `<div class="${cls}" role="group">${opts.map(([v, l, x = '']) => `<button data-act="set" data-f="${k}" data-v="${esc(v)}" data-k="${k}${esc(v)}" aria-pressed="${String(draft[k] ?? '') === String(v)}" ${x}>${l}</button>`).join('')}</div>`;
+const inp = (k, l, x = '') => `<label class="f"><span>${l}</span><input id="d-${k}" data-f="${k}" value="${esc(draft[k])}" autocomplete="off" ${x}></label>`;
+const fld = (l, h) => `<div class="f"><h3>${l}</h3>${h}</div>`;
+const whos = (f, all) => `<div class="whos many sel" role="group">${all ? `<button style="background:var(--card)" data-act="toggle" data-f="${f}" data-v="" data-k="${f}all" aria-pressed="${!draft[f].length}">${all}</button>` : ''}${order().map(m => `<button style="${bg([m.id])}" data-act="toggle" data-f="${f}" data-v="${m.id}" data-k="${f}${m.id}" aria-pressed="${draft[f].includes(m.id)}">${esc(m.name)}</button>`).join('')}</div>`;
+const forFld = () => people().length > 1 ? fld('של מי זה?', whos('forWho', 'של כולם')) : '';
+const LEVEL = [[1, 'קל, 1'], [2, 'בינוני, 2'], [3, 'קשה, 3']], names = () => active(chores).sort((x, y) => x.name.localeCompare(y.name, 'he'));
+const kindSeg = () => draft.id ? '' : fld('מה מוסיפים?', `<div class="seg">${[['task', 'חד-פעמית'], ['chore', 'קבועה'], ['log', 'ביצוע מהעבר']].map(([v, l]) => `<button data-act="kind" data-v="${v}" data-k="kind${v}" aria-pressed="${draft.type === v}">${l}</button>`).join('')}</div>`);
+const SHEETS = {
+  task: () => [draft.id ? 'עריכת משימה' : 'משימה חדשה', kindSeg() + inp('name', 'מה צריך לעשות?', 'maxlength="80" placeholder="למשל: לאסוף חבילה"') + forFld() + (draft.id ? '' : `<p class="note">מופיעה בהיום עד שמישהו מסמן אותה. שווה ${ptsW(taskPts())}.</p>`), 1],
+  chore: () => { const l = draft.id ? sorted(logs.filter(x => x.choreId === draft.id)) : []; return [draft.id ? 'עריכת מטלה' : 'מטלה קבועה חדשה', kindSeg() + inp('name', 'שם המטלה', 'maxlength="60" placeholder="למשל: להשקות עציצים"') + forFld()
+    + fld('כל כמה זמן?', `<div class="step"><button data-act="step" data-v="1" data-k="s+" aria-label="עוד יום">+</button><b>${freq(draft.every)}</b><button data-act="step" data-v="-1" data-k="s-" aria-label="פחות יום">−</button></div>` + seg('every', [[1, 'יום'], [3, '3 ימים'], [7, 'שבוע'], [14, 'שבועיים'], [30, 'חודש']]))
+    + fld('כמה בועות זה שווה?', seg('points', LEVEL)) + fld('איפה בבית?', seg('room', Object.entries(ROOMS)))
+    + fld('סמל', seg('icon', Object.keys(EMO).map((e, i) => [e, emo(e), `aria-label="${EMO_HE[i]}"`]), 'icons'))
+    + (l.length ? '' : inp('last', 'מתי נעשתה לאחרונה? (לא חובה)', `type="date" max="${today()}"`))
+    + (draft.id ? '<button class="btn q" style="width:100%;margin-top:22px" data-act="scene">להציג את אנימציית הסיום</button>' + fld(l.length ? `נעשתה ${l.length} פעמים` : 'עוד לא תועדה', l.slice(0, 4).map(logRow).join('') + `<div class="two"><button class="btn q" data-act="history" data-id="${esc(draft.id)}">כל ההיסטוריה</button><button class="btn q" data-act="add-log" data-id="${esc(draft.id)}">ביצוע מהעבר</button></div>`) : ''), 1]; },
+  log: () => { const c = chores.find(x => x.id === draft.ref); return [draft.id ? 'תיקון רישום' : 'ביצוע מהעבר', (draft.back ? '' : kindSeg())
+    + `<label class="f"><span>מה נעשה?</span><select id="d-ref" data-f="ref"><option value="">משהו אחר, חד-פעמי</option>${names().map(x => `<option value="${esc(x.id)}" ${x.id === draft.ref ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>`
+    + (c ? '' : inp('name', 'תיאור', 'maxlength="80" placeholder="למשל: ניקוי המרפסת"')) + fld('מי עשה את זה?', whos('who')) + inp('date', 'מתי?', `type="date" max="${today()}"`) + fld('בועות', seg('points', LEVEL.map(([v]) => [v, v]))), 1]; },
+  item: () => ['עריכת פריט', inp('name', 'שם', 'maxlength="60"') + inp('qty', 'כמות', 'maxlength="12" placeholder="למשל: 2, שישייה"') + inp('note', 'הערה', 'maxlength="80" placeholder="למשל: מותג מסוים"') + fld('קטגוריה', seg('cat', CAT_ORDER.map(c => [c[0], ic(c[1]) + c[2]]))), 1],
+  member: () => { const m = memberOf(draft.id), pend = m && !m.userId && m.kind !== 'pet' && adult(); return [draft.id ? esc(m.name) : 'דייר חדש בבית', (draft.id || !adult() ? '' : fld('מי מצטרף?', seg('kind', Object.entries(KIND)))) + inp('name', 'שם', 'maxlength="20"') + lookEditor(draft, 'data-dl')
+    + (pend ? (api.demo ? '' : `<button class="btn q" style="width:100%;margin-top:22px" data-act="invite" data-id="${esc(m.id)}">קישור הזמנה ל${esc(m.name)}</button>`) + `<p class="note">${m.kind === 'child' ? 'אפשר גם בלי חשבון: מבוגר מסמן בשביל הילדים. עם חשבון, הם מסמנים לבד אבל לא משנים מטלות.' : 'עדיין בלי חשבון. אפשר לסמן מטלות בשם הדייר גם כך.'}</p>` : ''), 1]; },
+  invite: () => ['הזמנה הביתה', `<p class="note">הקישור אישי ל${esc(draft.name)}, טוב לפעם אחת ולשבועיים. כל מי שיש לו את הקישור יכול להיכנס, אז שולחים רק לאדם הנכון.</p><label class="f"><span>הקישור</span><input readonly dir="ltr" value="${esc(draft.url)}"></label><div class="two"><button class="btn" data-act="copy">העתקה</button><a class="btn q" style="text-decoration:none;display:grid;place-items:center" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(draft.text + '\n' + draft.url)}">וואטסאפ</a></div>`],
+  settings: () => [ 'הגדרות', (adult() ? inp('title', 'שם הבית', 'maxlength="30"') : '') + fld('הדיירים', living().map(m => { const can = adult() || m.id === me()?.id; return `<button class="mem" data-act="member" data-id="${m.id}" data-k="mm${m.id}" ${can ? '' : 'disabled style="opacity:1"'}>${portrait(m)}<span>${esc(m.name)}${m.id === me()?.id ? ' (זה אני)' : ''}<small>${KIND[m.kind]}${m.kind === 'pet' ? ` · ${PETS[lookOf(m).pet]}` : m.userId ? '' : ' · בלי חשבון'}</small></span>${can ? ic('gear') : ''}</button>`; }).join('') + (adult() ? '<button class="btn q" style="width:100%" data-act="member">+ דייר חדש או חיית מחמד</button>' : ''))
+    + fld('תצוגה', seg('theme', [['auto', 'אוטומטית'], ['light', 'בהירה'], ['dark', 'כהה']])) + (adult() ? fld('כמה שווה משימה חד-פעמית?', seg('tp', [[1, 'בועה'], [2, '2 בועות'], [3, '3 בועות']])) : '')
+    + fld('עוד', homes.filter(h => h.id !== home.id).map(h => `<button class="menu" data-act="switch" data-v="${h.id}">${ic('home')}לעבור אל ${esc(h.name)}</button>`).join('') + `<button class="menu" data-act="newhome">${ic('plus')}לפתוח עוד בית</button><button class="menu" data-act="signout">${ic('out')}${api.demo ? 'יציאה ומחיקת גרסת הניסיון' : 'יציאה מהחשבון'}</button>`), 1],
+  history: () => ['כל ההיסטוריה', (people().length > 1 ? fld('מי', seg('fw', [['', 'כולם'], ...order().map(m => [m.id, esc(m.name)])])) : '') + `<label class="f"><span>מטלה</span><select id="d-fr" data-f="fr"><option value="">כל המטלות</option>${names().map(x => `<option value="${esc(x.id)}" ${x.id === draft.fr ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}<option value="one" ${draft.fr === 'one' ? 'selected' : ''}>חד-פעמיות</option></select></label><div id="hist"></div>`]
+};
+function paintHist() {
+  const l = sorted(logs).filter(x => (!draft.fw || x.who.includes(draft.fw)) && (!draft.fr || (draft.fr === 'one' ? x.kind !== 'chore' : x.choreId === draft.fr))), t = tally(l);
+  let day = '', h = `<p class="note">${l.length} רישומים · ${people().map(m => `${esc(m.name)} ${ptsW(t.by[m.id] || 0)}`).join(' · ')}</p>`;
+  for (const x of l.slice(0, draft.max)) { if (x.date !== day) { day = x.date; h += `<div class="day">${fmt(day)}</div>`; } h += logRow(x); }
+  if (l.length > draft.max) h += `<button class="btn q" style="width:100%;margin-top:14px" data-act="more">להציג עוד</button>`;
+  cache.delete('#hist'); set('#hist', h);
+}
+function paintSheet() {
+  const d = $('#dlg');
+  if (!draft) { if (d.open) d.close(); return; }
+  const top0 = d.querySelector('.db')?.scrollTop || 0, [title, body, save] = SHEETS[draft.type](), key = draft.type + (draft.id || ''), same = d.dataset.t === key;
+  d.dataset.t = key;
+  const own = draft.type === 'member' && memberOf(draft.id)?.userId, del = draft.id && ['chore', 'task', 'log', 'item', 'member'].includes(draft.type) && !(draft.type === 'member' && (!adult() || draft.id === me()?.id));
+  const a = document.activeElement, k = d.contains(a) && a.dataset.k;
+  d.setAttribute('aria-label', title);
+  d.innerHTML = `<div class="dh"><h2>${title}</h2><button class="ib" data-act="close" aria-label="סגירה">${ic('x')}</button></div><div class="db">${body}${draft.err ? `<p class="err" role="alert">${esc(draft.err)}</p>` : ''}</div>${save ? `<div class="df"><button class="btn" data-act="save">${draft.id || draft.type === 'settings' ? 'שמירה' : 'הוספה'}</button>${del ? `<button class="btn del${draft.sure ? ' sure' : ''}" data-act="del">${draft.sure ? own ? 'בטוח? הגישה תיפסק' : 'בטוח? להסיר' : draft.type === 'member' ? 'הסרה' : 'מחיקה'}</button>` : ''}</div>` : ''}`;
+  if (draft.type === 'history') paintHist();
+  if (!d.open) {
+    d.showModal();
+    if (tap && !calmMotion()) { const q = d.getBoundingClientRect(), o = `${tap[0] - q.left}px ${tap[1] - q.top}px`; d.animate([{transformOrigin: o, transform: 'scale(.35)', opacity: 0}, {transformOrigin: o, transform: 'scale(1)', opacity: 1}], {duration: 380, easing: 'cubic-bezier(.2,.9,.25,1.04)'}); }
+  }
+  d.querySelector('.db').scrollTop = same ? top0 : 0;
+  if (k) d.querySelector(`[data-k="${CSS.escape(k)}"]`)?.focus({preventScroll: true});
+  else if (!draft.id && !same && ['task', 'chore'].includes(draft.type)) $('#d-name').focus();
+}
+const open_ = d => { draft = d; paintSheet(); };
+function close_() { draft = draft?.back || null; paintSheet(); }
+const newLog = (id, back) => ({type: 'log', ref: id || '', name: '', who: [me()?.id || people()[0]?.id], date: today(), points: chores.find(x => x.id === id)?.points || 1, back});
+const themeNow = () => LS.get('chores.theme') || 'auto';
+function theme(v) { v === 'light' || v === 'dark' ? document.documentElement.dataset.theme = v : delete document.documentElement.dataset.theme; }
+
+async function save() {
+  const d = draft, bad = m => { d.err = m; paintSheet(); }, nm = clean(d.name), H = home.id;
+  if (d.type === 'settings') {
+    LS.set('chores.theme', d.theme); theme(d.theme);
+    if (!adult() || await run(() => write(['homes'], () => api.update('homes', H, {name: clean(d.title) || 'הבית שלנו', taskPoints: Number(d.tp)})))) { close_(); toast('נשמר'); }
+    return;
+  }
+  const c = d.type === 'log' && chores.find(x => x.id === d.ref);
+  if (!c && !nm) return bad('חסר שם.');
+  if (d.type === 'log' && (!d.date || d.date > today())) return bad('צריך תאריך שכבר היה.');
+  if (d.type === 'log' && !d.who.length) return bad('בוחרים מי עשה את זה.');
+  const ok = await run(async () => {
+    if (d.type === 'task') await write(['tasks'], () => d.id ? api.update('tasks', d.id, {title: nm, forWho: d.forWho}) : api.insert('tasks', {homeId: H, title: nm, date: today(), forWho: d.forWho}));
+    if (d.type === 'item') await write(G1, () => api.update('groceries', d.id, {name: nm, qty: d.qty.trim(), note: d.note.trim(), cat: d.cat}));
+    if (d.type === 'member') { const x = {name: nm, color: d.color, look: d.look}; await write(['members'], () => d.id ? api.update('members', d.id, x) : api.insert('members', {...x, homeId: H, kind: d.kind, sort: members.length})); }
+    if (d.type === 'chore') {
+      const x = {name: nm, icon: d.icon || guessIcon(nm), everyDays: Number(d.every), points: Number(d.points), room: d.room || guessRoom(nm), forWho: d.forWho};
+      if (!d.id || d.last !== d.last0) x.baseDone = d.last || null;
+      await write(['chores'], () => d.id ? api.update('chores', d.id, x) : api.insert('chores', {...x, homeId: H}));
+    }
+    if (d.type === 'log') {
+      const o = logs.find(x => x.id === d.id), task = o?.kind === 'task';
+      const x = {kind: c ? 'chore' : task ? 'task' : 'manual', choreId: c ? c.id : null, taskId: !c && task ? o.taskId : null, title: c ? c.name : nm, who: d.who, date: d.date, points: Number(d.points)};
+      await write(DONE, () => o ? api.update('log', o.id, x) : api.insert('log', {...x, homeId: H}));
+    }
+  });
+  if (ok) { close_(); toast(d.id ? 'נשמר' : d.type === 'log' ? 'הביצוע נרשם' : `נוסף: ${nm}`); }
+}
+async function del() {
+  const d = draft;
+  if (['chore', 'member'].includes(d.type) && !d.sure) { d.sure = true; return paintSheet(); }
+  if (await run(async () => {
+    if (d.type === 'log') return removeLog(logs.find(l => l.id === d.id));
+    if (d.type === 'item') { const g = groc.find(x => x.id === d.id); await write(G1, () => api.remove('groceries', g.id)); return toast(`נמחק: ${g.name}`, () => write(G1, () => api.insert('groceries', gBack(g)))); }
+    const t = d.type + 's', x = {chores, tasks, members}[t].find(y => y.id === d.id);
+    await write([t], () => api.update(t, d.id, {archivedAt: new Date().toISOString()}));
+    toast(d.type === 'member' ? `${x.name} כבר לא בבית` : `נמחק: ${x.name || x.title}`, x.userId ? null : () => write([t], () => api.update(t, d.id, {archivedAt: null})));
+  })) close_();
+}
+
+/* ---------- events ---------- */
+const grown = f => (...a) => adult() ? f(...a) : toast('מבוגר בבית יכול לשנות את זה');
+const ACT = {
+  tab: v => { const ks = Object.keys(TABS), dir = Math.sign(ks.indexOf(tab) - ks.indexOf(v)); if (dir) setTimeout(() => calmMotion() || $('#' + v).animate([{opacity: 0, transform: `translateX(${dir * 46}px) scale(.985)`}, {opacity: 1, transform: 'none'}], {duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)'})); tab = v; pick = null; LS.set('chores.tab', v); render(); scrollTo(0, 0); },
+  room: v => { room = room === v ? null : v; pick = null; render(); if (room && innerWidth < 900) $('#list').scrollIntoView({behavior: calmMotion() ? 'auto' : 'smooth', block: 'center'}); },
+  mine: v => { onlyMine = !!v; pick = null; render(); }, poke: (v, id) => folk.poke(id),
+  pick: (v, id) => { pick = pick?.id === id ? null : {id, when: '0', date: today(), who: []}; render(); },
+  multi: () => { pick.multi = true; pick.who = [me()?.id].filter(Boolean); render(); }, mark: v => { pick.who = pick.who.includes(v) ? pick.who.filter(x => x !== v) : [...pick.who, v]; render(); },
+  when: v => { pick.when = v; pick.date = v === '1' ? shift(today(), -1) : today(); render(); },
+  did: async (v, id, n) => { const who = v.split(',').filter(Boolean), p = pick, c = chores.find(x => x.id === p.id), t = tasks.find(x => x.id === p.id); if (!who.length || !p.date || p.date > today()) return; const was = openCount(), row = n.closest('.row'), at0 = n.getBoundingClientRect();
+    const ms = play(c ? sceneOf(c) : 'bubbles', row); fly(at0, who, worth(p.id), ms); pick = null;
+    if (!await run(() => doneIt(c, t, who, p.date))) return render();
+    setTimeout(() => folk.cheer(who, c && roomOf(c)), Math.max(0, ms - 500)); setTimeout(() => { if (was && !openCount()) celebrate(); }, ms + 500); },
+  'undo-chore': (v, id) => run(async () => { const l = sorted(logs).find(x => x.choreId === id && x.date === today()); if (l) await removeLog(l); else ACT.chore(v, id); }),
+  'undo-task': (v, id) => run(async () => { const l = sorted(logs).find(x => x.taskId === id); if (l) await removeLog(l); }),
+  chore: grown((v, id) => { const c = chores.find(x => x.id === id); open_({type: 'chore', id, name: c.name, icon: c.icon || guessIcon(c.name), every: c.everyDays, points: c.points, room: roomOf(c), forWho: c.forWho.slice(), last: c.baseDone || '', last0: c.baseDone || ''}); }),
+  task: grown((v, id) => { const t = tasks.find(x => x.id === id); open_({type: 'task', id, name: t.title, forWho: t.forWho.slice()}); }),
+  item: (v, id) => { const g = groc.find(x => x.id === id); open_({type: 'item', id, name: g.name, qty: g.qty, note: g.note, cat: catK(g)}); },
+  log: grown((v, id) => { const l = logs.find(x => x.id === id); open_({type: 'log', id, ref: active(chores).some(c => c.id === l.choreId) ? l.choreId : '', name: l.title, who: l.who.slice(), date: l.date, points: l.points, back: draft}); }),
+  member: (v, id) => { const m = memberOf(id), x = m || newMember('adult', living().length); open_({type: 'member', id, kind: x.kind, name: x.name, color: x.color, look: x.look, back: draft}); },
+  invite: (v, id) => run(() => inviteLink(id)),
+  copy: async () => { try { await navigator.clipboard.writeText(draft.url); close_(); toast('הקישור הועתק'); } catch { $('#dlg input[readonly]').select(); } },
+  'add-log': (v, id) => open_(newLog(id, draft)), history: (v, id) => open_({type: 'history', fw: '', fr: id || '', max: 60, back: draft}), more: () => { draft.max += 60; paintHist(); },
+  plus: () => tab === 'shop' ? $('#g-name').focus() : ACT.kind('task'),
+  kind: grown(v => { const name = draft?.name || '', forWho = draft?.forWho || []; open_(v === 'log' ? {...newLog('', null), name} : v === 'chore' ? {type: 'chore', name, forWho, every: 7, points: 1, room: name ? guessRoom(name) : '', icon: name ? guessIcon(name) : '', last: ''} : {type: 'task', name, forWho}); }),
+  scene: () => { const d = draft, row = document.querySelector(`#list [data-act=chore][data-id="${CSS.escape(d.id)}"]`)?.closest('.row'); draft = null; paintSheet(); setTimeout(() => play(sceneOf(d), row), 220); },
+  toggle: (v, id, n) => { const f = n.dataset.f; draft[f] = !v ? [] : draft[f].includes(v) ? draft[f].filter(x => x !== v) : [...draft[f], v]; paintSheet(); },
+  step: v => { draft.every = Math.min(365, Math.max(1, Number(draft.every) + Number(v))); paintSheet(); },
+  settings: () => { if (ready) open_({type: 'settings', theme: themeNow(), title: home.name, tp: taskPts()}); },
+  switch: v => { LS.set('habayit.home', v); location.reload(); }, newhome: () => { draft = null; paintSheet(); gate.show({view: 'home1', members: null, kind: '', title: '', made: null, old: null, picks: null}); },
+  signout: async () => { try { await api.signOut(); } catch {} LS.set('habayit.mode', null); LS.set('habayit.home', null); location.href = location.pathname; },
+  got: (v, id) => run(() => { const g = groc.find(x => x.id === id); return write(G1, () => api.update('groceries', id, g.got ? {got: false, gotAt: null} : {got: true, gotAt: new Date().toISOString()})); }),
+  usual: v => run(() => addItem(v)), empty: () => run(emptyCart), per: v => { period = v; render(); }, close: close_, save, del
+};
+let busy = false;
+addEventListener('pointerdown', e => { tap = [e.clientX, e.clientY]; }, true);
+document.addEventListener('click', async e => {
+  if (e.target === $('#dlg')) return close_();
+  const lk = e.target.closest('[data-dl]'); if (lk) { draft = setLook(draft, lk.dataset.dl, lk.dataset.v); return paintSheet(); }
+  const n = e.target.closest('[data-act]'); if (!n || n.disabled) return;
+  const {act, v, id, f} = n.dataset;
+  if (act === 'set') { draft[f] = f === 'every' || f === 'points' ? Number(v) : v; if (f === 'room' || f === 'icon') draft['_' + f] = 1; if (f === 'kind') draft.look = newMember(v, living().length).look; return paintSheet(); }
+  if (['save', 'del', 'did', 'empty', 'undo-chore', 'undo-task', 'usual', 'got', 'invite'].includes(act)) { if (busy) return; busy = true; try { await ACT[act](v, id, n); } finally { busy = false; } }
+  else ACT[act](v, id, n);
+});
+document.addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('g[data-act]')) { e.preventDefault(); ACT[e.target.dataset.act](e.target.dataset.v, e.target.dataset.id); }
+  if (e.key === 'Enter' && e.target.matches?.('#dlg input') && !busy) { e.preventDefault(); $('#dlg [data-act=save]')?.click(); }
+});
+document.addEventListener('input', e => {
+  const f = e.target.dataset.f;
+  if (e.target.id === 'pick-date') { pick.date = e.target.value; return; }
+  if (!f || !draft) return;
+  draft[f] = e.target.value;
+  if (f === 'fr') paintHist();
+  if (f === 'ref') { const c = chores.find(x => x.id === draft.ref); if (c) draft.points = c.points; paintSheet(); }
+  if (f === 'name' && draft.type === 'chore' && !draft.id) {
+    if (!draft._room) draft.room = guessRoom(draft.name); if (!draft._icon) draft.icon = guessIcon(draft.name);
+    for (const b of document.querySelectorAll('#dlg [data-f=room],#dlg [data-f=icon]')) b.setAttribute('aria-pressed', draft[b.dataset.f] === b.dataset.v);
+  }
+});
+$('#dlg').addEventListener('cancel', e => { e.preventDefault(); close_(); });
+$('#g-form').addEventListener('submit', async e => { e.preventDefault(); const n = $('#g-name'), q = $('#g-qty'), a = n.value, b = q.value; if (!clean(a) || !ready) return; n.value = q.value = ''; n.focus(); if (!await run(() => addItem(a, b)) && !n.value) { n.value = a; q.value = b; } });
+
+/* ---------- start ---------- */
+for (const b of document.querySelectorAll('.ib')) b.innerHTML = ic('gear');
+$('#g-form .btn').innerHTML = ic('plus');
+theme(themeNow());
+let dayWas = today();
+setInterval(() => { if (ready && today() !== dayWas) { dayWas = today(); render(); } else { paintSky(); folk.dim(); } }, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ready) pull(...TABLES).catch(() => {}); });
+
+async function boot() {
+  user = await api.user();
+  const code = inviteCode();
+  if (code) { const invite = await api.peek(code).catch(() => null); if (!invite) return gateNow({view: 'gone'}); return gateNow(user ? {view: 'join', invite, wait: false} : {view: 'auth', up: true, invite}); }
+  if (!user) return gateNow({view: 'auth', wait: false});
+  homes = await api.homes();
+  if (!homes.length) return gateNow({view: 'home1', wait: false, kind: '', members: null});
+  home = homes.find(h => h.id === LS.get('habayit.home')) || homes[0];
+  ready = false; await pull(...TABLES); ready = true; if (g) gate.hide(); render();
+  unwatch?.(); let late = new Set(), t = 0, first = true;
+  unwatch = api.watch(home.id, tbl => { late.add(tbl); clearTimeout(t); t = setTimeout(() => { const l = [...late]; late = new Set(); pull(...l).catch(() => {}); }, 120); }, on => { if (on && !first) pull(...TABLES).catch(() => {}); if (on) first = false; });
+}
+const gateNow = x => { $('#splash')?.remove(); gate.show(x); };
+(async () => {
+  tab = TABS[LS.get('chores.tab')] ? LS.get('chores.tab') : 'home';
+  render(); opening();
+  const cfg = window.HABAYIT || {}, demo = LS.get('habayit.mode') === 'demo' && !inviteCode();
+  if (!demo && !cfg.url) return gateNow({view: 'setup'});
+  api = demo ? demoApi() : supabaseApi(cfg);
+  try { await boot(); } catch (e) { console.error(e); $('#splash')?.remove(); notice('לא הצלחנו להגיע לנתונים. בדקו את החיבור ורעננו את הדף.'); }
+})();

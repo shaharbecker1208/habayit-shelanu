@@ -1,0 +1,10 @@
+.claude/
+.vercel/
+.env*
+*Export*.json
+*export*.json
+data.json
+_t.json
+__pycache__/
+*.pyc
+.DS_Store

@@ -1,0 +1,27 @@
+# הבית שלנו
+
+A Hebrew home-chores app: a little house that gets messy and clean, characters for everyone who lives there, and points called בועות.
+
+Plain HTML, CSS and JavaScript with no build step. Data and sign-in live in Supabase, hosting on Vercel.
+
+## Set up
+
+1. **Supabase**: create a project, open the SQL editor, paste all of `supabase/schema.sql` and run it once.
+2. Put the project URL and the **publishable** key in `public/js/config.js`. That key is meant to be public; the database rules protect the data. Never put a secret or service key in this repository.
+3. **Vercel**: import this repository. `vercel.json` already holds the settings.
+
+Until `config.js` is filled in, the site offers a trial mode that keeps everything in the browser.
+
+## Files
+
+- `public/js/api.js`: talks to Supabase, or to the browser in trial mode
+- `public/js/gate.js`: sign-in, invitations, setting up a home
+- `public/js/app.js`: the app's screens
+- `public/js/folk.js`: characters, pets and the sky
+- `public/js/scenes.js`: opening screen and chore animations
+- `supabase/schema.sql`: tables, access rules and functions
+
+## Tests
+
+- `python tests/serve.py 8792` serves the site with the same security headers as Vercel.
+- `python tests/test_db.py <data folder>` checks the database rules on a local Postgres (needs `pgserver` and `psycopg`).
