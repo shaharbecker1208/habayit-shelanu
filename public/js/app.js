@@ -133,6 +133,7 @@ function paintHome() {
   if (!C.length && !K.length) html += `<div class="calm"><b>עוד אין מטלות</b><p>לוחצים על הפלוס ומוסיפים את הראשונה, למשל ״להשקות עציצים, כל 3 ימים״.</p></div>`;
   else html += (now.length ? sec('להיום', now) : `<div class="calm sec"><b>${room ? 'החדר הזה מסודר' : onlyMine ? 'סיימת את שלך' : 'הכול נעשה להיום'}</b><p>${soon.length ? 'הבא בתור מחכה למטה.' : 'אין כאן מה לעשות עכשיו.'}</p></div>`)
     + sec('נעשה היום', did) + sec('בימים הקרובים', soon) + sec('בהמשך', later);
+  if (api?.demo) html = `<div class="seg" style="margin-bottom:18px"><button data-act="leavedemo" data-k="leavedemo">גרסת ניסיון · כניסה או הרשמה</button></div>` + html;
   set('#list', html);
 }
 
@@ -385,6 +386,7 @@ const ACT = {
   step: v => { draft.every = Math.min(365, Math.max(1, Number(draft.every) + Number(v))); paintSheet(); },
   settings: () => { if (ready) open_({type: 'settings', title: home.name, tp: taskPts()}); },
   switch: v => { LS.set('habayit.home', v); location.reload(); }, newhome: () => { draft = null; paintSheet(); gate.show({view: 'home1', members: null, kind: '', title: '', made: null, old: null, picks: null}); },
+  leavedemo: () => leaveDemo(),
   password: async () => { const u = await api.user(); open_({type: 'password', email: u?.email || '', pw: '', back: draft}); },
   signout: async () => { try { await api.signOut(); } catch {} LS.set('habayit.mode', null); LS.set('habayit.home', null); location.href = location.pathname; },
   got: (v, id) => run(() => { const g = groc.find(x => x.id === id); return write(G1, () => api.update('groceries', id, g.got ? {got: false, gotAt: null} : {got: true, gotAt: new Date().toISOString()})); }),

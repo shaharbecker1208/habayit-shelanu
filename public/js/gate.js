@@ -13,7 +13,7 @@ const gate = {
   hide() { $('#gate').classList.remove('on'); document.documentElement.style.overflow = ''; g = null; },
   paint() {
     const n = $('#gate'), y = n.scrollTop, k = document.activeElement?.dataset?.k;
-    n.innerHTML = `<div class="box">${VIEWS[g.view]()}</div>`; const s = n.querySelector('.hero'); if (s) { const h = tidyHouse(); s.prepend(h); }
+    n.innerHTML = `<div class="box">${VIEWS[g.view]()}${/^(home|edit)/.test(g.view) && !homes.length ? wayOut() : ''}</div>`; const s = n.querySelector('.hero'); if (s) { const h = tidyHouse(); s.prepend(h); }
     n.scrollTop = y; if (k) n.querySelector(`[data-k="${CSS.escape(k)}"]`)?.focus({preventScroll: true});
   },
   err(m) { g.err = m; g.wait = false; this.paint(); }
@@ -33,6 +33,9 @@ function lookEditor(m, attr) {
 const setLook = (m, f, v) => f === 'color' ? {...m, color: v} : {...m, look: {...lookOf(m), [f]: v}};
 const suits = s => { const p = g.members.filter(m => m.kind === 'pet').map(m => m.look.pet); return !s[5] || (s[5] === 'child' ? g.members.some(m => m.kind === 'child') : s[5] === 'pet' ? p.length : s[5] === 'cage' ? p.some(x => x === 'rabbit' || x === 'bird') : p.includes(s[5])); };
 
+/* nobody gets stuck in setup: back to the sign-in page from the trial, or out of the wrong account */
+const wayOut = () => `<p class="note" style="text-align:center;margin-top:18px">${api.demo ? 'זאת גרסת הניסיון' : `נכנסת עם <bdi>${esc(user?.email)}</bdi>`}</p><button class="link" data-g="leave" data-k="leave" style="margin-top:0">${api.demo ? 'חזרה למסך הכניסה' : 'יציאה מהחשבון'}</button>`;
+const leaveDemo = () => { LS.set('habayit.mode', null); LS.set('habayit.home', null); location.href = location.pathname; };
 const VIEWS = {
   auth: () => `<div class="hero"><h1>הבית שלנו</h1><p>${g.invite ? `${esc(g.invite.member)}, מחכים לך ב״${esc(g.invite.home)}״` : 'מטלות הבית, אבל בכיף'}</p></div><form class="panel" data-gs="${g.up ? 'up' : 'in'}">
     <h2>${g.up ? 'נעים להכיר' : 'טוב שחזרת'}</h2>${gIn('email', 'אימייל', 'type="email" dir="ltr" autocomplete="email" required')}${gIn('pw', 'סיסמה', `type="${g.show ? 'text' : 'password'}" dir="ltr" autocapitalize="none" autocorrect="off" spellcheck="false" minlength="8" autocomplete="${g.up ? 'new-password' : 'current-password'}" required`)}
@@ -59,6 +62,7 @@ const HEB = /[\u0590-\u05ff]/;
 const G = {
   show: () => { gRead(); gate.show({show: !g.show}); },
   flip: () => gate.show({up: !g.up, err: ''}), back: () => gate.show({view: 'auth', up: false, err: ''}), cancel: () => gate.hide(),
+  leave: () => api.demo ? leaveDemo() : ACT.signout(),
   demo: () => { LS.set('habayit.mode', 'demo'); location.href = location.pathname; },
   kind: v => { g.kind = v; g.members = HOME_KINDS[v][1].map((k, i) => ({...newMember(k, i), name: g.members?.[i]?.kind === k ? g.members[i].name : ''})); gate.paint(); },
   to1: () => gate.show({view: 'home1', err: ''}),
