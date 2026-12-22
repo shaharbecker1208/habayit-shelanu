@@ -55,7 +55,7 @@ function paintHouse() {
     h.innerHTML = `<path d="M-900 266H0q90-14 180-8t180 2h900v2000H-900z" class="ground"/><g class="birds" aria-hidden="true">${many(3, i => `<path d="M${i * 26} ${26 + i % 2 * 9}q5-7 10 0 5-7 10 0"/>`).join('')}</g><rect x="272" y="10" width="24" height="46" class="roof2"/><rect x="268" y="6" width="32" height="8" rx="2" class="frame"/><g id="suds" aria-hidden="true"></g><g id="puff" aria-hidden="true"></g>
     <rect x="11" y="72" width="338" height="188" rx="4" class="frame"/><path d="M180 4L354 76H6z" class="roof"/><path d="M180 4L354 76h-22L180 13 28 76H6z" class="roof2"/>
     <g role="button" tabindex="0" data-act="tab" data-v="score" id="attic"></g>`
-    + Object.entries(POS).map(([k, [x, y]]) => `<g transform="translate(${x} ${y})"><g class="room" id="room-${k}" role="button" tabindex="0" data-act="room" data-v="${k}"><rect width="106" height="86" class="r-${k}"/><rect y="78" width="106" height="8" class="floor"/>${RP[k][0]}<g class="fix">${RP[k][1]}</g><g class="mess">${RP[k][2]}</g><rect width="106" height="86" class="dim"/><g class="bdg"><circle cx="93" cy="13" r="10.500"/><text x="93" y="18" font-size="14" fill="#fff"></text></g><rect x="1" y="1" width="104" height="84" class="hit"/></g></g>`).join('') + '<g id="sock" class="folk"></g>';
+    + Object.entries(POS).map(([k, [x, y]]) => `<g transform="translate(${x} ${y})"><g class="room" id="room-${k}" role="button" tabindex="0" data-act="room" data-v="${k}"><rect width="106" height="86" class="r-${k}"/><rect y="78" width="106" height="8" class="floor"/>${RP[k][0]}<g class="fix">${RP[k][1]}</g><g class="mess">${RP[k][2]}</g><rect width="106" height="86" class="dim"/><g class="bdg"><circle cx="93" cy="13" r="10.500"/><text x="93" y="18" font-size="14" fill="#fff"></text></g><rect x="1" y="1" width="104" height="84" class="hit"/></g></g>`).join('') + '<g id="yard" class="folk"></g><g id="sock" class="folk"></g>';
   }
   for (const k in ROOMS) {
     const g = $('#room-' + k);
@@ -70,7 +70,7 @@ function paintHouse() {
   const w = score('week'), all = people(), pw = m => w.by[m.id] || 0, fit = all.length > 6 ? all.slice().sort((a, b) => (b.id === me()?.id) - (a.id === me()?.id) || pw(b) - pw(a)).slice(0, 5).sort(bySort) : all, ps = all.length > 6 ? [...fit, null] : fit, gap = Math.min(54, 150 / Math.max(1, ps.length)), rad = Math.min(16, gap / 2 - 2.5);
   set('#attic', `<rect x="100" y="30" width="160" height="44" class="hit" style="stroke:none"/>` + ps.map((m, i) => { const x = 180 + ((ps.length - 1) / 2 - i) * gap; if (!m) return `<circle cx="${x}" cy="53" r="${rad + 2}" fill="#0003"/><text x="${x}" y="${53 + rad * .37}" font-size="${rad}" fill="#fff" direction="ltr">+${all.length - 5}</text>`; return `<circle cx="${x}" cy="53" r="${rad + 3}" class="frame"/><circle cx="${x}" cy="53" r="${rad}" fill="${colorOf(m.id)}"/><text x="${x}" y="${53 + rad * .37}" font-size="${rad * 1.06}" fill="${inkOn(colorOf(m.id))}">${w.by[m.id] || 0}</text>`; }).join(''));
   $('#attic').setAttribute('aria-label', `בועות השבוע: ${all.map(m => `${m.name} ${w.by[m.id] || 0}`).join(', ')}. למסך הבועות`);
-  set('#suds', suds(all, pw)); paintSock();
+  set('#suds', suds(all, pw)); paintSock(); paintYard();
   folk.mount(living());
 }
 /* soap bubbles from the chimney, in everyone's colours: at least one each, more for whoever did more this week */
@@ -394,7 +394,7 @@ const ACT = {
   ...FRIEND_ACT, ...REMIND_ACT, ...ALLOW_ACT, ...TOGETHER_ACT, ...EVENT_ACT, ...FUN_ACT, ...ABOUT_ACT,
   tab: v => { const ks = tabs(), dir = Math.sign(ks.indexOf(tab) - ks.indexOf(v)); if (dir) setTimeout(() => calmMotion() || $('#' + v).animate([{opacity: 0, transform: `translateX(${dir * 46}px) scale(.985)`}, {opacity: 1, transform: 'none'}], {duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)'})); tab = v; pick = null; LS.set('chores.tab', v); render(); scrollTo(0, 0); if (v === 'score' && ready) loadFriends(); },
   room: v => { room = room === v ? null : v; pick = null; render(); if (room && innerWidth < 900) $('#list').scrollIntoView({behavior: calmMotion() ? 'auto' : 'smooth', block: 'center'}); },
-  mine: v => { onlyMine = !!v; pick = null; render(); }, poke: (v, id) => folk.poke(id),
+  mine: v => { onlyMine = !!v; pick = null; render(); }, poke: (v, id) => folk.poke(id), kennel: (v, id) => folk.callHome(id),
   pick: (v, id) => { pick = pick?.id === id ? null : {id, when: '0', date: today(), who: []}; render(); },
   multi: () => { pick.multi = true; pick.who = [me()?.id].filter(Boolean); render(); }, mark: v => { if (!adult() && v === me()?.id) return; pick.who = pick.who.includes(v) ? pick.who.filter(x => x !== v) : [...pick.who, v]; render(); },
   when: v => { pick.when = v; pick.date = v === '1' ? shift(today(), -1) : today(); render(); },

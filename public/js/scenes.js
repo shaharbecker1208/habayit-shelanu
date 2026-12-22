@@ -111,7 +111,7 @@ function fly(from, who, n, wait) {
 /* a clean copy of the house for the opening and the celebration */
 function tidyHouse(lamps) {
   const s = $('#house').cloneNode(true); s.removeAttribute('id'); s.removeAttribute('aria-label'); s.setAttribute('aria-hidden', 'true');
-  s.querySelectorAll('.bdg,.hit,.ground,.folk,.dim').forEach(n => n.remove());
+  s.querySelectorAll('.bdg,.hit,.ground,.folk,.dim').forEach(n => n.remove()); s.setAttribute('viewBox', '0 0 360 282');
   s.insertAdjacentHTML('afterbegin', '<ellipse cx="180" cy="274" rx="168" ry="8" fill="#1d1d1f" opacity=".13"/>');
   s.querySelectorAll('[role]').forEach(n => { for (const a of ['role', 'tabindex', 'data-act', 'aria-label', 'aria-pressed', 'id']) n.removeAttribute(a); n.classList.remove('due'); });
   s.querySelectorAll('text').forEach(n => n.remove());

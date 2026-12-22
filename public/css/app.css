@@ -445,3 +445,6 @@ textarea{width:100%;border-radius:16px;border:1.5px solid var(--line);background
 #splash>.s-bub{position:absolute;inset:0;z-index:-1;pointer-events:none;animation:none;direction:ltr}.s-bub i{position:absolute;top:100%;width:var(--z);height:var(--z);animation:sbub var(--t) var(--w) linear infinite backwards}@keyframes sbub{25%{translate:12px 0}75%{translate:-12px 0}to{transform:translateY(calc(-100vh - 90px))}}
 .s-star path{transform-box:fill-box;transform-origin:center;animation:sstar .9s both}@keyframes sstar{from{transform:scale(0) rotate(-60deg)}45%{transform:scale(1.15)}to{transform:scale(0) rotate(50deg)}}
 @media(max-height:560px){#splash .house{width:min(50vw,46vh)}#splash .s-fam,#splash .family{height:60px}}
+
+/* ---------- the yard ---------- */
+.fence{fill:light-dark(#fff,#5f8579)}#yard .hit{stroke-width:0}#yard .knl:focus-visible .hit{stroke-width:3}:root[data-part=night] .knl{filter:brightness(.82)}

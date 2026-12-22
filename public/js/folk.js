@@ -22,6 +22,18 @@ const PIC = {
 const TALKS = [['pizza', 'heart', 'pizza', 'laugh'], ['sock', 'ask', 'sock', 'laugh'], ['note', 'note', 'star'], ['coffee', 'heart', 'coffee'], ['bulb', 'ask', 'gift', 'heart'], ['flower', 'heart', 'laugh'], ['cake', 'star', 'cake', 'laugh'], ['ball', 'ask', 'ball', 'star'], ['laugh', 'laugh', 'heart']];
 const PET_TALK = {dog: ['bone', 'ball'], cat: ['fish', 'heart'], rabbit: ['carrot', 'heart'], bird: ['note', 'sun'], hamster: ['carrot', 'heart'], turtle: ['carrot', 'sun'], fish: ['heart', 'note']};
 
+/* ---------- the yard: every dog and cat has a little house of its own under the big one, up to five ---------- */
+const yardPets = () => living().filter(m => m.kind === 'pet' && ['dog', 'cat'].includes(lookOf(m).pet)).slice(0, 5);
+const YARD = [0, 243], homeX = id => { const l = yardPets(), i = l.findIndex(m => m.id === id); return i < 0 ? null : 298 - i * Math.min(84, 248 / Math.max(1, l.length - 1)); };
+const spotOf = r => POS[r] || YARD;
+const petHome = m => { const c = safe(m.color, '#f43f8e'), d = dk(c, .22), cat = lookOf(m).pet === 'cat';
+  return cat ? `<ellipse rx="25" ry="2.500" fill="#000" opacity=".16"/><path d="M-17-29L-19-47-4-37zM17-29L19-47 4-37z" fill="${d}"/><path d="M-15.500-33l-1.200-9 7.500 5zM15.500-33l1.200-9-7.500 5z" fill="#ffd9e4"/><path d="M-21 0V-20Q-21-39 0-39T21-20V0z" fill="${c}"/><path d="M-21-6H21V0H-21z" fill="${d}"/><circle cy="-13" r="10.500" fill="#3b2a3f"/><path d="M-9.500-8.500a10.500 10.500 0 0 0 19 0Q0-12-9.500-8.500z" fill="#ffe9c9"/><g transform="translate(0 -31) scale(.55)"><rect x="-13" y="-8" width="26" height="16" rx="8" fill="#fff"/>${PIC.fish}</g><rect x="28" y="-25" width="5" height="25" fill="#d9b98a"/><path d="M28-21l5 2M28-16l5 2M28-11l5 2M28-6l5 2" stroke="#b08f5e" stroke-width="1"/><rect x="24" y="-2.500" width="13" height="2.500" rx="1" fill="${d}"/><rect x="25" y="-27.500" width="11" height="3" rx="1.500" fill="${d}"/>`
+    : `<ellipse rx="26" ry="2.500" fill="#000" opacity=".16"/><rect x="-19" y="-25" width="38" height="25" fill="#e3ae6e"/><path d="M-19-17H19M-19-9H19" stroke="#c98f4e" stroke-width="1"/><path d="M-19-24L0-42 19-24z" fill="#d49a58"/><path d="M-26-21L0-46 26-21l-4 3L0-39-22-18z" fill="${c}"/><path d="M-22-18L0-39 22-18l-1.600 1.300L0-35.500-20.400-16.700z" fill="${d}"/><path d="M-9.500 0V-11a9.500 9.500 0 0 1 19 0V0z" fill="#4a2f22"/><path d="M-9.500 0v-3Q0-6 9.500-3v3z" fill="#ffe9c9"/><g transform="translate(0 -27.500) scale(.5)"><rect x="-12" y="-7" width="24" height="14" rx="7" fill="#fff"/>${PIC.bone}</g><path d="M26-6h14l2 6H24z" fill="${c}"/><ellipse cx="33" cy="-6" rx="7" ry="1.800" fill="#8d5a3b"/>`; };
+function paintYard() {
+  const l = ready ? yardPets() : [], h = $('#house'); h.setAttribute('viewBox', `0 0 360 ${l.length ? 332 : 282}`); if (!$('#yard')) return;
+  set('#yard', !l.length ? '' : `<g class="fence" aria-hidden="true">${many(57, i => `<path d="M${i * 19 - 357} 304v-17l4-4 4 4v17z"/>`).join('')}<path d="M-360 289h1080v3H-360zM-360 298h1080v3H-360z"/></g>${l.map(m => `<g transform="translate(${homeX(m.id)} 324)" class="knl" data-act="kennel" data-id="${esc(m.id)}" role="button" tabindex="0" aria-label="${lookOf(m).pet === 'cat' ? 'הבית' : 'המלונה'} של ${esc(m.name)}"><rect x="-26" y="-48" width="66" height="52" class="hit"/>${petHome(m)}</g>`).join('')}`);
+}
+
 /* ---------- life in the house: every few seconds each of them decides what to do ---------- */
 const folk = {
   at: new Map(), timer: 0, key: '',
@@ -43,7 +55,7 @@ const folk = {
   },
   el: id => document.getElementById('pn-' + id),
   mode(id, k) { const n = this.el(id); if (n) n.setAttribute('class', 'pn ' + (k || '')); },
-  place(id, t) { const n = this.el(id), s = this.at.get(id); if (!n) return; n.style.setProperty('--t', t + 's'); n.style.transform = `translate(${POS[s.room][0] + s.x}px,${POS[s.room][1] + this.FLOOR}px)`; },
+  place(id, t) { const n = this.el(id), s = this.at.get(id); if (!n) return; n.style.setProperty('--t', t + 's'); n.style.transform = `translate(${spotOf(s.room)[0] + s.x}px,${spotOf(s.room)[1] + this.FLOOR}px)`; },
   face(id, dir) { const f = this.el(id)?.querySelector('.fl'); if (f) f.style.transform = dir < 0 ? 'scale(-1,1)' : ''; },
   walk(id, x) {
     const s = this.at.get(id), d = x - s.x; if (Math.abs(d) < 3) return 0;
@@ -53,9 +65,9 @@ const folk = {
   /* same floor: walk through. Other floor: fade out, appear there */
   goto(id, room, then) {
     const s = this.at.get(id), row = r => this.rows.findIndex(x => x.includes(r)), n = this.el(id); if (!n) return;
-    const x = rnd(22, 84);
+    const x = room === 'yard' ? (homeX(id) ?? 180) - rnd(24, 34) : rnd(22, 84);
     if (row(room) === row(s.room)) {
-      const from = POS[s.room][0] + s.x, to = POS[room][0] + x, t = Math.abs(to - from) / 34;
+      const from = spotOf(s.room)[0] + s.x, to = spotOf(room)[0] + x, t = Math.abs(to - from) / 34;
       this.face(id, to - from); this.mode(id, 'walk'); s.room = room; s.x = x; this.place(id, t);
       clearTimeout(s.t); s.t = setTimeout(() => { this.mode(id, ''); this.dim(); then?.(); }, t * 1000 + 30);
     } else {
@@ -76,6 +88,7 @@ const folk = {
       if (!nap) { z.innerHTML = ''; this.mode(m.id, ''); this.place(m.id, 0); continue; }
       const Z = (x, y) => `<text class="zz" x="${x}" y="${y}" font-size="9" fill="#fff" stroke="#1d1d1f55" stroke-width=".4">z</text>`;
       clearTimeout(s.t);
+      const hx = m.kind === 'pet' ? homeX(m.id) : null; if (hx != null) { s.room = 'yard'; s.x = hx; this.place(m.id, 0); z.innerHTML = `<g transform="translate(-1,2) scale(.72,.62)">${petArt(m).replace(/class="(tail|eye)"/g, '')}</g>${Z(12, -20)}`; continue; }
       if (m.kind === 'pet') { s.room = 'living'; s.x = 48 + rug++ * 20; this.place(m.id, 0); z.innerHTML = `<g transform="translate(0,1) scale(.92,.8)">${petArt(m).replace(/class="(tail|eye)"/g, '')}</g>${Z(12, -22)}`; continue; }
       const inBed = bed < 2, i = inBed ? bed++ : sofa++, k = sizeOf(m), l = lookOf(m);
       const f = inBed ? -1 : i - 2, onFloor = f >= 0; s.room = inBed ? 'bed' : onFloor ? ['living', 'laundry', 'kitchen', 'bath', 'bed'][f % 5] : 'living'; s.x = inBed ? 29 : onFloor ? 20 + (f / 5 | 0) % 2 * 46 : 44 + i % 2 * 34; this.place(m.id, 0);
@@ -99,7 +112,8 @@ const folk = {
     const m = one(free), s = this.at.get(m.id), due = this.dueRooms(), r = Math.random();
     if (m.kind === 'pet') {
       const pal = r < .3 && one(this.list.filter(x => x.kind !== 'pet')), to = pal && this.at.get(pal.id);
-      if (to && !to.nap && to.room !== s.room) return this.goto(m.id, to.room); if (r < .85) return this.walk(m.id, rnd(18, 88));
+      if (to && !to.nap && to.room !== s.room) return this.goto(m.id, to.room); if (r < .5 && s.room !== 'yard' && homeX(m.id) != null) return this.goto(m.id, 'yard');
+      if (r < .85) return this.walk(m.id, s.room === 'yard' ? Math.max(16, Math.min(344, s.x + rnd(-90, 90))) : rnd(18, 88));
       this.mode(m.id, 'jump'); s.t = setTimeout(() => this.mode(m.id, ''), 1300); return;
     }
     s.busy = Date.now() + 3600;
@@ -132,13 +146,19 @@ const folk = {
   },
   picture(m, k) {
     const g = $('#house .chat'), s = this.at.get(m.id); if (!g) return;
-    const px = POS[s.room][0] + s.x, x = Math.max(20, Math.min(340, px)), top = POS[s.room][1] + this.FLOOR - (m.kind === 'pet' ? 28 : 53 * sizeOf(m)), y = top - 17, col = safe(m.color, '#0ea5e9');
+    const px = spotOf(s.room)[0] + s.x, x = Math.max(20, Math.min(340, px)), top = spotOf(s.room)[1] + this.FLOOR - (m.kind === 'pet' ? 28 : 53 * sizeOf(m)), y = top - 17, col = safe(m.color, '#0ea5e9');
     const pic = k[0] === '=' ? `<g transform="translate(-9,-9) scale(.75)" fill="none" stroke="#1d1d1f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${P[k.slice(1)] || ''}</g>` : PIC[k];
     g.innerHTML = `<g class="say pic"><rect x="${x - 16}" y="${y - 13}" width="32" height="26" rx="12" stroke="${col}" stroke-width="1.500"/><path d="M${px - 4} ${y + 12.200}h8l-4 6z" fill="#fff" stroke="${col}" stroke-width="1.500" stroke-linejoin="round"/><path d="M${px - 3.200} ${y + 11.800}h6.400" stroke="#fff" stroke-width="2.400"/><g transform="translate(${x},${y})">${pic}</g></g>`;
   },
   hush() {
     const c = this.chatting, g = $('#house .chat'); if (g) g.innerHTML = ''; this.nextChat = Date.now() + rnd(7000, 15000); if (!c) return;
     this.chatting = null; clearTimeout(c.t); for (const id of c.ids) { const s = this.at.get(id); if (s) { s.busy = Date.now() + 900; this.mode(id, ''); } }
+  },
+  /* a tap on the little house: its owner comes running and is happy about it */
+  callHome(id) {
+    const s = this.at.get(id); if (!s) return; if (this.chatting?.ids.includes(id)) this.hush(); s.awake = Date.now() + 20000; if (s.nap) this.settle(); s.busy = Date.now() + 3500;
+    const m = memberOf(id), go = () => { this.mode(id, 'jump'); this.picture(m, one([...(PET_TALK[lookOf(m).pet] || []), 'heart'])); clearTimeout(s.t); s.t = setTimeout(() => { this.mode(id, ''); if (!this.chatting) $('#house .chat').innerHTML = ''; }, 2000); };
+    if (s.room !== 'yard') return this.goto(id, 'yard', go); const t = this.walk(id, homeX(id) - 30); clearTimeout(s.t); s.t = setTimeout(go, t * 1000);
   },
   /* whoever did a chore runs to that room and celebrates */
   cheer(ids, room) {
@@ -157,7 +177,7 @@ const folk = {
     const n = openCount(), due = this.dueRooms(), mine = chores.filter(c => c.forWho.includes(id) && stat(c).due).length;
     const say = m.kind === 'pet' ? one({dog: ['הב!', 'טיול?', 'הב הב!'], cat: ['מיאו', 'אני הבוס כאן', 'פררר'], rabbit: ['גזר?', 'הופ!'], bird: ['ציוץ!', 'טוויט'], hamster: ['נום נום', 'מי ראה את הגלגל?'], turtle: ['לאט לאט', 'אני בדרך…'], fish: ['בלופ', 'המים מעולים']}[lookOf(m).pet] || ['!'])
       : mine ? (mine === 1 ? 'מטלה אחת שלי מחכה' : `${mine} מטלות שלי מחכות`) : !n ? one(['איזה בית מבריק!', 'עכשיו נחים', 'כל הכבוד לנו']) : one([`אני ${m.name}!`, n === 1 ? 'נשאר רק דבר אחד' : `נשארו ${n}, קטן עלינו`, ...(due.length ? [`מי בא איתי ל${ROOMS[due[0]]}?`] : [])]);
-    const g = $('#house .saying'), w = say.length * 6.4 + 18, px = POS[s.room][0] + s.x, x = Math.max(4, Math.min(356 - w, px - w / 2)), y = POS[s.room][1] + this.FLOOR - (m.kind === 'pet' ? 28 : 53 * sizeOf(m)) - 26;
+    const g = $('#house .saying'), w = say.length * 6.4 + 18, px = spotOf(s.room)[0] + s.x, x = Math.max(4, Math.min(356 - w, px - w / 2)), y = POS[s.room][1] + this.FLOOR - (m.kind === 'pet' ? 28 : 53 * sizeOf(m)) - 26;
     g.innerHTML = `<g class="say"><rect x="${x}" y="${y}" width="${w}" height="21" rx="10.500"/><path d="M${px - 4} ${y + 20}h8l-4 6z" fill="#fff"/><text x="${x + w / 2}" y="${y + 14.500}" direction="rtl">${esc(say)}</text></g>`;
     s.busy = Date.now() + 2600; this.mode(id, m.kind === 'pet' ? 'jump' : 'wave'); clearTimeout(s.t); s.t = setTimeout(() => this.mode(id, ''), 1700);
     clearTimeout(this.sayT); this.sayT = setTimeout(() => g.innerHTML = '', 2600);
