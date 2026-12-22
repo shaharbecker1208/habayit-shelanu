@@ -43,9 +43,9 @@ function supabaseApi({url, key}) {
     async suggestPrize(home, title, pic, goal) { return must(await sb.rpc('suggest_prize', {p_home: home, p_title: title, p_pic: pic, p_goal: goal})); },
     async startPrize(id, goal) { must(await sb.rpc('start_prize', {p_id: id, p_goal: goal})); }, async openPrize(id) { must(await sb.rpc('open_prize', {p_id: id})); }, async dropPrize(id) { must(await sb.rpc('drop_prize', {p_id: id})); },
     async giveKudos(log, kind) { must(await sb.rpc('give_kudos', {p_log: log, p_kind: kind})); }, async almost(log, text) { must(await sb.rpc('almost', {p_log: log, p_text: text})); },
-    async sendMessage(body, contact, kind, quote) { must(await sb.rpc('send_message', {p_body: body, p_contact: contact, p_kind: kind, p_quote: quote})); },
+    async sendMessage(body, contact, kind) { must(await sb.rpc('send_message', {p_body: body, p_contact: contact, p_kind: kind})); },
     /* null for everyone except whoever runs the app; the database checks it again on every read (supabase/7-inbox.sql) */
-    async inbox() { const r = await sb.rpc('is_admin'); return r.data === true ? must(await sb.from('messages').select('id,created_at,kind,body,contact,may_quote,handled_at').order('created_at', {ascending: false}).limit(500)).map(camel) : null; },
+    async inbox() { const r = await sb.rpc('is_admin'); return r.data === true ? must(await sb.from('messages').select('id,created_at,kind,body,contact,handled_at').order('created_at', {ascending: false}).limit(500)).map(camel) : null; },
     /* groundwork for allowance (supabase/4-allowance.sql) */
     async allowance(home) { const r = must(await sb.from('allowance').select('*').eq('home_id', home).maybeSingle()); return r && camel(r); },
     async saveAllowance(home, agorot) { must(await sb.rpc('save_allowance', {p_home: home, p_agorot: agorot})); },
@@ -103,7 +103,7 @@ function demoApi() {
     async almost(log) { await this.remove('log', log); },
     /* a message to the developer is real even from the trial */
     async inbox() { return null; },
-    async sendMessage(body, contact, kind, quote) { const {url, key} = window.HABAYIT || {}, r = await fetch(`${url}/rest/v1/rpc/send_message`, {method: 'POST', headers: {apikey: key, 'Content-Type': 'application/json'}, body: JSON.stringify({p_body: body, p_contact: contact, p_kind: kind, p_quote: quote})}); if (!r.ok) throw await r.json().catch(() => new Error('failed')); },
+    async sendMessage(body, contact, kind) { const {url, key} = window.HABAYIT || {}, r = await fetch(`${url}/rest/v1/rpc/send_message`, {method: 'POST', headers: {apikey: key, 'Content-Type': 'application/json'}, body: JSON.stringify({p_body: body, p_contact: contact, p_kind: kind})}); if (!r.ok) throw await r.json().catch(() => new Error('failed')); },
     async allowance() { return d.allowance || null; }, async saveAllowance(home, agorot) { d.allowance = agorot ? {agorot} : null; save(); },
     async saveReminder(home, p) {
       const m = d.members.find(x => x.userId === 'demo' && x.homeId === home).id, kind = p.kind || 'custom', x = {forWho: [m], days: [0, 1, 2, 3, 4, 5, 6], once: null, text: '', choreId: null, active: true, ...p, kind};
