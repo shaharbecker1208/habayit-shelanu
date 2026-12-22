@@ -260,7 +260,7 @@ const SHEETS = {
     + (pend ? (api.demo ? '' : `<button class="btn q" style="width:100%;margin-top:22px" data-act="invite" data-id="${esc(m.id)}">קישור הזמנה ל${esc(m.name)}</button>`) + `<p class="note">${m.kind === 'child' ? 'אפשר גם בלי חשבון: מבוגר מסמן בשביל הילדים. עם חשבון, הם מסמנים לבד אבל לא משנים מטלות.' : 'עדיין בלי חשבון. אפשר לסמן מטלות בשם הדייר גם כך.'}</p>` : ''), 1]; },
   invite: () => ['הזמנה הביתה', `<p class="note">הקישור אישי ל${esc(draft.name)}, טוב לפעם אחת ולשבועיים. כל מי שיש לו את הקישור יכול להיכנס, אז שולחים רק לאדם הנכון.</p><label class="f"><span>הקישור</span><input readonly dir="ltr" value="${esc(draft.url)}"></label><div class="two"><button class="btn" data-act="copy">העתקה</button><a class="btn q" style="text-decoration:none;display:grid;place-items:center" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(draft.text + '\n' + draft.url)}">וואטסאפ</a></div>`],
   settings: () => [ 'הגדרות', (adult() ? inp('title', 'שם הבית', 'maxlength="30"') : '') + fld('הדיירים', living().map(m => { const can = adult() || m.id === me()?.id; return `<button class="mem" data-act="member" data-id="${m.id}" data-k="mm${m.id}" ${can ? '' : 'disabled style="opacity:1"'}>${portrait(m)}<span>${esc(m.name)}${m.id === me()?.id ? ' (זה אני)' : ''}<small>${KIND[m.kind]}${m.kind === 'pet' ? ` · ${PETS[lookOf(m).pet]}` : m.userId ? '' : ' · בלי חשבון'}</small></span>${can ? ic('gear') : ''}</button>`; }).join('') + (adult() ? '<button class="btn q" style="width:100%" data-act="member">+ דייר חדש או חיית מחמד</button>' : ''))
-    + fld('תצוגה', seg('theme', [['auto', 'אוטומטית'], ['light', 'בהירה'], ['dark', 'כהה']])) + (adult() ? fld('כמה שווה משימה חד-פעמית?', seg('tp', [[1, 'בועה'], [2, '2 בועות'], [3, '3 בועות']])) : '')
+    + (adult() ? fld('כמה שווה משימה חד-פעמית?', seg('tp', [[1, 'בועה'], [2, '2 בועות'], [3, '3 בועות']])) : '')
     + fld('עוד', homes.filter(h => h.id !== home.id).map(h => `<button class="menu" data-act="switch" data-v="${h.id}">${ic('home')}לעבור אל ${esc(h.name)}</button>`).join('') + `<button class="menu" data-act="newhome">${ic('plus')}לפתוח עוד בית</button><button class="menu" data-act="signout">${ic('out')}${api.demo ? 'יציאה ומחיקת גרסת הניסיון' : 'יציאה מהחשבון'}</button>`), 1],
   history: () => ['כל ההיסטוריה', (people().length > 1 ? fld('מי', seg('fw', [['', 'כולם'], ...order().map(m => [m.id, esc(m.name)])])) : '') + `<label class="f"><span>מטלה</span><select id="d-fr" data-f="fr"><option value="">כל המטלות</option>${names().map(x => `<option value="${esc(x.id)}" ${x.id === draft.fr ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}<option value="one" ${draft.fr === 'one' ? 'selected' : ''}>חד-פעמיות</option></select></label><div id="hist"></div>`]
 };
@@ -292,13 +292,10 @@ function paintSheet() {
 const open_ = d => { draft = d; paintSheet(); };
 function close_() { draft = draft?.back || null; paintSheet(); }
 const newLog = (id, back) => ({type: 'log', ref: id || '', name: '', who: [me()?.id || people()[0]?.id], date: today(), points: chores.find(x => x.id === id)?.points || 1, back});
-const themeNow = () => LS.get('chores.theme') || 'auto';
-function theme(v) { v === 'light' || v === 'dark' ? document.documentElement.dataset.theme = v : delete document.documentElement.dataset.theme; }
 
 async function save() {
   const d = draft, bad = m => { d.err = m; paintSheet(); }, nm = clean(d.name), H = home.id;
   if (d.type === 'settings') {
-    LS.set('chores.theme', d.theme); theme(d.theme);
     if (!adult() || await run(() => write(['homes'], () => api.update('homes', H, {name: clean(d.title) || 'הבית שלנו', taskPoints: Number(d.tp)})))) { close_(); toast('נשמר'); }
     return;
   }
@@ -363,7 +360,7 @@ const ACT = {
   scene: () => { const d = draft, row = document.querySelector(`#list [data-act=chore][data-id="${CSS.escape(d.id)}"]`)?.closest('.row'); draft = null; paintSheet(); setTimeout(() => play(sceneOf(d), row), 220); },
   toggle: (v, id, n) => { const f = n.dataset.f; draft[f] = !v ? [] : draft[f].includes(v) ? draft[f].filter(x => x !== v) : [...draft[f], v]; paintSheet(); },
   step: v => { draft.every = Math.min(365, Math.max(1, Number(draft.every) + Number(v))); paintSheet(); },
-  settings: () => { if (ready) open_({type: 'settings', theme: themeNow(), title: home.name, tp: taskPts()}); },
+  settings: () => { if (ready) open_({type: 'settings', title: home.name, tp: taskPts()}); },
   switch: v => { LS.set('habayit.home', v); location.reload(); }, newhome: () => { draft = null; paintSheet(); gate.show({view: 'home1', members: null, kind: '', title: '', made: null, old: null, picks: null}); },
   signout: async () => { try { await api.signOut(); } catch {} LS.set('habayit.mode', null); LS.set('habayit.home', null); location.href = location.pathname; },
   got: (v, id) => run(() => { const g = groc.find(x => x.id === id); return write(G1, () => api.update('groceries', id, g.got ? {got: false, gotAt: null} : {got: true, gotAt: new Date().toISOString()})); }),
@@ -402,7 +399,7 @@ $('#g-form').addEventListener('submit', async e => { e.preventDefault(); const n
 /* ---------- start ---------- */
 for (const b of document.querySelectorAll('.ib')) b.innerHTML = ic('gear');
 $('#g-form .btn').innerHTML = ic('plus');
-theme(themeNow());
+
 let dayWas = today();
 setInterval(() => { if (ready && today() !== dayWas) { dayWas = today(); render(); } else { paintSky(); folk.dim(); } }, 30000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && ready) pull(...TABLES).catch(() => {}); });
