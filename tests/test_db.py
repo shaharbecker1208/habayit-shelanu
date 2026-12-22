@@ -12,7 +12,7 @@ q.execute(pathlib.Path(__file__).parent.parent.joinpath('supabase/schema.sql').r
 q.execute("drop schema if exists cron cascade; create schema cron; create table cron.job_run_details(end_time timestamptz); create function cron.schedule(text,text,text) returns bigint language sql as 'select 1::bigint'")
 q.execute("drop schema if exists net cascade; create schema net; create table net.sent(id bigserial, url text, body jsonb); create table net._http_response(id bigint, status_code int, content text)")
 q.execute("create function net.http_post(url text, body jsonb default '{}', params jsonb default '{}', headers jsonb default '{}', timeout_milliseconds int default 1) returns bigint language sql as 'insert into net.sent(url, body) values($1, $2) returning id'")
-for f in ('2-friends', '3-reminders-team', '4-allowance', '5-together') * 2:  # twice: they must be safe to run again. pgserver has no time zone files
+for f in ('2-friends', '3-reminders-team', '4-allowance', '5-together', '6-events-times') * 2:  # twice: they must be safe to run again. pgserver has no time zone files
     q.execute(pathlib.Path(__file__).parent.parent.joinpath(f'supabase/{f}.sql').read_text(encoding='utf8').replace('Asia/Jerusalem', 'UTC').replace('create extension', '-- '))
 U = {n: f'00000000-0000-0000-0000-00000000000{i}' for i, n in enumerate(['mom', 'dad', 'kid', 'stranger'], 1)}
 for u in U.values(): q.execute('insert into auth.users values(%s)', [u])
@@ -168,9 +168,27 @@ for x in ('beat_friends(%s)',): no('helper is closed', 'mom', f'select {x}', [h]
 as_('kid', "select cheer(%s,%s,'heart')", [h, h2]); as_('kid', "select cheer(%s,%s,'cake')", [h, h2]); ok('one cheer a day, last wins', feed('stranger', h2)[0]['got'] == 'cake' and feed('mom', h)[0]['sent'] == 'cake')
 no('only known drawings', 'mom', "select cheer(%s,%s,'rude')", [h, h2]); no('cheer only from my home', 'stranger', "select cheer(%s,%s,'heart')", [h, h2])
 no('kid cannot unfriend', 'kid', 'select unfriend(%s,%s)', [h, h2]); as_('stranger', 'select unfriend(%s,%s)', [h2, h]); ok('unfriended both ways', feed('mom', h) == [] and feed('stranger', h2) == [])
+# part 6: several times a day, events, messages
+w = as_('mom', "insert into chores(home_id,name,every_days,times) values(%s,'Walk',1,3) returning id", [h])[0][0]
+waits = lambda: q.execute('select chore_waits(c, current_date) from chores c where id=%s', [w]).fetchone()[0]
+WL = "insert into log(home_id,kind,chore_id,title,who,date) values(%s,'chore',%s,'Walk',%s,current_date)"
+s = [waits()]
+for _ in range(3): as_('mom', WL, [h, w, [m['Mom']]]); s.append(waits())
+ok('three times a day: waits until the third', s == [True, True, True, False]); no('not zero times', 'mom', 'update chores set times=0 where id=%s', [w])
+e = as_('mom', "insert into events(home_id,title,date) values(%s,'Party',current_date+5) returning id", [h])[0][0]
+as_('mom', "insert into tasks(home_id,title,event_id,for_who) values(%s,'Cake',%s,%s)", [h, e, [m['Kid']]])
+ok('home sees the event', len(as_('kid', 'select * from events')) == 1); ok('stranger does not', not as_('stranger', 'select * from events')); no('kid cannot add an event', 'kid', "insert into events(home_id,title,date) values(%s,'X',current_date)", [h])
+no('kid cannot edit an event', 'kid', "update events set title='X' where id=%s", [e]); no('stranger cannot add to my home', 'stranger', "insert into events(home_id,title,date) values(%s,'X',current_date)", [h])
+no('no task on another home\'s event', 'stranger', "insert into tasks(home_id,title,event_id) values(%s,'X',%s)", [h2, e]); no('events are closed without signing in', None, 'select * from events')
+as_('kid', "insert into log(home_id,kind,task_id,title,who,date) select home_id,'task',id,title,%s,current_date from tasks where event_id=%s", [[m['Kid']], e]); ok('kid ticks an event task', as_('mom', 'select done from tasks where event_id=%s', [e])[0][0])
+as_(None, "select send_message('hello','me')"); as_('kid', "select send_message('hi')"); ok('messages arrive', q.execute('select count(*) from messages').fetchone()[0] == 2)
+for x in ('mom', None): no('nobody reads messages', x, 'select * from messages'); no('no empty message', x, "select send_message('  ')")
+for _ in range(9): as_('kid', "select send_message('hi')")
+no('ten messages a day', 'kid', "select send_message('hi')")
+no('helpers are closed', 'mom', 'select chore_waits(c, current_date) from chores c')
 as_('dad', "update members set archived_at=now() where id=%s", [m['Kid']]); ok('removed member loses access', not as_('kid', 'select * from homes'))
-COLS = dict(homes=('', 'name task_points share team_mode team_points kudos_first'), members=('home_id name kind color look sort parent', 'name kind color look archived_at parent'), chores=('id home_id name icon room every_days points rotate for_who base_done', 'name icon room every_days points for_who base_done archived_at'),
-  tasks=('id home_id title date for_who', 'title for_who archived_at'), log=('id home_id kind chore_id task_id title who date points created_at', 'kind chore_id task_id title who date points'),
+COLS = dict(homes=('', 'name task_points share team_mode team_points kudos_first'), members=('home_id name kind color look sort parent', 'name kind color look archived_at parent'), chores=('id home_id name icon room every_days points rotate for_who base_done times', 'name icon room every_days points for_who base_done archived_at times'),
+  events=('id home_id title pic date', 'title pic date archived_at'), tasks=('id home_id title date for_who event_id', 'title for_who archived_at'), log=('id home_id kind chore_id task_id title who date points created_at', 'kind chore_id task_id title who date points'),
   groceries=('id home_id name qty note cat got got_at added_by created_at', 'name qty note cat got got_at'), usuals=('home_id name count', 'home_id name count'))
 for x, (i, u) in COLS.items():
     ok(f'app may write its {x} columns', all(as_('mom', 'select has_column_privilege(%s,%s,%s)', ['public.' + x, c, k])[0][0] for k, l in (('insert', i), ('update', u)) for c in l.split()))
