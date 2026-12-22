@@ -282,3 +282,13 @@ html,main{overflow-x:clip}.duel{padding-top:26px}.duel.many{flex-wrap:wrap;row-g
 .chk i{width:30px;height:30px;border-radius:50%;border:2.5px solid var(--mute);display:grid;place-items:center;color:transparent;flex:none}.chk[aria-pressed=true] i{background:var(--ok);border-color:var(--ok);color:var(--bg)}.chk i svg.i{width:18px;height:18px;stroke-width:3}
 .menu{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;font-weight:600;border-bottom:1px solid var(--line)}
 @media(prefers-reduced-motion:reduce){.pn *,.star,.cloud,.shoot,.bird,.sud{animation:none!important}.shoot{display:none}}
+
+/* friend homes */
+.pic{width:28px;height:28px;display:block;flex:none;overflow:visible}.mini{width:64px;height:60px;flex:none}
+.sec ul.frs{background:none;padding:0;border-radius:0;overflow:visible;display:grid;gap:12px}
+.fr{background:var(--card);border-radius:24px;padding:14px 16px}.frh{display:flex;align-items:center;gap:14px;width:100%}.frh b{display:block;font:600 19px/1.2 var(--h)}.frh small{color:var(--mute);font-size:16px;display:block;margin-top:3px}
+.frm{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px}.frm span{display:grid;justify-items:center;min-width:52px}.frm svg{width:42px;height:50px}.frm small{font-size:14px;color:var(--mute);max-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.frm b{font:600 17px/1.1 var(--n)}
+.got{display:flex;align-items:center;gap:8px;margin-top:12px;font-weight:600;font-size:15px}
+.chs{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:12px}.chs button{height:46px;border-radius:16px;background:var(--bg);display:grid;place-items:center}.chs button[aria-pressed=true]{background:var(--go)}
+.gots{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}.gotc{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:22px;min-height:44px;padding:4px 14px 4px 16px;font-weight:600}
+.opts{display:grid;gap:8px}.opts button{min-height:50px;border-radius:16px;background:var(--card);padding:0 16px;font-weight:600}.opts button[aria-pressed=true]{background:var(--ink);color:var(--card)}

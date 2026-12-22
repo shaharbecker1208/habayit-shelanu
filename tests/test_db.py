@@ -8,6 +8,7 @@ for r in ('anon', 'authenticated'):
 q.execute("""create table auth.users(id uuid primary key); create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('app.uid', true), '')::uuid $$;
 alter default privileges in schema public grant all on tables to anon, authenticated; alter default privileges in schema public grant execute on functions to anon, authenticated""")
 q.execute(pathlib.Path(__file__).parent.parent.joinpath('supabase/schema.sql').read_text(encoding='utf8'))
+for _ in 1, 2: q.execute(pathlib.Path(__file__).parent.parent.joinpath('supabase/2-friends.sql').read_text(encoding='utf8').replace('Asia/Jerusalem', 'UTC'))  # twice: it must be safe to run again. pgserver has no time zone files
 U = {n: f'00000000-0000-0000-0000-00000000000{i}' for i, n in enumerate(['mom', 'dad', 'kid', 'stranger'], 1)}
 for u in U.values(): q.execute('insert into auth.users values(%s)', [u])
 def as_(who, sql, a=()):
@@ -60,8 +61,31 @@ for x, s in dict(chores="insert into chores(home_id,name) values(%s,'x')", groce
 no('no foreign chore in log', 'stranger', L.replace('%s,3)', '%s,3)'), [h2, c, [m['Mom']], '2026-01-01'])
 no('cannot move a row to another home', 'mom', 'update chores set home_id=%s', [h2])
 no('helper functions closed', 'mom', 'select refresh_chore(%s)', [c])
+# ---------- friend homes ----------
+feed = lambda who, home: as_(who, 'select friends_feed(%s)', [home])[0][0]
+ok('share starts closed', as_('mom', 'select share from homes')[0][0] == 'none')
+no('kid cannot make a friend link', 'kid', 'select friend_link(%s)', [h]); no('stranger cannot make our link', 'stranger', 'select friend_link(%s)', [h])
+fc = as_('mom', 'select friend_link(%s)', [h])[0][0]; fc2 = as_('mom', 'select friend_link(%s)', [h])[0][0]
+ok('friend link shows the name', as_(None, 'select peek_friend(%s)', [fc])[0][0] == 'Home' and as_(None, 'select peek_friend(%s)', ['x'])[0][0] is None)
+no('cannot accept for a home that is not mine', 'stranger', 'select add_friend(%s,%s)', [fc, h]); no('not friends with ourselves', 'mom', 'select add_friend(%s,%s)', [fc, h])
+no('no feed before', 'stranger', 'select friends_feed(%s)', [h]); no('no cheer before', 'stranger', "select cheer(%s,%s,'heart')", [h2, h])
+ok('accepted', as_('stranger', 'select add_friend(%s,%s)', [fc, h2])[0][0] == 'Home'); no('link works once', 'stranger', 'select add_friend(%s,%s)', [fc, h2])
+as_('stranger', 'select add_friend(%s,%s)', [fc2, h2]); ok('twice is still one friend', len(feed('stranger', h2)) == 1)
+day = q.execute("select (now() at time zone 'UTC')::date").fetchone()[0]; old = day - datetime.timedelta(8)
+as_('mom', "insert into log(home_id,kind,title,who,date,points) values(%s,'manual','Secret chore',%s,%s,3),(%s,'manual','Secret old',%s,%s,2)", [h, [m['Mom'], m['Kid']], day, h, [m['Mom']], old])
+f = feed('stranger', h2)[0]; ok('closed: only the name', f['name'] == 'Home' and f['points'] is None and f['members'] is None)
+no('kid cannot change sharing', 'kid', "update homes set share='members'"); no('friend cannot change our sharing', 'stranger', "update homes set share='members' where id=%s", [h])
+as_('mom', "update homes set share='total' where id=%s", [h]); f = feed('stranger', h2)[0]; ok('total: this week only, everyone counted', f['points'] == 6 and f['members'] is None)
+as_('mom', "update homes set share='members' where id=%s", [h]); f = feed('stranger', h2)[0]; ok('members: points each', {x['name']: x['points'] for x in f['members']} == {'Mom': 3, 'Dad': 0, 'Kid': 3, 'Rex': 0})
+ok('chores are never in the feed', 'Secret' not in json.dumps(f) and 'Floor' not in json.dumps(f) and set(f) == {'id', 'name', 'share', 'points', 'members', 'sent', 'got'} and set(f['members'][0]) == {'name', 'kind', 'color', 'look', 'points'})
+for x in T: ok(f'a friend still sees none of {x}', not [r for r in as_('stranger', f'select * from {x}') if str(h) in map(str, r)])
+for x in ('friends', 'friend_codes', 'cheers'): no(f'{x} is closed', 'mom', f'select * from {x}'); no(f'{x} cannot be written', 'mom', f'delete from {x}')
+for x in ('beat_friends(%s)',): no('helper is closed', 'mom', f'select {x}', [h])
+as_('kid', "select cheer(%s,%s,'heart')", [h, h2]); as_('kid', "select cheer(%s,%s,'cake')", [h, h2]); ok('one cheer a day, last wins', feed('stranger', h2)[0]['got'] == 'cake' and feed('mom', h)[0]['sent'] == 'cake')
+no('only known drawings', 'mom', "select cheer(%s,%s,'rude')", [h, h2]); no('cheer only from my home', 'stranger', "select cheer(%s,%s,'heart')", [h, h2])
+no('kid cannot unfriend', 'kid', 'select unfriend(%s,%s)', [h, h2]); as_('stranger', 'select unfriend(%s,%s)', [h2, h]); ok('unfriended both ways', feed('mom', h) == [] and feed('stranger', h2) == [])
 as_('dad', "update members set archived_at=now() where id=%s", [m['Kid']]); ok('removed member loses access', not as_('kid', 'select * from homes'))
-COLS = dict(homes=('', 'name task_points'), members=('home_id name kind color look sort', 'name color look archived_at'), chores=('id home_id name icon room every_days points for_who base_done', 'name icon room every_days points for_who base_done archived_at'),
+COLS = dict(homes=('', 'name task_points share'), members=('home_id name kind color look sort', 'name color look archived_at'), chores=('id home_id name icon room every_days points for_who base_done', 'name icon room every_days points for_who base_done archived_at'),
   tasks=('id home_id title date for_who', 'title for_who archived_at'), log=('id home_id kind chore_id task_id title who date points created_at', 'kind chore_id task_id title who date points'),
   groceries=('id home_id name qty note cat got got_at added_by created_at', 'name qty note cat got got_at'), usuals=('home_id name count', 'home_id name count'))
 for x, (i, u) in COLS.items():

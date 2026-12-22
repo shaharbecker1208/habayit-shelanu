@@ -32,6 +32,13 @@ function supabaseApi({url, key}) {
     async invite(member) { return must(await sb.rpc('create_invite', {p_member: member})); },
     async peek(code) { return must(await sb.rpc('peek_invite', {p_code: code})); },
     async join(code) { return must(await sb.rpc('join_home', {p_code: code})); },
+    /* null when the database doesn't have friend homes yet (supabase/2-friends.sql) */
+    async friends(home) { const r = await sb.rpc('friends_feed', {p_home: home}); return r.error?.code === 'PGRST202' ? null : must(r); },
+    async friendLink(home) { return must(await sb.rpc('friend_link', {p_home: home})); },
+    async peekFriend(code) { return must(await sb.rpc('peek_friend', {p_code: code})); },
+    async addFriend(code, home) { return must(await sb.rpc('add_friend', {p_code: code, p_home: home})); },
+    async unfriend(home, other) { must(await sb.rpc('unfriend', {p_home: home, p_other: other})); },
+    async cheer(home, other, kind) { must(await sb.rpc('cheer', {p_home: home, p_other: other, p_kind: kind})); },
     watch(home, changed, state) {
       const ch = sb.channel('home-' + home).on('postgres_changes', {event: '*', schema: 'public', table: 'pulse', filter: `home_id=eq.${home}`}, p => p.new?.tbl && changed(p.new.tbl)).subscribe(s => state?.(s === 'SUBSCRIBED'));
       return () => sb.removeChannel(ch);
@@ -49,7 +56,7 @@ function demoApi() {
     for (const t of d.tasks) { const l = last('taskId', t.id); t.done = !!l; t.doneDate = l?.date || null; t.who = l?.who || []; }
     save();
   };
-  const base = {homes: {taskPoints: 1}, members: {look: {}, sort: 0, userId: null}, chores: {forWho: [], baseDone: null}, tasks: {forWho: []}, log: {choreId: null, taskId: null}, groceries: {qty: '', note: '', got: false}, usuals: {}};
+  const base = {homes: {taskPoints: 1, share: 'none'}, members: {look: {}, sort: 0, userId: null}, chores: {forWho: [], baseDone: null}, tasks: {forWho: []}, log: {choreId: null, taskId: null}, groceries: {qty: '', note: '', got: false}, usuals: {}};
   return {
     demo: true,
     async user() { return {id: 'demo'}; }, async signOut() { LS.set(K, null); },
@@ -61,6 +68,14 @@ function demoApi() {
     async setUsuals(home, counts) { for (const [name, count] of Object.entries(counts)) { const u = d.usuals.find(x => x.homeId === home && x.name === name); u ? u.count = count : d.usuals.push({homeId: home, name, count}); } save(); },
     async createHome(name, kind, members, me) { const id = uid(); await this.insert('homes', {id, name, kind}); await this.insert('members', members.map((m, i) => ({...m, homeId: id, sort: i, userId: i === me ? 'demo' : null}))); return id; },
     async invite() { throw new Error('demo'); }, async peek() { return null; }, async join() { throw new Error('demo'); },
+    /* two made-up neighbours, to show how it looks */
+    async friends() {
+      d.friends ||= [{id: 'demo-a', name: 'הבית של גל ונועם', share: 'members', points: 9, got: 'flower', sent: null, members: [{name: 'גל', kind: 'adult', color: '#a855f7', look: {hair: 'curly', hairColor: '#5a3825'}, points: 5}, {name: 'נועם', kind: 'adult', color: '#f59e0b', look: {hair: 'short'}, points: 4}, {name: 'פיצי', kind: 'pet', color: '#0fb3a2', look: {pet: 'cat'}, points: 0}]}, {id: 'demo-b', name: 'משפחה לדוגמה', share: 'total', points: 14, members: null, got: null, sent: null}];
+      return structuredClone(d.friends);
+    },
+    async friendLink() { throw new Error('demo'); }, async peekFriend() { return null; }, async addFriend() { throw new Error('demo'); },
+    async unfriend(home, other) { d.friends = d.friends.filter(f => f.id !== other); save(); },
+    async cheer(home, other, kind) { d.friends.find(f => f.id === other).sent = kind; save(); },
     watch() { return () => {}; }
   };
 }

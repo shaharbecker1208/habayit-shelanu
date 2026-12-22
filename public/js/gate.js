@@ -37,7 +37,7 @@ const suits = s => { const p = g.members.filter(m => m.kind === 'pet').map(m => 
 const wayOut = () => `<p class="note" style="text-align:center;margin-top:18px">${api.demo ? 'זאת גרסת הניסיון' : `נכנסת עם <bdi>${esc(user?.email)}</bdi>`}</p><button class="link" data-g="leave" data-k="leave" style="margin-top:0">${api.demo ? 'חזרה למסך הכניסה' : 'יציאה מהחשבון'}</button>`;
 const leaveDemo = () => { LS.set('habayit.mode', null); LS.set('habayit.home', null); location.href = location.pathname; };
 const VIEWS = {
-  auth: () => `<div class="hero"><h1>הבית שלנו</h1><p>${g.invite ? `${esc(g.invite.member)}, מחכים לך ב״${esc(g.invite.home)}״` : 'מטלות הבית, אבל בכיף'}</p></div><form class="panel" data-gs="${g.up ? 'up' : 'in'}">
+  auth: () => `<div class="hero"><h1>הבית שלנו</h1><p>${g.invite ? `${esc(g.invite.member)}, מחכים לך ב״${esc(g.invite.home)}״` : g.friend ? `״${esc(g.friend)}״ רוצים להיות בית חבר שלכם. נכנסים או נרשמים, ומאשרים` : 'מטלות הבית, אבל בכיף'}</p></div><form class="panel" data-gs="${g.up ? 'up' : 'in'}">
     <h2>${g.up ? 'נעים להכיר' : 'טוב שחזרת'}</h2>${gIn('email', 'אימייל', 'type="email" dir="ltr" autocomplete="email" required')}${gIn('pw', 'סיסמה', `type="${g.show ? 'text' : 'password'}" dir="ltr" autocapitalize="none" autocorrect="off" spellcheck="false" minlength="8" autocomplete="${g.up ? 'new-password' : 'current-password'}" required`)}
     <button type="button" class="link" data-g="show" data-k="show" aria-pressed="${!!g.show}">${g.show ? 'הסתרת הסיסמה' : 'הצגת הסיסמה'}</button>
     ${g.up ? '<p class="note">לפחות 8 תווים.</p>' : ''}${gErr()}<button class="btn" ${g.wait ? 'disabled' : ''}>${g.wait ? 'רגע…' : g.up ? 'הרשמה' : 'כניסה'}</button>
