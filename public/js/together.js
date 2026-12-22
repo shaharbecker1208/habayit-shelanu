@@ -15,18 +15,62 @@ const faces = w => `<span class="faces">${w.map(memberOf).filter(Boolean).slice(
 const prizeNow = () => (prizes || []).find(p => p.startedAt && !p.openedAt);
 const jarLogs = p => logs.filter(l => p ? new Date(l.createdAt) >= new Date(p.startedAt) : l.date >= weekStart());
 const JAR = 'M116 72V92q-22 10-22 38V232q0 24 24 24H242q24 0 24-24V130q0-28-22-38V72z';
-function jarSpots() { const o = []; for (let r = 0; r < 9; r++) for (let i = 0, n = r % 2 ? 7 : 8, w = r > 7 ? 1 : 0; i < n - w; i++) o.push([180 + (i - (n - w - 1) / 2) * 19.6 + (r * 7 + i * 5) % 3 - 1, 243 - r * 17]); return o; }
+const JAR_FULL = 67;
+/* the bubbles inside: they float, bump and dance. The fuller the jar, the closer and calmer they are */
+const jarFoam = {
+  b: [], t: 0, last: 0, on: false,
+  wall: y => { if (y < 92) return 64; if (y >= 130) return 86; const t = (Math.sqrt(400 + 72 * (y - 92)) - 20) / 36; return 64 + 22 * (2 * t - t * t); },
+  make: (i, top) => ({r: 8.2 + i * 7 % 5 * .7, x: 180 + (top ? rnd(-34, 34) : rnd(-70, 70)), y: top ? rnd(84, 96) : rnd(150, 235), vx: 0, vy: 0, p: rnd(0, 6.3), q: rnd(0, 6.3), w: rnd(.5, 1.1)}),
+  /* the right number of bubbles; ones that join later drop in from the top */
+  fill(n, b = this.b) { const fresh = !b.length; b.length = Math.min(b.length, n); while (b.length < n) b.push(this.make(b.length, !fresh)); if (fresh) for (let i = 0; i < 150; i++) this.step(.033, b); return b; },
+  step(dt, b = this.b) {
+    const f = Math.min(1, b.length / JAR_FULL), e = .06 + .94 * (1 - f) ** .9, top = 256 - 178 * Math.min(1, .55 + .5 * f), t = this.t += dt, drag = Math.exp(-(1.1 + 1.8 * f) * dt), turn = 16 * Math.sin(t * .23), mid = (top + 256) / 2;
+    for (const o of b) {
+      const dx = (o.x - 180) / 80, dy = (o.y - mid) / 80;
+      o.vx = (o.vx + dt * e * (46 * Math.sin(t * o.w + o.p) - turn * dy * 2)) * drag;
+      o.vy = (o.vy + dt * (e * (46 * Math.sin(t * o.w * .83 + o.q) + turn * dx * 2) + 26 * f * f + (o.y < top + o.r ? (top + o.r - o.y) * 2 : 0))) * drag;
+      o.x += o.vx * dt; o.y += o.vy * dt;
+    }
+    for (let k = 0; k < 4; k++) {
+      for (let i = 0; i < b.length; i++) for (let j = i + 1; j < b.length; j++) {
+        const p = b[i], q = b[j], dx = q.x - p.x, dy = q.y - p.y, m = p.r + q.r, d2 = dx * dx + dy * dy; if (d2 >= m * m) continue;
+        const d = Math.sqrt(d2) || .01, nx = dx / d, ny = dy / d, c = (m - d) * .45, v = (q.vx - p.vx) * nx + (q.vy - p.vy) * ny;
+        p.x -= nx * c; p.y -= ny * c; q.x += nx * c; q.y += ny * c;
+        if (v < 0) { const u = v * .8; p.vx += nx * u; p.vy += ny * u; q.vx -= nx * u; q.vy -= ny * u; }
+      }
+      for (const o of b) {
+        const g = o.r + 2.5, w = this.wall(o.y) - g * (o.y < 130 ? 1.12 : 1), s = Math.sign(o.x - 180) || 1;
+        if (Math.abs(o.x - 180) > w) { o.x = 180 + s * w; if (o.vx * s > 0) o.vx *= -.6; }
+        if (o.y > 256 - g) { o.y = 256 - g; if (o.vy > 0) o.vy *= -.6; } if (o.y < 77 + g) { o.y = 77 + g; if (o.vy < 0) o.vy *= -.6; }
+        const cx = 180 + s * 62, ex = o.x - cx, ey = o.y - 232, l = Math.hypot(ex, ey), a = 24 - g;
+        if (ex * s > 0 && ey > 0 && l > a) { o.x = cx + ex / l * a; o.y = 232 + ey / l * a; const v = (o.vx * ex + o.vy * ey) / l; if (v > 0) { o.vx -= 1.6 * v * ex / l; o.vy -= 1.6 * v * ey / l; } }
+      }
+    }
+  },
+  at: o => `translate(${o.x.toFixed(2)} ${o.y.toFixed(2)})`,
+  draw() { document.querySelectorAll('#jar .jb').forEach((n, i) => this.b[i] && n.setAttribute('transform', this.at(this.b[i]))); },
+  /* moves only while the jar is on screen */
+  play() {
+    this.draw(); if (this.on || calmMotion() || !this.b.length) return; this.on = true; this.last = 0;
+    const go = now => {
+      if ($('#score').hidden || !this.b.length) { this.on = false; return; } requestAnimationFrame(go);
+      const dt = Math.min(.033, (now - (this.last || now)) / 1000); this.last = now; if (!dt || $('#jar').getBoundingClientRect().bottom < 0) return;
+      this.step(dt); this.draw();
+    };
+    requestAnimationFrame(go);
+  }
+};
 function jarSvg(p, plain) {
-  const t = tally(jarLogs(p)), spots = jarSpots(), P = people(), n = t.sum ? Math.max(1, Math.round(spots.length * Math.min(1, t.sum / (p ? p.goal : spots.length)))) : 0;
+  const t = tally(jarLogs(p)), P = people(), n = t.sum ? Math.max(1, Math.round(JAR_FULL * Math.min(1, t.sum / (p ? p.goal : JAR_FULL)))) : 0;
   /* everyone's colours, mixed, each in proportion to what they brought */
-  const left = P.map(m => (t.by[m.id] || 0) / (t.sum || 1) * n), balls = many(n, i => { const k = left.map((x, j) => x + ((i * 7 + j * 5) % 11) / 40).reduce((a, x, j, l) => x > l[a] ? j : a, 0); left[k]--; const [x, y] = spots[i], c = colorOf(P[k]?.id); return `<g class="jb" style="--d:${(i % 9) * .35}s"><circle cx="${x}" cy="${y}" r="9.300" fill="${c}" opacity=".82"/><path d="M${x - 5} ${y - 1.500}a5.500 5.500 0 0 1 4-4" fill="none" stroke="#fff" stroke-width="1.700" stroke-linecap="round"/></g>`; }).join('');
+  const at = jarFoam.fill(n), left = P.map(m => (t.by[m.id] || 0) / (t.sum || 1) * n), balls = many(n, i => { const k = left.map((x, j) => x + ((i * 7 + j * 5) % 11) / 40).reduce((a, x, j, l) => x > l[a] ? j : a, 0); left[k]--; const c = colorOf(P[k]?.id); return `<g class="jb"${plain ? ` transform="${jarFoam.at(at[i])}"` : ''}><circle r="${at[i].r.toFixed(1)}" fill="${c}" opacity=".82"/><path d="M-5-1.500a5.500 5.500 0 0 1 4-4" fill="none" stroke="#fff" stroke-width="1.700" stroke-linecap="round"/></g>`; }).join('');
   const side = P.slice(0, 10), half = Math.ceil(side.length / 2), fig = (l, x0, dir) => { const s = Math.min(1.75, 92 / (l.length * 27)); return l.map((m, i) => `<g class="pn" style="transform:translate(${x0 + dir * (i + .5) * Math.min(48, 92 / l.length)}px,268px)"><g transform="scale(${s})">${figure(m)}</g></g>`).join(''); };
   return `<svg class="jar" viewBox="0 0 360 ${plain ? 262 : 292}" aria-hidden="true">${plain ? '' : '<path d="M-900 262H0q90-10 180-6t180 0h900v400H-900z" class="ground"/>'}<ellipse cx="180" cy="259" rx="84" ry="5" fill="#000" opacity=".12"/><path d="${JAR}" fill="#fff" opacity=".55"/>${balls}<path d="${JAR}" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/><path d="M106 136v84" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".75"/><rect x="108" y="56" width="144" height="20" rx="5" fill="#d9965b"/><path d="M108 69h144" stroke="#b9763e" stroke-width="2.500"/>
     ${p ? `<g transform="rotate(-7 252 116)"><path d="M236 84q6 6 10 12" stroke="#b9763e" stroke-width="2" fill="none"/><rect x="224" y="94" width="58" height="46" rx="4" fill="#fffaf0"/><g transform="translate(253 117) scale(1.650)">${PIC[p.pic] || PIC.gift}</g></g>` : ''}${plain ? '' : fig(side.slice(0, half), 92, -1) + fig(side.slice(half), 268, 1)}</svg>`;
 }
 function paintJar() {
   const all = people().length > 1, us = all ? ', כולם ביחד' : ''; const p = prizeNow(), sum = tally(jarLogs(p)).sum, full = p && sum >= p.goal;
-  set('#jar', `${jarSvg(p)}`);
+  set('#jar', `${jarSvg(p)}`); jarFoam.play();
   set('#jar-words', `<h1>${p ? esc(p.title) : all ? 'הצנצנת שלנו' : 'הצנצנת שלך'}</h1><p>${full ? 'הצנצנת מלאה!' : p ? `${sum} בועות מתוך ${p.goal}${us}` : sum ? `${ptsW(sum)} השבוע${us}` : all ? 'כל בועה של כל אחד נכנסת לכאן' : 'כל בועה נכנסת לכאן'}</p>${!more() ? '' : full ? `<button class="btn" data-act="open-prize" data-id="${esc(p.id)}">פותחים את הצנצנת</button>` : `<button class="link" data-act="prize">${p ? 'הפרס והרעיונות' : !all ? 'לבחור פרס לעצמי' : adult() ? 'לבחור פרס משותף' : 'להציע פרס משותף'}</button>`}`);
 }
 const PRIZE_PICS = ['gift', 'pizza', 'cake', 'star', 'ball', 'sun', 'heart', 'coffee'], PRIZE_HE = {gift: 'מתנה', pizza: 'פיצה', cake: 'עוגה', star: 'כוכב', ball: 'כדור', sun: 'שמש', heart: 'לב', coffee: 'קפה'};
