@@ -177,7 +177,7 @@ const folk = {
     const n = openCount(), due = this.dueRooms(), mine = chores.filter(c => c.forWho.includes(id) && stat(c).due).length;
     const say = m.kind === 'pet' ? one({dog: ['הב!', 'טיול?', 'הב הב!'], cat: ['מיאו', 'אני הבוס כאן', 'פררר'], rabbit: ['גזר?', 'הופ!'], bird: ['ציוץ!', 'טוויט'], hamster: ['נום נום', 'מי ראה את הגלגל?'], turtle: ['לאט לאט', 'אני בדרך…'], fish: ['בלופ', 'המים מעולים']}[lookOf(m).pet] || ['!'])
       : mine ? (mine === 1 ? 'מטלה אחת שלי מחכה' : `${mine} מטלות שלי מחכות`) : !n ? one(['איזה בית מבריק!', 'עכשיו נחים', 'כל הכבוד לנו']) : one([`אני ${m.name}!`, n === 1 ? 'נשאר רק דבר אחד' : `נשארו ${n}, קטן עלינו`, ...(due.length ? [`מי בא איתי ל${ROOMS[due[0]]}?`] : [])]);
-    const g = $('#house .saying'), w = say.length * 6.4 + 18, px = spotOf(s.room)[0] + s.x, x = Math.max(4, Math.min(356 - w, px - w / 2)), y = POS[s.room][1] + this.FLOOR - (m.kind === 'pet' ? 28 : 53 * sizeOf(m)) - 26;
+    const g = $('#house .saying'), w = say.length * 6.4 + 18, px = spotOf(s.room)[0] + s.x, x = Math.max(4, Math.min(356 - w, px - w / 2)), y = spotOf(s.room)[1] + this.FLOOR - (m.kind === 'pet' ? 28 : 53 * sizeOf(m)) - 26;
     g.innerHTML = `<g class="say"><rect x="${x}" y="${y}" width="${w}" height="21" rx="10.500"/><path d="M${px - 4} ${y + 20}h8l-4 6z" fill="#fff"/><text x="${x + w / 2}" y="${y + 14.500}" direction="rtl">${esc(say)}</text></g>`;
     s.busy = Date.now() + 2600; this.mode(id, m.kind === 'pet' ? 'jump' : 'wave'); clearTimeout(s.t); s.t = setTimeout(() => this.mode(id, ''), 1700);
     clearTimeout(this.sayT); this.sayT = setTimeout(() => g.innerHTML = '', 2600);
