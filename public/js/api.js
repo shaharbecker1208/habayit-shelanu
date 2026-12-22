@@ -43,6 +43,7 @@ function supabaseApi({url, key}) {
     async suggestPrize(home, title, pic, goal) { return must(await sb.rpc('suggest_prize', {p_home: home, p_title: title, p_pic: pic, p_goal: goal})); },
     async startPrize(id, goal) { must(await sb.rpc('start_prize', {p_id: id, p_goal: goal})); }, async openPrize(id) { must(await sb.rpc('open_prize', {p_id: id})); }, async dropPrize(id) { must(await sb.rpc('drop_prize', {p_id: id})); },
     async giveKudos(log, kind) { must(await sb.rpc('give_kudos', {p_log: log, p_kind: kind})); }, async almost(log, text) { must(await sb.rpc('almost', {p_log: log, p_text: text})); },
+    async sendMessage(body, contact) { must(await sb.rpc('send_message', {p_body: body, p_contact: contact})); },
     /* groundwork for allowance (supabase/4-allowance.sql) */
     async allowance(home) { const r = must(await sb.from('allowance').select('*').eq('home_id', home).maybeSingle()); return r && camel(r); },
     async saveAllowance(home, agorot) { must(await sb.rpc('save_allowance', {p_home: home, p_agorot: agorot})); },
@@ -64,7 +65,7 @@ function supabaseApi({url, key}) {
 
 function demoApi() {
   const K = 'habayit.demo', read = () => JSON.parse(LS.get(K) || 'null') || Object.fromEntries(TABLES.map(t => [t, []]));
-  let d = read(); d.reminders ||= []; d.notes ||= []; d.prizes ||= []; d.kudos ||= []; for (const m of d.members) m.parent ??= m.kind === 'adult' && d.homes.find(h => h.id === m.homeId)?.kind === 'family'; for (const c of d.chores) c.rotate ||= []; for (const h of d.homes) { h.kudosFirst ||= false; h.teamMode ||= 'off'; h.teamPoints ||= 1; } const save = () => LS.set(K, JSON.stringify(d));
+  let d = read(); d.reminders ||= []; d.notes ||= []; d.prizes ||= []; d.kudos ||= []; for (const m of d.members) m.parent ??= m.kind === 'adult' && d.homes.find(h => h.id === m.homeId)?.kind === 'family'; for (const c of d.chores) { c.rotate ||= []; c.times ||= 1; } d.events ||= []; for (const t of d.tasks) t.eventId ??= null; for (const h of d.homes) { h.kudosFirst ||= false; h.teamMode ||= 'off'; h.teamPoints ||= 1; } const save = () => LS.set(K, JSON.stringify(d));
   const last = (k, id) => d.log.filter(l => l[k] === id).sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))[0];
   /* the same bookkeeping the database triggers do */
   const follow = () => {
@@ -74,7 +75,7 @@ function demoApi() {
     save();
   };
   const bonus = l => { const h = d.homes.find(x => x.id === l.homeId); return h.teamMode === 'off' || d.members.filter(m => m.kind === 'child' && l.who.includes(m.id)).length < 2 ? 0 : h.teamMode === 'auto' ? h.teamPoints : null; };
-  const base = {homes: {taskPoints: 1, share: 'none', teamMode: 'off', teamPoints: 1}, members: {look: {}, sort: 0, userId: null}, chores: {forWho: [], rotate: [], baseDone: null}, tasks: {forWho: []}, log: {choreId: null, taskId: null}, groceries: {qty: '', note: '', got: false}, usuals: {}};
+  const base = {homes: {taskPoints: 1, share: 'none', teamMode: 'off', teamPoints: 1}, members: {look: {}, sort: 0, userId: null}, chores: {forWho: [], rotate: [], times: 1, baseDone: null}, tasks: {forWho: [], eventId: null}, log: {choreId: null, taskId: null}, groceries: {qty: '', note: '', got: false}, usuals: {}};
   return {
     demo: true,
     async user() { return {id: 'demo'}; }, async signOut() { LS.set(K, null); },
@@ -98,6 +99,8 @@ function demoApi() {
     async startPrize(id, goal) { Object.assign(d.prizes.find(p => p.id === id), {startedAt: new Date().toISOString(), goal}); save(); }, async openPrize(id) { d.prizes.find(p => p.id === id).openedAt = new Date().toISOString(); save(); }, async dropPrize(id) { d.prizes = d.prizes.filter(p => p.id !== id); save(); },
     async giveKudos(log, kind) { const me = d.members.find(m => m.userId === 'demo'), l = d.log.find(x => x.id === log), k = d.kudos.find(x => x.logId === log && x.fromMember === me.id); if (k) k.kind = kind; else d.kudos.push({id: uid(), homeId: l.homeId, logId: log, fromMember: me.id, kind, createdAt: new Date().toISOString()}); if (me.kind === 'adult') l.waitingSince = null; save(); },
     async almost(log) { await this.remove('log', log); },
+    /* a message to the developer is real even from the trial */
+    async sendMessage(body, contact) { const {url, key} = window.HABAYIT || {}, r = await fetch(`${url}/rest/v1/rpc/send_message`, {method: 'POST', headers: {apikey: key, 'Content-Type': 'application/json'}, body: JSON.stringify({p_body: body, p_contact: contact})}); if (!r.ok) throw await r.json().catch(() => new Error('failed')); },
     async allowance() { return d.allowance || null; }, async saveAllowance(home, agorot) { d.allowance = agorot ? {agorot} : null; save(); },
     async saveReminder(home, p) {
       const m = d.members.find(x => x.userId === 'demo' && x.homeId === home).id, kind = p.kind || 'custom', x = {forWho: [m], days: [0, 1, 2, 3, 4, 5, 6], once: null, text: '', choreId: null, active: true, ...p, kind};

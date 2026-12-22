@@ -21,7 +21,7 @@
 <main>
   <section id="home">
     <div class="sky"><div class="skyart" id="skyart" aria-hidden="true"></div><div class="in stick">
-      <div class="top"><b class="brand">הבית שלנו</b><button class="ib bell" data-act="reminders" aria-label="תזכורות" hidden></button><button class="ib" data-act="settings" aria-label="הגדרות"></button></div>
+      <div class="top"><b class="brand">הבית שלנו</b><button class="ib inv" data-act="invites" aria-label="להזמין את הבית" hidden></button><button class="ib bell" data-act="reminders" aria-label="תזכורות" hidden></button><button class="ib" data-act="settings" aria-label="הגדרות"></button></div>
       <div class="hello"><div><h1 id="hi">שלום</h1><p id="hi2">טוען את המטלות…</p></div></div>
       <svg id="house" class="house" viewBox="0 0 360 282" aria-label="הבית לפי חדרים"></svg>
     </div></div>
@@ -30,7 +30,7 @@
 
   <section id="shop" hidden>
     <div class="sky"><div class="in">
-      <div class="top"><b class="brand">הבית שלנו</b><button class="ib bell" data-act="reminders" aria-label="תזכורות" hidden></button><button class="ib" data-act="settings" aria-label="הגדרות"></button></div>
+      <div class="top"><b class="brand">הבית שלנו</b><button class="ib inv" data-act="invites" aria-label="להזמין את הבית" hidden></button><button class="ib bell" data-act="reminders" aria-label="תזכורות" hidden></button><button class="ib" data-act="settings" aria-label="הגדרות"></button></div>
       <div class="hello"><div><h1>רשימת קניות</h1><p id="shop-n"></p></div></div>
       <form class="add" id="g-form">
         <input id="g-name" maxlength="60" placeholder="מה צריך לקנות?" aria-label="שם הפריט" autocomplete="off" enterkeyhint="done">
@@ -41,14 +41,23 @@
     <div class="body"><div class="in" id="shop-list"></div></div>
   </section>
 
+  <section id="events" hidden>
+    <div class="sky"><div class="in">
+      <div class="top"><b class="brand">הבית שלנו</b><button class="ib inv" data-act="invites" aria-label="להזמין את הבית" hidden></button><button class="ib bell" data-act="reminders" aria-label="תזכורות" hidden></button><button class="ib" data-act="settings" aria-label="הגדרות"></button></div>
+      <div class="hello"><div><h1>אירועים</h1><p id="events-n"></p></div></div>
+    </div></div>
+    <div class="body"><div class="in" id="events-list"></div></div>
+  </section>
+
   <section id="score" hidden>
     <div class="sky"><div class="in">
-      <div class="top"><b class="brand">הבית שלנו</b><button class="ib bell" data-act="reminders" aria-label="תזכורות" hidden></button><button class="ib" data-act="settings" aria-label="הגדרות"></button></div>
+      <div class="top"><b class="brand">הבית שלנו</b><button class="ib inv" data-act="invites" aria-label="להזמין את הבית" hidden></button><button class="ib bell" data-act="reminders" aria-label="תזכורות" hidden></button><button class="ib" data-act="settings" aria-label="הגדרות"></button></div>
       <div class="jw" id="jar-words"></div>
       <div id="jar"></div>
     </div></div>
     <div class="body"><div class="in" id="score-list"></div></div>
   </section>
+  <footer class="foot"></footer>
 </main>
 <nav aria-label="ניווט"><i id="ind"></i><div id="nav"></div></nav>
 <dialog id="dlg"></dialog>
@@ -71,6 +80,9 @@
 <script src="/js/remind.js"></script>
 <script src="/js/allowance.js"></script>
 <script src="/js/together.js"></script>
+<script src="/js/events.js"></script>
+<script src="/js/fun.js"></script>
+<script src="/js/about.js"></script>
 <script src="/js/app.js"></script>
 </body>
 </html>

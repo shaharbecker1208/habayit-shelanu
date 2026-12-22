@@ -87,7 +87,7 @@ const SCENES = {
     return 1700;
   }
 };
-const BY_ICON = {toilet: 'steam', tub: 'steam', shower: 'steam', window: 'steam', basket: 'laundry', shirt: 'laundry', bed: 'sheet', plant: 'plants', sprout: 'plants', trash: 'trash', cart: 'cart', sponge: 'sponge', plate: 'sponge', fridge: 'sponge', bottle: 'sponge'};
+const BY_ICON = {toilet: 'steam', tub: 'steam', shower: 'steam', window: 'steam', basket: 'laundry', shirt: 'laundry', bed: 'sheet', plant: 'plants', sprout: 'plants', trash: 'trash', cart: 'cart', sponge: 'sponge', plate: 'sponge', fridge: 'sponge', bowl: 'sponge', bottle: 'sponge'};
 const sceneOf = c => { const k = EMO[c.icon || guessIcon(c.name)]; return k === 'broom' ? (/אבק|מטבח|כיור|שיש/.test(c.name) ? 'sponge' : 'sweep') : BY_ICON[k] || 'bubbles'; };
 let fxT;
 function play(kind, row) {

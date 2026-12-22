@@ -2,7 +2,7 @@
 let prizes = null, kudos = []; /* prizes null: the database doesn't have this part yet (supabase/5-together.sql) */
 const more = () => prizes !== null;
 async function loadTogether() {
-  if (!home) return; const h = home.id, [p, k] = await Promise.all([api.load('prizes', h), api.load('kudos', h)]).catch(() => [prizes, kudos]);
+  if (!home) return; loadEvents(); const h = home.id, [p, k] = await Promise.all([api.load('prizes', h), api.load('kudos', h)]).catch(() => [prizes, kudos]);
   if (home?.id === h) { prizes = p; kudos = k; render(); if (draft?.type === 'prize') paintSheet(); }
 }
 const isParent = () => adult() && (me().parent || !people().some(m => m.parent));
@@ -68,8 +68,8 @@ const TOGETHER_ACT = {
   kudos: (v, id, n) => run(async () => { const l = logs.find(x => x.id === id), was = waiting(l) && isParent(), at0 = n.getBoundingClientRect(); await api.giveKudos(id, v); if (draft?.type === 'say') close_(); if (was) { fly(at0, l.who, l.points, 0); setTimeout(() => folk.cheer(l.who), 900); } await Promise.all([pull('log'), loadTogether()]); toast(`נשלח ל${nameOf(l.who) === 'ביחד' ? 'שניכם' : nameOf(l.who)}`); }),
   recap: () => recap(recapWeek(true))
 };
-function party(art, h, p) {
-  $('#yay')?.remove(); const y = document.createElement('div'); y.id = 'yay'; y.setAttribute('role', 'status'); y.innerHTML = `${art}${familySvg(true)}<h1>${esc(h)}</h1><p>${esc(p)}</p>`; document.body.append(y);
+function party(art, h, p, alone) {
+  $('#yay')?.remove(); const y = document.createElement('div'); y.id = 'yay'; y.setAttribute('role', 'status'); y.innerHTML = `${art}${alone ? '' : familySvg(true)}<h1>${esc(h)}</h1><p>${esc(p)}</p>`; document.body.append(y);
   const end = () => y.remove(); y.onclick = end; setTimeout(end, 7000); if (!calmMotion()) { fx.style.zIndex = 31; play('bubbles'); setTimeout(() => fx.style.zIndex = '', 2000); }
 }
 
@@ -88,11 +88,6 @@ function recapPages(w) {
 }
 function recap(w) {
   const pages = w && recapPages(w); if (!pages) return toast('עוד אין שבוע לסכם. ניפגש במוצאי שבת'); if ($('#recap')) return;
-  LS.set('habayit.recap', w); const r = document.createElement('div'), back = document.activeElement; r.id = 'recap'; r.setAttribute('role', 'dialog'); r.setAttribute('aria-modal', 'true'); r.setAttribute('aria-label', 'הסיכום של השבוע'); r.tabIndex = -1; document.body.append(r); let i = 0;
-  const end = () => { removeEventListener('keydown', keys, true); r.remove(); document.documentElement.style.overflow = ''; back?.focus?.({preventScroll: true}); };
-  const show = () => { const [c, art, h, p] = pages[i], last = i === pages.length - 1; r.style.background = c; r.innerHTML = `<div class="rbar" aria-hidden="true">${pages.map((_, j) => `<i class="${j <= i ? 'on' : ''}"></i>`).join('')}</div><button class="ib" data-r="x" aria-label="סגירה">${ic('x')}</button><div class="rp1"><div class="ra">${art}</div><h1>${h}</h1><p>${p}</p></div><button class="btn" data-r="n">${last ? 'סיימנו' : 'הלאה'}</button>`; const hs = r.querySelector('.rh'); if (hs) hs.append(tidyHouse()); if (!calmMotion()) r.querySelector('.rp1').animate([{opacity: 0, transform: 'translateX(-28px)'}, {opacity: 1, transform: 'none'}], {duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)'}); r.querySelector('[data-r=n]').focus({preventScroll: true}); };
-  const go = d => { i += d; if (i >= pages.length) return end(); i = Math.max(0, i); show(); };
-  const keys = e => { if (e.key === 'Escape') end(); else if (e.key === 'ArrowLeft') go(1); else if (e.key === 'ArrowRight') go(-1); else if (e.key === 'Tab') { e.preventDefault(); const b = [...r.querySelectorAll('button')]; b[(b.indexOf(document.activeElement) + 1) % b.length].focus(); } else return; e.stopPropagation(); };
-  addEventListener('keydown', keys, true); document.documentElement.style.overflow = 'hidden'; r.onclick = e => e.target.closest('[data-r=x]') ? end() : go(1); show();
+  LS.set('habayit.recap', w); stories(pages, 'הסיכום של השבוע');
 }
 function autoRecap() { const w = recapWeek(); if (!w || LS.get('habayit.recap') === w || logs.filter(l => l.date >= w && l.date < shift(w, 7)).length < 3) return; setTimeout(() => { if (!draft && !g && !$('#splash')) recap(w); }, 3200); }

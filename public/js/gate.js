@@ -6,14 +6,14 @@ const KIND = {adult: 'מבוגר/ת', child: 'ילד/ה', pet: 'חיית מחמ�
 const newMember = (kind, i, used = []) => ({key: uid(), kind, name: '', color: COLORS.find(c => used.length && !used.some(m => m.color === c)) || COLORS[i % COLORS.length], look: kind === 'pet' ? {pet: 'dog', fur: FUR[0]} : {skin: SKIN[2], hair: ['short', 'long', 'curly', 'pony', 'side', 'bun', 'wavy'][i % 7], hairColor: HAIR[[2, 4, 1, 6, 0, 8, 3][i % 7]]}});
 /* starters: [name, every, points, room, icon, who it suits] */
 const STARTERS = [['שטיפת רצפה', 7, 3, 'living', '🧹'], ['זריקת זבל', 3, 1, 'kitchen', '🗑️'], ['כלים', 1, 1, 'kitchen', '🍽️'], ['כביסה', 4, 1, 'laundry', '🧺'], ['קיפול כביסה', 4, 2, 'laundry', '👕'], ['ניקוי שירותים ומקלחת', 7, 3, 'bath', '🚽'], ['ניקיון מטבח', 7, 2, 'kitchen', '🧽'], ['החלפת מצעים', 14, 2, 'bed', '🛏️'], ['ניקוי אבק', 14, 1, 'living', '🧽'], ['השקיית עציצים', 4, 1, 'balcony', '🪴'], ['קניות בסופר', 7, 2, 'kitchen', '🛒'],
-  ['סידור החדר', 2, 1, 'bed', '🛏️', 'child'], ['סידור צעצועים', 1, 1, 'living', '🧺', 'child'], ['עריכת שולחן', 1, 1, 'kitchen', '🍽️', 'child'], ['טיול עם הכלב', 1, 1, 'living', '🐾', 'dog'], ['ניקוי ארגז חול', 2, 2, 'bath', '🐾', 'cat'], ['ניקוי הכלוב', 7, 2, 'living', '🐾', 'cage'], ['האכלת חיית המחמד', 1, 1, 'kitchen', '🐾', 'pet']];
+  ['סידור החדר', 2, 1, 'bed', '🛏️', 'child'], ['סידור צעצועים', 1, 1, 'living', '🧺', 'child'], ['עריכת שולחן', 1, 1, 'kitchen', '🍽️', 'child'], ['טיול עם הכלב', 1, 1, 'living', '🐕', 'dog', 3], ['ניקוי ארגז חול', 2, 2, 'bath', '🐾', 'cat'], ['ניקוי הכלוב', 7, 2, 'living', '🐾', 'cage'], ['האכלת חיית המחמד', 1, 1, 'kitchen', '🥣', 'pet', 2]];
 let g = null;
 const gate = {
   show(x) { g = {...g, ...x}; this.paint(); $('#gate').classList.add('on'); document.documentElement.style.overflow = 'hidden'; $('#gate').scrollTop = 0; },
   hide() { $('#gate').classList.remove('on'); document.documentElement.style.overflow = ''; g = null; },
   paint() {
     const n = $('#gate'), y = n.scrollTop, k = document.activeElement?.dataset?.k;
-    n.innerHTML = `<div class="box">${VIEWS[g.view]()}${/^(home|edit)/.test(g.view) && !homes.length ? wayOut() : ''}</div>`; const s = n.querySelector('.hero'); if (s) { const h = tidyHouse(); s.prepend(h); }
+    n.innerHTML = `<div class="box">${VIEWS[g.view]()}${/^home/.test(g.view) && !homes.length ? wayOut() : ''}</div>`; const s = n.querySelector('.hero'); if (s) { const h = tidyHouse(); s.prepend(h); }
     n.scrollTop = y; if (k) n.querySelector(`[data-k="${CSS.escape(k)}"]`)?.focus({preventScroll: true});
   },
   err(m) { g.err = m; g.wait = false; this.paint(); }
@@ -21,28 +21,29 @@ const gate = {
 const gErr = () => g.err ? `<p class="err" role="alert">${esc(g.err)}</p>` : '';
 const gBtn = (act, l, cls = '') => `<button class="btn ${cls}" data-g="${act}" data-k="${act}" ${g.wait ? 'disabled' : ''}>${g.wait && !cls ? 'רגע…' : l}</button>`;
 const gIn = (k, l, x = '') => `<label class="f"><span>${l}</span><input data-gf="${k}" data-k="gf${k}" value="${esc(g[k] || '')}" ${x}></label>`;
-const steps = n => `<div class="bar" role="img" aria-label="שלב ${n} מתוך 3">${[1, 2, 3].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</div>`;
+const steps = n => `<div class="bar" role="img" aria-label="שלב ${n} מתוך 2">${[1, 2].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</div>`;
 const setLook = (m, f, v) => f === 'color' ? {...m, color: v, look: lookOf(m)} : {...m, look: {...lookOf(m), [f]: v}};
 const suits = s => { const p = g.members.filter(m => m.kind === 'pet').map(m => m.look.pet); return !s[5] || (s[5] === 'child' ? g.members.some(m => m.kind === 'child') : s[5] === 'pet' ? p.length : s[5] === 'cage' ? p.some(x => x === 'rabbit' || x === 'bird') : p.includes(s[5])); };
 
 /* nobody gets stuck in setup: back to the sign-in page from the trial, or out of the wrong account */
 const wayOut = () => `<p class="note" style="text-align:center;margin-top:18px">${api.demo ? 'זאת גרסת הניסיון' : `נכנסת עם <bdi>${esc(user?.email)}</bdi>`}</p><button class="link" data-g="leave" data-k="leave" style="margin-top:0">${api.demo ? 'חזרה למסך הכניסה' : 'יציאה מהחשבון'}</button>`;
 const leaveDemo = () => { LS.set('habayit.mode', null); LS.set('habayit.home', null); location.href = location.pathname; };
+/* a stand-in name for whoever has none yet, never the same twice */
+const spare = m => { const l = m.kind === 'pet' ? [PETS[m.look.pet]] : m.kind === 'child' ? ['ילד/ה'] : g.kind === 'couple' ? ['החצי השני'] : g.kind === 'roommates' ? ['שותף/ה'] : ['עוד מבוגר/ת'], used = g.members.filter(x => x !== m && x.kind === m.kind).map(x => clean(x.name)), before = g.members.slice(0, g.members.indexOf(m)).filter(x => x.kind === m.kind && (m.kind !== 'pet' || x.look.pet === m.look.pet) && g.members.indexOf(x)).length; let n = before + 1, t = l[0] + (n > 1 ? ` ${n}` : ''); while (used.includes(t)) t = `${l[0]} ${++n}`; return t; };
 const VIEWS = {
   auth: () => `<div class="hero"><h1><img class="mark" src="/icon.svg" alt="">הבית שלנו</h1><p>${g.invite ? `${esc(g.invite.member)}, מחכים לך ב״${esc(g.invite.home)}״` : g.friend ? `״${esc(g.friend)}״ רוצים להיות בית חבר שלכם. נכנסים או נרשמים, ומאשרים` : 'מטלות הבית, אבל בכיף'}</p></div><form class="panel" data-gs="${g.up ? 'up' : 'in'}">
     <h2>${g.up ? 'נעים להכיר' : 'טוב שחזרת'}</h2>${gIn('email', 'אימייל', 'type="email" dir="ltr" autocomplete="email" required')}${gIn('pw', 'סיסמה', `type="${g.show ? 'text' : 'password'}" dir="ltr" autocapitalize="none" autocorrect="off" spellcheck="false" minlength="8" autocomplete="${g.up ? 'new-password' : 'current-password'}" required`)}
     <button type="button" class="link" data-g="show" data-k="show" aria-pressed="${!!g.show}">${g.show ? 'הסתרת הסיסמה' : 'הצגת הסיסמה'}</button>
     ${g.up ? '<p class="note">לפחות 8 תווים.</p>' : ''}${gErr()}<button class="btn" ${g.wait ? 'disabled' : ''}>${g.wait ? 'רגע…' : g.up ? 'הרשמה' : 'כניסה'}</button>
-    <button type="button" class="link" data-g="flip">${g.up ? 'כבר יש לי חשבון' : 'עוד אין לי חשבון'}</button></form>${g.invite ? '' : '<button class="link" data-g="demo" style="display:block;margin:18px auto 0">לנסות בלי להירשם</button>'}`,
+    <button type="button" class="link" data-g="flip">${g.up ? 'כבר יש לי חשבון' : 'עוד אין לי חשבון'}</button></form>${g.invite ? '' : '<button class="btn q" data-g="demo">לנסות בלי להירשם</button>'}<button class="link" data-g="tour">איך זה עובד?</button>${sign()}`,
   setup: () => `<div class="hero"><h1>הבית שלנו</h1><p>האתר כמעט מוכן. נשאר לחבר אותו למאגר הנתונים.</p></div><div class="panel"><h2>בינתיים אפשר לשחק</h2><p class="note">מה שעושים בגרסת הניסיון נשמר רק בדפדפן הזה.</p>${gBtn('demo', 'לנסות את האפליקציה')}</div>`,
   mail: () => `<div class="hero"><h1>בדקו את המייל</h1><p>שלחנו קישור אישור אל <bdi>${esc(g.email)}</bdi></p></div><div class="panel">${gBtn('back', 'אישרתי, אפשר להיכנס')}</div>`,
   join: () => `<div class="hero"><h1>${esc(g.invite.home)}</h1><p>${esc(g.invite.member)}, מחכים לך בפנים</p></div><div class="panel">${gErr()}${gBtn('join', 'כניסה הביתה')}${gBtn('nojoin', 'לא עכשיו', 'q')}</div>`,
   gone: () => `<div class="hero"><h1>הקישור כבר לא פעיל</h1><p>כל הזמנה טובה לפעם אחת ולשבועיים. אפשר לבקש קישור חדש.</p></div><div class="panel">${gBtn('nojoin', 'המשך')}</div>`,
-  home1: () => `<div class="panel">${steps(1)}<h2>מי גר בבית?</h2><div class="kinds" role="group">${Object.entries(HOME_KINDS).map(([k, [l, ks]]) => `<button data-g="kind" data-v="${k}" data-k="hk${k}" aria-pressed="${g.kind === k}">${familySvg(false, ks.map((x, i) => newMember(x, i)), 60)}${l}</button>`).join('')}</div>${gIn('title', 'איך קוראים לבית?', 'maxlength="30" placeholder="הבית שלנו"')}${gErr()}${gBtn('to2', 'המשך')}${homes.length ? gBtn('cancel', 'ביטול', 'q') : ''}</div>`,
-  home2: () => `<div class="panel">${steps(2)}<h2>הדיירים</h2><p class="note">לוחצים על דמות כדי לתת לה שם ולעצב אותה. הראשונה היא שלך.</p><div style="margin-top:14px">${g.members.map((m, i) => `<button class="mem" data-g="edit" data-v="${m.key}" data-k="m${m.key}">${portrait(m)}<span>${esc(m.name) || (i ? 'בלי שם' : 'זאת הדמות שלך')}<small>${KIND[m.kind]}${m.kind === 'pet' ? `, ${PETS[m.look.pet]}` : ''}</small></span>${ic('gear')}</button>`).join('')}</div>
-    <div class="adds">${[['adult', 'מבוגר'], ['child', 'ילד'], ['pet', 'חיה']].map(([k, l]) => `<button class="btn" data-g="add" data-v="${k}" data-k="add${k}">+ ${l}</button>`).join('')}</div>${gErr()}${gBtn('to3', 'המשך')}${gBtn('to1', 'חזרה', 'q')}</div>`,
-  edit: () => { const m = g.members.find(x => x.key === g.key), i = g.members.indexOf(m); return `<div class="panel"><h2>${i ? KIND[m.kind] : 'הדמות שלך'}</h2><label class="f"><span>שם</span><input data-gm="name" data-k="gmname" maxlength="20" value="${esc(m.name)}" autocomplete="off"></label>${lookEditor(m, 'data-gl')}${gErr()}${gBtn('done', 'זהו')}${i ? gBtn('drop', 'הסרה', 'del') : ''}</div>`; },
-  home3: () => `<div class="panel">${steps(3)}<h2>עם מה מתחילים?</h2><p class="note">אפשר לשנות הכול אחר כך.</p><div style="margin-top:10px">${STARTERS.map((s, i) => suits(s) ? `<button class="chk" data-g="pick" data-v="${i}" data-k="st${i}" aria-pressed="${g.picks.has(i)}"><i>${ic('check')}</i><span>${s[0]}<small>${freq(s[1])}, ${ptsW(s[2])}</small></span></button>` : '').join('')}</div>${gErr()}${gBtn('create', 'פותחים את הבית')}${gBtn('to2', 'חזרה', 'q')}</div>`
+  home1: () => `<div class="panel">${steps(1)}<h2>מי גר בבית?</h2><div class="kinds" role="group">${Object.entries(HOME_KINDS).map(([k, [l, ks]]) => `<button data-g="kind" data-v="${k}" data-k="hk${k}" aria-pressed="${g.kind === k}">${familySvg(false, ks.map((x, i) => newMember(x, i)), 60)}${l}</button>`).join('')}</div>
+    ${!g.kind ? '' : `<div class="nms">${g.members.map((m, i) => `<div class="nmr">${portrait(m)}<input data-gn="${m.key}" data-k="nm${m.key}" maxlength="20" aria-label="${i ? `שם: ${KIND[m.kind]}` : 'השם שלך'}" placeholder="${i ? spare(m) : 'איך קוראים לך?'}" value="${esc(m.name)}" autocomplete="${i ? 'off' : 'given-name'}">${m.kind === 'pet' ? `<select data-gp="${m.key}" data-k="pt${m.key}" aria-label="איזו חיה?">${Object.entries(PETS).map(([k, l]) => `<option value="${k}" ${m.look.pet === k ? 'selected' : ''}>${l}</option>`).join('')}</select>` : ''}${i ? `<button class="ib" data-g="drop" data-v="${m.key}" aria-label="הסרה: ${esc(m.name || spare(m))}">${ic('x')}</button>` : ''}</div>`).join('')}</div>
+    <div class="adds">${[['adult', 'מבוגר'], ['child', 'ילד'], ['pet', 'חיה']].map(([k, l]) => `<button class="btn" data-g="add" data-v="${k}" data-k="add${k}">+ ${l}</button>`).join('')}</div><p class="note">מספיק השם שלך. את השאר, וגם את העיצוב של הדמויות, אפשר להשלים אחר כך.</p>`}${gErr()}${g.kind ? gBtn('to3', 'המשך') : ''}${homes.length ? gBtn('cancel', 'ביטול', 'q') : ''}</div>`,
+  home3: () => `<div class="panel">${steps(2)}<h2>עם מה מתחילים?</h2><p class="note">אפשר לשנות הכול אחר כך.</p><div style="margin-top:10px">${STARTERS.map((s, i) => suits(s) ? `<button class="chk" data-g="pick" data-v="${i}" data-k="st${i}" aria-pressed="${g.picks.has(i)}"><i>${ic('check')}</i><span>${s[0]}<small>${oftenW({everyDays: s[1], times: s[6]})}, ${ptsW(s[2])}</small></span></button>` : '').join('')}</div>${gErr()}${gBtn('create', 'פותחים את הבית')}${gBtn('to1', 'חזרה', 'q')}</div>`
 };
 const authErr = e => ({invalid_credentials: 'האימייל או הסיסמה לא נכונים.', user_already_exists: 'כבר יש חשבון עם האימייל הזה.', weak_password: 'הסיסמה קלה מדי לניחוש. נסו אחת אחרת.', email_not_confirmed: 'צריך קודם לאשר את המייל ששלחנו.', signup_disabled: 'ההרשמה סגורה כרגע.', email_address_invalid: 'האימייל לא נראה תקין.', over_request_rate_limit: 'יותר מדי ניסיונות. נסו שוב עוד כמה דקות.', over_email_send_rate_limit: 'יותר מדי ניסיונות. נסו שוב עוד כמה דקות.'})[e?.code] || 'לא הצלחנו להתחבר. בדקו את החיבור ונסו שוב.';
 const inviteCode = () => new URLSearchParams(location.search).get('join');
@@ -53,33 +54,31 @@ const HEB = /[\u0590-\u05ff]/;
 const G = {
   show: () => { gRead(); gate.show({show: !g.show}); },
   flip: () => gate.show({up: !g.up, err: ''}), back: () => gate.show({view: 'auth', up: false, err: ''}), cancel: () => gate.hide(),
-  leave: () => api.demo ? leaveDemo() : ACT.signout(),
+  tour: () => tour(), leave: () => api.demo ? leaveDemo() : ACT.signout(),
   demo: () => { LS.set('habayit.mode', 'demo'); location.href = location.pathname; },
   kind: v => { g.kind = v; g.members = HOME_KINDS[v][1].map((k, i) => ({...newMember(k, i), name: g.members?.[i]?.kind === k ? g.members[i].name : ''})); gate.paint(); },
   to1: () => gate.show({view: 'home1', err: ''}),
-  to2: () => { if (!g.kind) return gate.err('בוחרים מי גר בבית.'); gate.show({view: 'home2', err: ''}); },
-  add: v => { if (g.members.length >= 20) return; const m = newMember(v, g.members.length, g.members); g.members.push(m); gate.show({view: 'edit', key: m.key, err: ''}); },
-  edit: v => gate.show({view: 'edit', key: v, err: ''}),
-  drop: () => { g.members = g.members.filter(m => m.key !== g.key); gate.show({view: 'home2', err: ''}); },
-  done: () => { const m = g.members.find(x => x.key === g.key); m.name = clean(m.name); if (!m.name) return gate.err('חסר שם.'); gate.show({view: 'home2', err: ''}); },
-  to3: () => { const i = g.members.findIndex(m => !clean(m.name)); if (i >= 0) { gate.show({view: 'edit', key: g.members[i].key}); return gate.err(i ? 'איך קוראים לדמות הזאת?' : 'איך קוראים לך?'); } gate.show({view: 'home3', err: '', picks: g.picks || new Set([0, 1, 3, 5, 6, ...STARTERS.keys()].filter(i => STARTERS[i][5] || i < 7 && i !== 2 && i !== 4))}); },
+  add: v => { if (g.members.length >= 20) return; const m = newMember(v, g.members.length, g.members); g.members.push(m); gate.paint(); $(`[data-gn="${m.key}"]`)?.focus(); },
+  drop: v => { g.members = g.members.filter(m => m.key !== v); gate.paint(); },
+  to3: () => { const n = g.members[0]; n.name = clean(n.name); if (!n.name) { gate.err('איך קוראים לך?'); return $(`[data-gn="${n.key}"]`)?.focus(); } for (const m of g.members) m.name = clean(m.name) || spare(m); gate.show({view: 'home3', err: '', picks: g.picks || new Set([0, 1, 3, 5, 6, ...STARTERS.keys()].filter(i => STARTERS[i][5] || i < 7 && i !== 2 && i !== 4))}); },
   pick: v => { v = +v; g.picks.has(v) ? g.picks.delete(v) : g.picks.add(v); gate.paint(); },
   create: async () => {
     g.wait = true; g.err = ''; gate.paint();
     try {
-      const id = g.made ||= await api.createHome(clean(g.title) || 'הבית שלנו', g.kind, g.members.map(({name, kind, color, look}) => ({name, kind, color, look})), 0);
-      const l = [...g.picks].map(i => STARTERS[i]).filter(suits); if (l.length) await api.insert('chores', l.map(s => ({homeId: id, name: s[0], everyDays: s[1], points: s[2], room: s[3], icon: s[4]})));
-      LS.set('habayit.home', id); await boot();
+      const id = g.made ||= await api.createHome('הבית שלנו', g.kind, g.members.map(({name, kind, color, look}) => ({name, kind, color, look})), 0);
+      const l = [...g.picks].map(i => STARTERS[i]).filter(suits); const often = await api.load('events', id).then(() => true, () => false);
+      if (l.length) await api.insert('chores', l.map(s => ({homeId: id, name: s[0], everyDays: s[1], points: s[2], room: s[3], icon: s[4], ...(often && s[6] ? {times: s[6]} : {})})));
+      LS.set('habayit.home', id); await boot(); if (!LS.get('habayit.tour')) tour();
     } catch (e) { console.error(e); gate.err('משהו השתבש. נסו שוב.'); }
   },
-  join: async () => { g.wait = true; gate.paint(); try { LS.set('habayit.home', await api.join(inviteCode())); dropInvite(); await boot(); } catch { gate.show({view: 'gone', wait: false}); } },
+  join: async () => { g.wait = true; gate.paint(); try { LS.set('habayit.home', await api.join(inviteCode())); dropInvite(); await boot(); if (!LS.get('habayit.tour')) tour(); } catch { gate.show({view: 'gone', wait: false}); } },
   nojoin: () => { dropInvite(); g = null; boot(); }
 };
 $('#gate').addEventListener('click', e => {
   const n = e.target.closest('[data-g]'); if (!n || n.disabled) return;
   e.preventDefault(); G[n.dataset.g](n.dataset.v);
 });
-$('#gate').addEventListener('input', e => { const d = e.target.dataset; if (d.gf) g[d.gf] = e.target.value; if (d.gm) g.members.find(x => x.key === g.key)[d.gm] = e.target.value; });
+$('#gate').addEventListener('input', e => { const d = e.target.dataset; if (d.gf) g[d.gf] = e.target.value; if (d.gn) g.members.find(x => x.key === d.gn).name = e.target.value; if (d.gp) { const m = g.members.find(x => x.key === d.gp); m.look = {...m.look, pet: e.target.value}; gate.paint(); } });
 $('#gate').addEventListener('submit', async e => {
   e.preventDefault(); if (g.wait) return; gRead(); const up = g.up;
   if (up && HEB.test(g.pw)) { g.show = true; return gate.err('בסיסמה יש אותיות בעברית. כדאי לעבור למקלדת באנגלית.'); } g.wait = true; g.err = ''; gate.paint();
