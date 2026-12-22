@@ -1,8 +1,9 @@
 /* ---------- everything before the house: sign in, join by invite, open a home ---------- */
-const COLORS = ['#0ea5e9','#f43f8e','#ff6a55','#0fb3a2','#4b7bff','#a855f7','#f59e0b','#16a34a'];
+const COLORS = ['#0ea5e9','#f43f8e','#ff6a55','#0fb3a2','#4b7bff','#a855f7','#f59e0b','#16a34a','#d62839','#8ac926','#8d5a3b','#5c6b8a','#f7a8c9','#1e3a8a','#5eead4','#fde047','#7e1f86','#365314','#c4b5fd','#fdba74'];
 const HOME_KINDS = {couple: ['זוג', ['adult', 'adult']], family: ['משפחה', ['adult', 'adult', 'child']], roommates: ['שותפים', ['adult', 'adult', 'adult']], solo: ['אני לבד', ['adult']]};
 const KIND = {adult: 'מבוגר/ת', child: 'ילד/ה', pet: 'חיית מחמד'};
-const newMember = (kind, i) => ({key: uid(), kind, name: '', color: COLORS[i % 8], look: kind === 'pet' ? {pet: 'dog', fur: FUR[0]} : {skin: SKIN[1], hair: ['short', 'long', 'curly', 'pony', 'bun'][i % 5], hairColor: HAIR[i % 4], extra: 'none'}});
+/* everyone new gets a colour nobody in the home has yet */
+const newMember = (kind, i, used = []) => ({key: uid(), kind, name: '', color: COLORS.find(c => used.length && !used.some(m => m.color === c)) || COLORS[i % COLORS.length], look: kind === 'pet' ? {pet: 'dog', fur: FUR[0]} : {skin: SKIN[1], hair: ['short', 'long', 'curly', 'pony', 'bun'][i % 5], hairColor: HAIR[i % 4], extra: 'none'}});
 /* starters: [name, every, points, room, icon, who it suits] */
 const STARTERS = [['שטיפת רצפה', 7, 3, 'living', '🧹'], ['זריקת זבל', 3, 1, 'kitchen', '🗑️'], ['כלים', 1, 1, 'kitchen', '🍽️'], ['כביסה', 4, 1, 'laundry', '🧺'], ['קיפול כביסה', 4, 2, 'laundry', '👕'], ['ניקוי שירותים ומקלחת', 7, 3, 'bath', '🚽'], ['ניקיון מטבח', 7, 2, 'kitchen', '🧽'], ['החלפת מצעים', 14, 2, 'bed', '🛏️'], ['ניקוי אבק', 14, 1, 'living', '🧽'], ['השקיית עציצים', 4, 1, 'balcony', '🪴'], ['קניות בסופר', 7, 2, 'kitchen', '🛒'],
   ['סידור החדר', 2, 1, 'bed', '🛏️', 'child'], ['סידור צעצועים', 1, 1, 'living', '🧺', 'child'], ['עריכת שולחן', 1, 1, 'kitchen', '🍽️', 'child'], ['טיול עם הכלב', 1, 1, 'living', '🐾', 'dog'], ['ניקוי ארגז חול', 2, 2, 'bath', '🐾', 'cat'], ['ניקוי הכלוב', 7, 2, 'living', '🐾', 'cage'], ['האכלת חיית המחמד', 1, 1, 'kitchen', '🐾', 'pet']];
@@ -57,7 +58,7 @@ const G = {
   kind: v => { g.kind = v; g.members = HOME_KINDS[v][1].map((k, i) => ({...newMember(k, i), name: g.members?.[i]?.kind === k ? g.members[i].name : ''})); gate.paint(); },
   to1: () => gate.show({view: 'home1', err: ''}),
   to2: () => { if (!g.kind) return gate.err('בוחרים מי גר בבית.'); gate.show({view: 'home2', err: ''}); },
-  add: v => { if (g.members.length >= 20) return; const m = newMember(v, g.members.length); g.members.push(m); gate.show({view: 'edit', key: m.key, err: ''}); },
+  add: v => { if (g.members.length >= 20) return; const m = newMember(v, g.members.length, g.members); g.members.push(m); gate.show({view: 'edit', key: m.key, err: ''}); },
   edit: v => gate.show({view: 'edit', key: v, err: ''}),
   drop: () => { g.members = g.members.filter(m => m.key !== g.key); gate.show({view: 'home2', err: ''}); },
   done: () => { const m = g.members.find(x => x.key === g.key); m.name = clean(m.name); if (!m.name) return gate.err('חסר שם.'); gate.show({view: 'home2', err: ''}); },

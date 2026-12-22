@@ -92,7 +92,7 @@ const folk = {
   },
   work(id, ms = 3400) { const s = this.at.get(id); this.mode(id, 'work'); clearTimeout(s.t); s.t = setTimeout(() => this.mode(id, ''), ms); },
   dueRooms: () => Object.keys(ROOMS).filter(k => prevDue?.[k]),
-  /* at night: two in the bed, the rest on the sofa and the rug */
+  /* at night: two in the bed, two on the sofa, a sleepover on the floors for the rest */
   settle() {
     const night = this.sleepy(); let bed = 0, sofa = 0, rug = 0;
     for (const m of this.list || []) {
@@ -105,8 +105,8 @@ const folk = {
       clearTimeout(s.t);
       if (m.kind === 'pet') { s.room = 'living'; s.x = 48 + rug++ * 20; this.place(m.id, 0); z.innerHTML = `<g transform="translate(0,1) scale(.92,.8)">${petArt(m).replace(/class="(tail|eye)"/g, '')}</g>${Z(12, -22)}`; continue; }
       const inBed = bed < 2, i = inBed ? bed++ : sofa++, k = sizeOf(m), l = lookOf(m);
-      s.room = inBed ? 'bed' : 'living'; s.x = inBed ? 29 : 44 + i % 2 * 34; this.place(m.id, 0);
-      const y = inBed ? -26 - (1 - i) * 7 : -24 - (i >> 1) * 6, w = inBed ? 52 : 22;
+      const f = inBed ? -1 : i - 2, onFloor = f >= 0; s.room = inBed ? 'bed' : onFloor ? ['living', 'laundry', 'kitchen', 'bath', 'bed'][f % 5] : 'living'; s.x = inBed ? 29 : onFloor ? 20 + (f / 5 | 0) % 2 * 46 : 44 + i % 2 * 34; this.place(m.id, 0);
+      const y = inBed ? -26 - (1 - i) * 7 : onFloor ? -7 : -24, w = inBed ? 52 : 22;
       z.innerHTML = `<g transform="translate(0,${y})"><g transform="rotate(-90) translate(0,${32 * k}) scale(${k * .82})"><circle cy="-32" r="7.600" fill="${safe(l.skin, SKIN[1])}"/>${hairOf(l)}<path d="M-1-32.500h2.200M4-32.500h2.200" stroke="#241a22" stroke-width="1"/></g></g><rect x="${inBed ? 8 : 6}" y="${y - 3}" width="${w}" height="${inBed ? 13 : 12}" rx="5" fill="${safe(m.color, '#0ea5e9')}"/><path d="M${inBed ? 14 : 11} ${y - 2}v11" stroke="#ffffff80" stroke-width="2.500"/>${Z(0, y - 10)}`;
     }
     this.dim();
@@ -117,7 +117,7 @@ const folk = {
     for (const k in ROOMS) $('#room-' + k)?.querySelector('.dim')?.classList.toggle('on', dark && !busy.has(k));
   },
   tick() {
-    clearTimeout(this.timer); this.timer = setTimeout(() => this.tick(), rnd(1700, 3200));
+    clearTimeout(this.timer); this.timer = setTimeout(() => this.tick(), rnd(1700, 3200) / Math.max(1, (this.list?.length || 1) / 4));
     if (document.hidden || tab !== 'home' || calmMotion() || !this.list?.length) return;
     this.settle();
     const free = this.list.filter(m => { const s = this.at.get(m.id); return !s.nap && !(s.busy > Date.now()); }); if (!free.length) return;
@@ -135,6 +135,7 @@ const folk = {
   },
   /* whoever did a chore runs to that room and celebrates */
   cheer(ids, room) {
+    puff(ids);
     for (const id of ids) {
       const s = this.at.get(id); if (!s || !this.el(id)) continue;
       s.awake = Date.now() + 90000; if (s.nap) { this.settle(); }

@@ -225,8 +225,9 @@ dialog{margin:auto;border-radius:30px}.in{max-width:620px}
 [data-part=night] .cloud,[data-part=dusk] .cloud{opacity:.14}
 @keyframes drift{from{transform:translateX(-140px)}to{transform:translateX(calc(100vw + 140px))}}
 .bird{width:22px;height:9px;fill:none;stroke:#1d1d1f;stroke-width:2;stroke-linecap:round;opacity:.5;animation:drift 34s linear infinite;animation-delay:var(--w)}
-.smoke{fill:#fff;opacity:0;animation:smoke 4.5s ease-out infinite}
-@keyframes smoke{0%{opacity:0;transform:none}20%{opacity:.6}100%{opacity:0;transform:translate(16px,-34px) scale(2.2)}}
+.sky .top,.hello{position:relative;z-index:1}.hello{pointer-events:none}
+.sud{opacity:0;pointer-events:none;transform-box:fill-box;transform-origin:center;animation:sud var(--T,6s) linear infinite backwards}
+@keyframes sud{0%{opacity:0;transform:translate(0,4px) scale(.4)}12%{opacity:1}35%{transform:translate(calc(var(--x)*.7),-30px) scale(.9)}65%{opacity:.85;transform:translate(calc(var(--x)*.6),-62px) scale(1.1)}94%{opacity:.5;transform:translate(var(--x),-94px) scale(1.25)}100%{opacity:0;transform:translate(var(--x),-98px) scale(1.7)}}
 .dim{fill:#0c0a24;opacity:0;transition:opacity 1.2s;pointer-events:none}.dim.on{opacity:.52}
 
 /* the people (and pets) who live here */
@@ -279,4 +280,4 @@ html,main{overflow-x:clip}.duel{padding-top:26px}.duel.many{flex-wrap:wrap;row-g
 .chk{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;border-bottom:1px solid var(--line);font-weight:600}.chk span{flex:1}.chk small{display:block;color:var(--mute);font-weight:400}
 .chk i{width:30px;height:30px;border-radius:50%;border:2.5px solid var(--mute);display:grid;place-items:center;color:transparent;flex:none}.chk[aria-pressed=true] i{background:var(--ok);border-color:var(--ok);color:var(--bg)}.chk i svg.i{width:18px;height:18px;stroke-width:3}
 .menu{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;font-weight:600;border-bottom:1px solid var(--line)}
-@media(prefers-reduced-motion:reduce){.pn *,.star,.cloud,.shoot,.bird,.smoke{animation:none!important}.shoot{display:none}}
+@media(prefers-reduced-motion:reduce){.pn *,.star,.cloud,.shoot,.bird,.sud{animation:none!important}.shoot{display:none}}
