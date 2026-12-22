@@ -51,8 +51,7 @@ const VIEWS = {
   home2: () => `<div class="panel">${steps(2)}<h2>הדיירים</h2><p class="note">לוחצים על דמות כדי לתת לה שם ולהלביש אותה. הראשונה היא שלך.</p><div style="margin-top:14px">${g.members.map((m, i) => `<button class="mem" data-g="edit" data-v="${m.key}" data-k="m${m.key}">${portrait(m)}<span>${esc(m.name) || (i ? 'בלי שם' : 'זאת הדמות שלך')}<small>${KIND[m.kind]}${m.kind === 'pet' ? ` · ${PETS[m.look.pet]}` : ''}</small></span>${ic('gear')}</button>`).join('')}</div>
     <div class="adds">${[['adult', 'מבוגר'], ['child', 'ילד'], ['pet', 'חיה']].map(([k, l]) => `<button class="btn" data-g="add" data-v="${k}" data-k="add${k}">+ ${l}</button>`).join('')}</div>${gErr()}${gBtn('to3', 'המשך')}${gBtn('to1', 'חזרה', 'q')}</div>`,
   edit: () => { const m = g.members.find(x => x.key === g.key), i = g.members.indexOf(m); return `<div class="panel"><h2>${i ? KIND[m.kind] : 'הדמות שלך'}</h2><label class="f"><span>שם</span><input data-gm="name" data-k="gmname" maxlength="20" value="${esc(m.name)}" autocomplete="off"></label>${lookEditor(m, 'data-gl', g.members.filter(x => x !== m))}${gErr()}${gBtn('done', 'זהו')}${i ? gBtn('drop', 'הסרה', 'del') : ''}</div>`; },
-  home3: () => `<div class="panel">${steps(3)}<h2>עם מה מתחילים?</h2><p class="note">אפשר לשנות הכול אחר כך.</p><div style="margin-top:10px">${STARTERS.map((s, i) => suits(s) ? `<button class="chk" data-g="pick" data-v="${i}" data-k="st${i}" aria-pressed="${g.picks.has(i)}"><i>${ic('check')}</i><span>${s[0]}<small>${freq(s[1])} · ${ptsW(s[2])}</small></span></button>` : '').join('')}</div>
-    <label class="menu" style="cursor:pointer">${ic('link')}<span>${g.old ? `יעברו גם ${g.old.collections.log.length} רישומים מהאפליקציה הקודמת` : 'יש לי קובץ מהאפליקציה הקודמת'}</span><input type="file" id="g-file" accept=".json,application/json" hidden></label>${gErr()}${gBtn('create', 'פותחים את הבית')}${gBtn('to2', 'חזרה', 'q')}</div>`
+  home3: () => `<div class="panel">${steps(3)}<h2>עם מה מתחילים?</h2><p class="note">אפשר לשנות הכול אחר כך.</p><div style="margin-top:10px">${STARTERS.map((s, i) => suits(s) ? `<button class="chk" data-g="pick" data-v="${i}" data-k="st${i}" aria-pressed="${g.picks.has(i)}"><i>${ic('check')}</i><span>${s[0]}<small>${freq(s[1])} · ${ptsW(s[2])}</small></span></button>` : '').join('')}</div>${gErr()}${gBtn('create', 'פותחים את הבית')}${gBtn('to2', 'חזרה', 'q')}</div>`
 };
 const authErr = e => ({invalid_credentials: 'האימייל או הסיסמה לא נכונים.', user_already_exists: 'כבר יש חשבון עם האימייל הזה.', weak_password: 'הסיסמה קלה מדי לניחוש. נסו אחת אחרת.', email_not_confirmed: 'צריך קודם לאשר את המייל ששלחנו.', signup_disabled: 'ההרשמה סגורה כרגע.', email_address_invalid: 'האימייל לא נראה תקין.', over_request_rate_limit: 'יותר מדי ניסיונות. נסו שוב עוד כמה דקות.', over_email_send_rate_limit: 'יותר מדי ניסיונות. נסו שוב עוד כמה דקות.'})[e?.code] || 'לא הצלחנו להתחבר. בדקו את החיבור ונסו שוב.';
 const inviteCode = () => new URLSearchParams(location.search).get('join');
@@ -78,8 +77,7 @@ const G = {
     g.wait = true; g.err = ''; gate.paint();
     try {
       const id = g.made ||= await api.createHome(clean(g.title) || 'הבית שלנו', g.kind, g.members.map(({name, kind, color, look}) => ({name, kind, color, look})), 0);
-      if (g.old) await importOld(id, g.old);
-      else { const l = [...g.picks].map(i => STARTERS[i]).filter(suits); if (l.length) await api.insert('chores', l.map(s => ({homeId: id, name: s[0], everyDays: s[1], points: s[2], room: s[3], icon: s[4]}))); }
+      const l = [...g.picks].map(i => STARTERS[i]).filter(suits); if (l.length) await api.insert('chores', l.map(s => ({homeId: id, name: s[0], everyDays: s[1], points: s[2], room: s[3], icon: s[4]})));
       LS.set('habayit.home', id); await boot();
     } catch (e) { console.error(e); gate.err('משהו השתבש. נסו שוב.'); }
   },
@@ -92,26 +90,9 @@ $('#gate').addEventListener('click', e => {
   e.preventDefault(); G[n.dataset.g](n.dataset.v);
 });
 $('#gate').addEventListener('input', e => { const d = e.target.dataset; if (d.gf) g[d.gf] = e.target.value; if (d.gm) g.members.find(x => x.key === g.key)[d.gm] = e.target.value; });
-$('#gate').addEventListener('change', async e => { if (e.target.id !== 'g-file') return; try { const o = JSON.parse(await e.target.files[0].text()); if (!Array.isArray(o.collections?.log)) throw 0; g.old = o; g.err = ''; gate.paint(); } catch { gate.err('זה לא קובץ של האפליקציה הקודמת.'); } });
 $('#gate').addEventListener('submit', async e => {
   e.preventDefault(); if (g.wait) return; gRead(); const up = g.up;
   if (up && HEB.test(g.pw)) { g.show = true; return gate.err('בסיסמה יש אותיות בעברית. כדאי לעבור למקלדת באנגלית.'); } g.wait = true; g.err = ''; gate.paint();
   try { if (up) { if (!await api.signUp(g.email.trim(), g.pw)) return gate.show({view: 'mail', wait: false, pw: ''}); } else await api.signIn(g.email.trim(), g.pw); g.pw = ''; await boot(); }
   catch (x) { gate.err(authErr(x) + (x?.code === 'invalid_credentials' ? HEB.test(g.pw) ? ' בסיסמה יש אותיות בעברית, אולי המקלדת בשפה הלא נכונה.' : ' אפשר ללחוץ על ״הצגת הסיסמה״ ולבדוק.' : '')); }
 });
-
-/* ---------- bring everything over from the first version (its JSON export) ---------- */
-async function importOld(home, file) {
-  const C = file.collections, get = k => (C[k] || []).map(x => ({...x.data, id: x.id})), hh = (C.settings || []).find(x => x.id === 'household')?.data?.members || {};
-  const ms = await api.load('members', home), ppl = ms.filter(m => m.kind !== 'pet').sort((a, b) => a.sort - b.sort), who = {};
-  const used = new Set(); for (const k of ['a', 'b']) { const m = ppl.find(x => clean(x.name) === clean(hh[k]?.name)); if (m) { who[k] = m.id; used.add(m.id); } }
-  for (const k of ['a', 'b']) who[k] ||= (m => { if (!m) throw new Error('need two people'); used.add(m.id); return m.id; })(ppl.find(x => !used.has(x.id)));
-  const w = v => v === 'both' ? [who.a, who.b] : [who[v]], ids = new Map(), nid = o => { const n = uid(); ids.set(o, n); return n; }, iso = t => new Date(t || Date.now()).toISOString(), p3 = v => Math.min(3, Math.max(1, Number(v) || 1));
-  const logs0 = get('log').filter(l => l.date && ['a', 'b', 'both'].includes(l.who)), has = new Set(logs0.map(l => l.ref));
-  await api.insert('chores', get('chores').map(c => ({id: nid(c.id), homeId: home, name: c.name, icon: c.icon || guessIcon(c.name), room: c.room || guessRoom(c.name), everyDays: Number(c.everyDays) || 7, points: p3(c.points), baseDone: has.has(c.id) ? null : c.lastDone || null})));
-  await api.insert('tasks', get('tasks').map(t => ({id: nid(t.id), homeId: home, title: t.title, date: t.date})));
-  const ch = new Set(get('chores').map(c => c.id)), tk = new Set(get('tasks').map(t => t.id));
-  await api.insert('log', logs0.map(l => { const c = l.kind === 'chore' && ch.has(l.ref), t = l.kind === 'task' && tk.has(l.ref); return {id: uid(), homeId: home, kind: l.kind, choreId: c ? ids.get(l.ref) : null, taskId: t ? ids.get(l.ref) : null, title: l.title || 'מטלה', who: w(l.who), date: l.date, points: p3(l.points), createdAt: iso(l.ts)}; }));
-  await api.insert('groceries', get('groceries').map(x => ({id: uid(), homeId: home, name: x.name, qty: x.qty || '', note: x.note || '', cat: x.cat || 'other', got: !!x.got, gotAt: x.gotTs ? iso(x.gotTs) : null, addedBy: who[x.addedWho] || null, createdAt: iso(x.ts)})));
-  await api.setUsuals(home, (C.settings || []).find(x => x.id === 'groceryFreq')?.data?.counts || {});
-}

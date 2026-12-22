@@ -188,7 +188,7 @@ function paintScore() {
   const bars = w => stack ? `<i class="st" style="height:${w.sum / max * 84}%">${P.map(m => w.by[m.id] ? `<b style="flex:${w.by[m.id]};${bg([m.id])}"></b>` : '').join('')}</i>` : P.map(m => `<i style="height:${(w.by[m.id] || 0) / max * 84}%;${bg([m.id])}"><span>${w.by[m.id] || ''}</span></i>`).join('');
   const head = !s.list.length ? 'עוד אין בועות. מי פותח?' : P.length < 2 ? `${ptsW(best)}. כל הכבוד!` : !lead ? 'תיקו' : P.length === 2 ? `${esc(lead.name)} ביתרון של ${ptsW(best - pts(rank[1]))}` : `${esc(lead.name)} בראש`;
   set('#score-list', `<div class="verdict"><h1>${head}</h1>${P.length > 1 ? `<p>${s.both ? `${s.both === 1 ? 'מטלה אחת נעשתה' : `${s.both} מטלות נעשו`} ביחד, וכל השותפים קיבלו עליהן בועות` : 'על מטלה שעושים ביחד, כל אחד מקבל את הבועות'}</p>` : ''}</div>
-  ${teamSection()}${friends?.length ? friendsSection() : ''}<section class="sec"><div class="sh"><h2>שבוע אחרי שבוע</h2></div>${legend}<div class="weeks card" style="height:220px">${wk.map((w, i) => `<div class="wk"><div>${bars(w)}</div>${i === 7 ? 'השבוע' : `${parse(w.f).getDate()}.${parse(w.f).getMonth() + 1}`}</div>`).join('')}</div></section>
+  ${teamSection()}${allowSection()}${friends?.length ? friendsSection() : ''}<section class="sec"><div class="sh"><h2>שבוע אחרי שבוע</h2></div>${legend}<div class="weeks card" style="height:220px">${wk.map((w, i) => `<div class="wk"><div>${bars(w)}</div>${i === 7 ? 'השבוע' : `${parse(w.f).getDate()}.${parse(w.f).getMonth() + 1}`}</div>`).join('')}</div></section>
   ${list.length && P.length > 1 ? `<section class="sec"><div class="sh"><h2>מי עושה מה</h2></div>${legend}<div class="card">${list.map(o => `<div class="vs"><b>${esc(o.n)}</b><div>${members.filter(m => o.w[m.id]).sort(bySort).map(m => `<i style="flex:${o.w[m.id]};${bg([m.id])}" title="${esc(m.name)}">${o.w[m.id]}</i>`).join('')}</div></div>`).join('')}</div></section>` : ''}
   <section class="sec"><div class="sh"><h2>פעילות אחרונה</h2></div><div id="recent">${rec.map(logRow).join('') || '<p class="note" style="padding:12px 0">כשמסמנים מטלה, היא מופיעה כאן.</p>'}</div>${adult() ? '<p class="note">טעות ברישום? לוחצים עליו ומתקנים.</p>' : ''}<div class="two"><button class="btn q" data-act="history">כל ההיסטוריה</button>${adult() ? '<button class="btn q" data-act="add-log">ביצוע מהעבר</button>' : ''}</div></section>${friends?.length ? '' : friendsSection()}`);
 }
@@ -265,7 +265,7 @@ const forFld = () => people().length > 1 ? fld('של מי זה?', whos('forWho',
 const LEVEL = [[1, 'קל, 1'], [2, 'בינוני, 2'], [3, 'קשה, 3']], names = () => active(chores).sort((x, y) => x.name.localeCompare(y.name, 'he'));
 const kindSeg = () => draft.id ? '' : fld('מה מוסיפים?', `<div class="seg">${[['task', 'חד-פעמית'], ['chore', 'קבועה'], ['log', 'ביצוע מהעבר']].map(([v, l]) => `<button data-act="kind" data-v="${v}" data-k="kind${v}" aria-pressed="${draft.type === v}">${l}</button>`).join('')}</div>`);
 const SHEETS = {
-  ...FRIEND_SHEETS, ...REMIND_SHEETS,
+  ...FRIEND_SHEETS, ...REMIND_SHEETS, ...ALLOW_SHEETS,
   task: () => [draft.id ? 'עריכת משימה' : 'משימה חדשה', kindSeg() + inp('name', 'מה צריך לעשות?', 'maxlength="80" placeholder="למשל: לאסוף חבילה"') + forFld() + (draft.id ? '' : `<p class="note">מופיעה בהיום עד שמישהו מסמן אותה. שווה ${ptsW(taskPts())}.</p>`), 1],
   chore: () => { const l = draft.id ? sorted(logs.filter(x => x.choreId === draft.id)) : []; return [draft.id ? 'עריכת מטלה' : 'מטלה קבועה חדשה', kindSeg() + inp('name', 'שם המטלה', 'maxlength="60" placeholder="למשל: להשקות עציצים"') + forFld()
     + fld('כל כמה זמן?', `<div class="step"><button data-act="step" data-v="1" data-k="s+" aria-label="עוד יום">+</button><b>${freq(draft.every)}</b><button data-act="step" data-v="-1" data-k="s-" aria-label="פחות יום">−</button></div>` + seg('every', [[1, 'יום'], [3, '3 ימים'], [7, 'שבוע'], [14, 'שבועיים'], [30, 'חודש']]))
@@ -282,7 +282,7 @@ const SHEETS = {
   invite: () => [draft.friend ? 'קישור לבית חבר' : 'הזמנה הביתה', `<p class="note">${draft.friend ? 'הקישור טוב לבית אחד ולשבועיים. הוא מחבר בין הבתים, ולא נותן להיכנס לבית שלכם.' : `הקישור אישי ל${esc(draft.name)}, טוב לפעם אחת ולשבועיים. כל מי שיש לו את הקישור יכול להיכנס, אז שולחים רק לאדם הנכון.`}</p><label class="f"><span>הקישור</span><input readonly dir="ltr" value="${esc(draft.url)}"></label><div class="two"><button class="btn" data-act="copy">העתקה</button><a class="btn q" style="text-decoration:none;display:grid;place-items:center" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(draft.text + '\n' + draft.url)}">וואטסאפ</a></div>`],
   settings: () => [ 'הגדרות', (adult() ? inp('title', 'שם הבית', 'maxlength="30"') : '') + fld('הדיירים', living().map(m => { const can = adult() || m.id === me()?.id; return `<button class="mem" data-act="member" data-id="${m.id}" data-k="mm${m.id}" ${can ? '' : 'disabled style="opacity:1"'}>${portrait(m)}<span>${esc(m.name)}${m.id === me()?.id ? ' (זה אני)' : ''}<small>${KIND[m.kind]}${m.kind === 'pet' ? ` · ${PETS[lookOf(m).pet]}` : m.userId ? '' : ' · בלי חשבון'}</small></span>${can ? ic('gear') : ''}</button>`; }).join('') + (adult() ? '<button class="btn q" style="width:100%" data-act="member">+ דייר חדש או חיית מחמד</button>' : ''))
     + (adult() ? fld('כמה שווה משימה חד-פעמית?', seg('tp', [[1, 'בועה'], [2, '2 בועות'], [3, '3 בועות']])) : '')
-    + fld('עוד', (reminders ? `<button class="menu" data-act="reminders">${ic('bell')}תזכורות</button>` : '') + (adult() && home.teamMode && kids().length ? `<button class="menu" data-act="team">${ic('star')}<span>בונוס עבודת צוות לילדים</span></button>` : '') + homes.filter(h => h.id !== home.id).map(h => `<button class="menu" data-act="switch" data-v="${h.id}">${ic('home')}לעבור אל ${esc(h.name)}</button>`).join('') + `<button class="menu" data-act="newhome">${ic('plus')}לפתוח עוד בית</button>${api.demo ? '' : `<button class="menu" data-act="password">${ic('lock')}החלפת סיסמה</button>`}<button class="menu" data-act="signout">${ic('out')}${api.demo ? 'יציאה ומחיקת גרסת הניסיון' : 'יציאה מהחשבון'}</button>`), 1],
+    + fld('עוד', (reminders ? `<button class="menu" data-act="reminders">${ic('bell')}תזכורות</button>` : '') + (adult() && home.teamMode && kids().length ? `<button class="menu" data-act="team">${ic('star')}<span>בונוס עבודת צוות לילדים</span></button>` : '') + (canAllow() ? `<button class="menu" data-act="allowance">${ic('gift')}<span>דמי כיס ${SOON}</span></button>` : '') + homes.filter(h => h.id !== home.id).map(h => `<button class="menu" data-act="switch" data-v="${h.id}">${ic('home')}לעבור אל ${esc(h.name)}</button>`).join('') + `<button class="menu" data-act="newhome">${ic('plus')}לפתוח עוד בית</button>${api.demo ? '' : `<button class="menu" data-act="password">${ic('lock')}החלפת סיסמה</button>`}<button class="menu" data-act="signout">${ic('out')}${api.demo ? 'יציאה ומחיקת גרסת הניסיון' : 'יציאה מהחשבון'}</button>`), 1],
   password: () => ['החלפת סיסמה', `<p class="note">נכנסים עם <bdi>${esc(draft.email)}</bdi></p>` + inp('pw', 'סיסמה חדשה, לפחות 8 תווים', 'dir="ltr" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="72"') + '<p class="note">הסיסמה מוצגת כדי שאפשר יהיה לבדוק אותה. היא תעבוד בכל המכשירים.</p>', 1],
   history: () => ['כל ההיסטוריה', (people().length > 1 ? fld('מי', seg('fw', [['', 'כולם'], ...order().map(m => [m.id, esc(m.name)])])) : '') + `<label class="f"><span>מטלה</span><select id="d-fr" data-f="fr"><option value="">כל המטלות</option>${names().map(x => `<option value="${esc(x.id)}" ${x.id === draft.fr ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}<option value="one" ${draft.fr === 'one' ? 'selected' : ''}>חד-פעמיות</option></select></label><div id="hist"></div>`]
 };
@@ -300,8 +300,8 @@ function paintSheet() {
   d.dataset.t = key;
   const own = draft.type === 'member' && memberOf(draft.id)?.userId, del = draft.id && ['chore', 'task', 'log', 'item', 'member', 'remind'].includes(draft.type) && !(draft.type === 'member' && (!adult() || draft.id === me()?.id));
   const a = document.activeElement, k = d.contains(a) && a.dataset.k;
-  d.setAttribute('aria-label', title);
-  d.innerHTML = `<div class="dh"><h2>${title}</h2><button class="ib" data-act="close" aria-label="סגירה">${ic('x')}</button></div><div class="db">${body}${draft.err ? `<p class="err" role="alert">${esc(draft.err)}</p>` : ''}</div>${save ? `<div class="df"><button class="btn" data-act="save">${FRIEND_SAVE[draft.type] || REMIND_SAVE[draft.type] ? FRIEND_SAVE[draft.type] || REMIND_SAVE[draft.type] : draft.id || ['settings', 'password'].includes(draft.type) ? 'שמירה' : 'הוספה'}</button>${del ? `<button class="btn del${draft.sure ? ' sure' : ''}" data-act="del">${draft.sure ? own ? 'בטוח? הגישה תיפסק' : 'בטוח? להסיר' : draft.type === 'member' ? 'הסרה' : 'מחיקה'}</button>` : ''}</div>` : ''}`;
+  d.setAttribute('aria-label', title.replace(/<[^>]*>/g, ' ').trim());
+  d.innerHTML = `<div class="dh"><h2>${title}</h2><button class="ib" data-act="close" aria-label="סגירה">${ic('x')}</button></div><div class="db">${body}${draft.err ? `<p class="err" role="alert">${esc(draft.err)}</p>` : ''}</div>${save ? `<div class="df"><button class="btn" data-act="save">${{...FRIEND_SAVE, ...REMIND_SAVE, ...ALLOW_SAVE}[draft.type] ? {...FRIEND_SAVE, ...REMIND_SAVE, ...ALLOW_SAVE}[draft.type] : draft.id || ['settings', 'password'].includes(draft.type) ? 'שמירה' : 'הוספה'}</button>${del ? `<button class="btn del${draft.sure ? ' sure' : ''}" data-act="del">${draft.sure ? own ? 'בטוח? הגישה תיפסק' : 'בטוח? להסיר' : draft.type === 'member' ? 'הסרה' : 'מחיקה'}</button>` : ''}</div>` : ''}`;
   if (draft.type === 'history') paintHist();
   if (!d.open) {
     d.showModal();
@@ -321,7 +321,7 @@ async function save() {
     if (!adult() || await run(() => write(['homes'], () => api.update('homes', H, {name: clean(d.title) || 'הבית שלנו', taskPoints: Number(d.tp)})))) { close_(); toast('נשמר'); }
     return;
   }
-  if (FRIEND_SAVE[d.type]) return saveFriend(d); if (REMIND_SAVE[d.type]) return saveRemind(d);
+  if (FRIEND_SAVE[d.type]) return saveFriend(d); if (REMIND_SAVE[d.type]) return saveRemind(d); if (d.type === 'allowance') return saveAllowance(Number(d.agorot));
   if (d.type === 'password') {
     if ((d.pw || '').length < 8) return bad('צריך לפחות 8 תווים.');
     if (HEB.test(d.pw)) return bad('בסיסמה יש אותיות בעברית. כדאי לעבור למקלדת באנגלית.');
@@ -365,7 +365,7 @@ async function del() {
 /* ---------- events ---------- */
 const grown = f => (...a) => adult() ? f(...a) : toast('מבוגר בבית יכול לשנות את זה');
 const ACT = {
-  ...FRIEND_ACT, ...REMIND_ACT,
+  ...FRIEND_ACT, ...REMIND_ACT, ...ALLOW_ACT,
   tab: v => { const ks = Object.keys(TABS), dir = Math.sign(ks.indexOf(tab) - ks.indexOf(v)); if (dir) setTimeout(() => calmMotion() || $('#' + v).animate([{opacity: 0, transform: `translateX(${dir * 46}px) scale(.985)`}, {opacity: 1, transform: 'none'}], {duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)'})); tab = v; pick = null; LS.set('chores.tab', v); render(); scrollTo(0, 0); if (v === 'score' && ready) loadFriends(); },
   room: v => { room = room === v ? null : v; pick = null; render(); if (room && innerWidth < 900) $('#list').scrollIntoView({behavior: calmMotion() ? 'auto' : 'smooth', block: 'center'}); },
   mine: v => { onlyMine = !!v; pick = null; render(); }, poke: (v, id) => folk.poke(id),
@@ -392,7 +392,7 @@ const ACT = {
   toggle: (v, id, n) => { const f = n.dataset.f; draft[f] = !v ? [] : draft[f].includes(v) ? draft[f].filter(x => x !== v) : [...draft[f], v]; paintSheet(); },
   step: v => { draft.every = Math.min(365, Math.max(1, Number(draft.every) + Number(v))); paintSheet(); },
   settings: () => { if (ready) open_({type: 'settings', title: home.name, tp: taskPts()}); },
-  switch: v => { LS.set('habayit.home', v); location.reload(); }, newhome: () => { draft = null; paintSheet(); gate.show({view: 'home1', members: null, kind: '', title: '', made: null, old: null, picks: null}); },
+  switch: v => { LS.set('habayit.home', v); location.reload(); }, newhome: () => { draft = null; paintSheet(); gate.show({view: 'home1', members: null, kind: '', title: '', made: null, picks: null}); },
   leavedemo: () => leaveDemo(),
   password: async () => { const u = await api.user(); open_({type: 'password', email: u?.email || '', pw: '', back: draft}); },
   signout: async () => { await pushOff(); try { await api.signOut(); } catch {} LS.set('habayit.mode', null); LS.set('habayit.home', null); location.href = location.pathname; },
@@ -407,7 +407,7 @@ document.addEventListener('click', async e => {
   const n = e.target.closest('[data-act]'); if (!n || n.disabled) return;
   const {act, v, id, f} = n.dataset;
   if (act === 'set') { draft[f] = f === 'every' || f === 'points' ? Number(v) : v; if (f === 'room' || f === 'icon') draft['_' + f] = 1; if (f === 'kind') Object.assign(draft, {look: newMember(v, living().length).look, color: newMember(v, living().length, v === 'pet' ? [] : people()).color}); return paintSheet(); }
-  if (['save', 'del', 'did', 'empty', 'undo-chore', 'undo-task', 'usual', 'got', 'invite', 'cheer', 'unfriend', 'daily', 'seen', 'bonus', 'drop-reminder'].includes(act)) { if (busy) return; busy = true; try { await ACT[act](v, id, n); } finally { busy = false; } }
+  if (['save', 'del', 'did', 'empty', 'undo-chore', 'undo-task', 'usual', 'got', 'invite', 'cheer', 'unfriend', 'daily', 'seen', 'bonus', 'drop-reminder', 'no-allowance'].includes(act)) { if (busy) return; busy = true; try { await ACT[act](v, id, n); } finally { busy = false; } }
   else ACT[act](v, id, n);
 });
 document.addEventListener('keydown', e => {
@@ -445,7 +445,7 @@ async function boot() {
   homes = await api.homes();
   if (!homes.length) return gateNow({view: 'home1', wait: false, kind: '', members: null});
   home = homes.find(h => h.id === LS.get('habayit.home')) || homes[0];
-  ready = false; await pull(...TABLES); ready = true; if (g) gate.hide(); render(); loadFriends().then(askFriend); loadReminders().then(() => reminders && checkPush()).catch(() => {});
+  ready = false; await pull(...TABLES); ready = true; if (g) gate.hide(); render(); loadFriends().then(askFriend); loadReminders().then(() => reminders && checkPush()).catch(() => {}); loadAllowance();
   unwatch?.(); let late = new Set(), t = 0, first = true;
   unwatch = api.watch(home.id, tbl => { late.add(tbl); clearTimeout(t); t = setTimeout(() => { const l = [...late]; late = new Set(); if (l.includes('friends')) loadFriends(); if (l.includes('reminders') || l.includes('notes')) loadReminders(); pull(...l.filter(x => SET[x])).catch(() => {}); }, 120); }, on => { if (on && !first) pull(...TABLES).catch(() => {}); if (on) first = false; });
 }

@@ -39,6 +39,9 @@ function supabaseApi({url, key}) {
     async addFriend(code, home) { return must(await sb.rpc('add_friend', {p_code: code, p_home: home})); },
     async unfriend(home, other) { must(await sb.rpc('unfriend', {p_home: home, p_other: other})); },
     async cheer(home, other, kind) { must(await sb.rpc('cheer', {p_home: home, p_other: other, p_kind: kind})); },
+    /* groundwork for allowance (supabase/4-allowance.sql) */
+    async allowance(home) { const r = must(await sb.from('allowance').select('*').eq('home_id', home).maybeSingle()); return r && camel(r); },
+    async saveAllowance(home, agorot) { must(await sb.rpc('save_allowance', {p_home: home, p_agorot: agorot})); },
     /* reminders, notifications, team bonus (supabase/3-reminders-team.sql) */
     async saveReminder(home, p) { return must(await sb.rpc('save_reminder', {p_home: home, p})); },
     async deleteReminder(id) { must(await sb.rpc('delete_reminder', {p_id: id})); },
@@ -86,6 +89,7 @@ function demoApi() {
     async friendLink() { throw new Error('demo'); }, async peekFriend() { return null; }, async addFriend() { throw new Error('demo'); },
     async unfriend(home, other) { d.friends = d.friends.filter(f => f.id !== other); save(); },
     async cheer(home, other, kind) { d.friends.find(f => f.id === other).sent = kind; save(); },
+    async allowance() { return d.allowance || null; }, async saveAllowance(home, agorot) { d.allowance = agorot ? {agorot} : null; save(); },
     async saveReminder(home, p) {
       const m = d.members.find(x => x.userId === 'demo' && x.homeId === home).id, kind = p.kind || 'custom', x = {forWho: [m], days: [0, 1, 2, 3, 4, 5, 6], once: null, text: '', choreId: null, active: true, ...p, kind};
       const old = d.reminders.find(r => kind === 'custom' ? r.id === p.id : r.kind === kind && r.byMember === m);

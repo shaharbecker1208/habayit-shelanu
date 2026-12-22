@@ -12,7 +12,7 @@ q.execute(pathlib.Path(__file__).parent.parent.joinpath('supabase/schema.sql').r
 q.execute("drop schema if exists cron cascade; create schema cron; create table cron.job_run_details(end_time timestamptz); create function cron.schedule(text,text,text) returns bigint language sql as 'select 1::bigint'")
 q.execute("drop schema if exists net cascade; create schema net; create table net.sent(id bigserial, url text, body jsonb); create table net._http_response(id bigint, status_code int, content text)")
 q.execute("create function net.http_post(url text, body jsonb default '{}', params jsonb default '{}', headers jsonb default '{}', timeout_milliseconds int default 1) returns bigint language sql as 'insert into net.sent(url, body) values($1, $2) returning id'")
-for f in ('2-friends', '3-reminders-team') * 2:  # twice: they must be safe to run again. pgserver has no time zone files
+for f in ('2-friends', '3-reminders-team', '4-allowance') * 2:  # twice: they must be safe to run again. pgserver has no time zone files
     q.execute(pathlib.Path(__file__).parent.parent.joinpath(f'supabase/{f}.sql').read_text(encoding='utf8').replace('Asia/Jerusalem', 'UTC').replace('create extension', '-- '))
 U = {n: f'00000000-0000-0000-0000-00000000000{i}' for i, n in enumerate(['mom', 'dad', 'kid', 'stranger'], 1)}
 for u in U.values(): q.execute('insert into auth.users values(%s)', [u])
@@ -109,6 +109,13 @@ ok('notes are private', not [r for r in as_('mom', 'select body from notes') if 
 gone, req = q.execute("select id from push_subs where endpoint like '%kid'").fetchone()[0], q.execute('select max(req) from push_calls').fetchone()[0]; q.execute('insert into net._http_response values(%s,200,%s)', [req, json.dumps({'gone': [str(gone)]})]); tick(at(3)); ok('dead phone is forgotten', q.execute('select count(*) from push_subs').fetchone()[0] == 1)
 as_('stranger', 'select drop_push(%s)', [E + 'mom']); ok('cannot sign out my phone', q.execute('select count(*) from push_subs').fetchone()[0] == 1); as_('mom', 'select drop_push(%s)', [E + 'mom']); ok('I can sign out my phone', q.execute('select count(*) from push_subs').fetchone()[0] == 0)
 as_('kid', 'select delete_reminder(%s)', [own]); q.execute('update members set archived_at=now() where id=%s', [m['Kid2']]); as_('mom', "update homes set team_mode='off'"); as_('mom', 'delete from log')
+# ---------- allowance (no money moves) ----------
+no('kid cannot set allowance', 'kid', 'select save_allowance(%s,50)', [h]); no('stranger cannot either', 'stranger', 'select save_allowance(%s,50)', [h]); no('sane amounts only', 'mom', 'select save_allowance(%s,100000)', [h])
+as_('mom', 'select save_allowance(%s,20)', [h]); as_('mom', 'select save_allowance(%s,50)', [h]); ok('adults share one choice', as_('dad', 'select agorot from allowance') == [(50,)]); ok('hidden from children and strangers', not as_('kid', 'select * from allowance') and not as_('stranger', 'select * from allowance'))
+as_('mom', "insert into log(home_id,kind,chore_id,title,who,date,points) values(%s,'chore',%s,'Floor',%s,'2026-03-01',3)", [h, c, [m['Kid'], m['Mom']]]); due = lambda: {str(r[0]): r[1:] for r in as_('mom', 'select * from allowance_due(%s)', [h])}
+ok('due: only the child, at the chosen rate', due() == {str(m['Kid']): (3, 150)}); no('kid cannot ask what is due', 'kid', 'select * from allowance_due(%s)', [h]); no('nobody writes payments from the app', 'mom', "insert into payouts(home_id,member_id,points,agorot,until_at,provider) values(%s,%s,3,150,now(),'x')", [h, m['Kid']])
+q.execute("insert into payouts(home_id,member_id,points,agorot,until_at,provider,external_ref) values(%s,%s,3,150,clock_timestamp(),'x','1')", [h, m['Kid']]); ok('never owed twice', due()[str(m['Kid'])] == (0, 0)); ok('payments hidden from children', not as_('kid', 'select * from payouts') and len(as_('dad', 'select * from payouts')) == 1)
+q.execute("update payouts set status='failed'"); ok('a failed payment is owed again', due()[str(m['Kid'])] == (3, 150)); as_('mom', 'select save_allowance(%s,null)', [h]); ok('can be turned off', not as_('mom', 'select * from allowance')); as_('mom', 'delete from log')
 # ---------- friend homes ----------
 feed = lambda who, home: as_(who, 'select friends_feed(%s)', [home])[0][0]
 ok('share starts closed', as_('mom', 'select share from homes')[0][0] == 'none')
