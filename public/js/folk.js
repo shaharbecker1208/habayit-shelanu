@@ -49,6 +49,30 @@ function familySvg(cheer, list = living(), min = 230) {
   return `<svg class="family" viewBox="${Math.min(0, (x - min) / 2)} -56 ${Math.max(min, x)} 60" aria-hidden="true">${g}</svg>`;
 }
 
+/* ---------- small talk: they chat in little drawings, never in words (each drawing sits around 0,0, about 18 across) ---------- */
+const PIC = {
+  heart: '<path d="M0 7C-11-1-7-8-3-7-1-7 0-5 0-4 0-5 1-7 3-7 7-8 11-1 0 7z" fill="#f43f5e"/>',
+  pizza: '<path d="M-8-5Q0-10 8-5L0 9z" fill="#ffc94d"/><path d="M-8-5Q0-10 8-5L7-3Q0-7-7-3z" fill="#c9803a"/><circle cx="-2" cy="-1" r="1.700" fill="#e0452b"/><circle cx="3" cy="0" r="1.500" fill="#e0452b"/><circle cx="0" cy="4" r="1.300" fill="#e0452b"/>',
+  coffee: '<path d="M-7-2H5V3a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4z" fill="#8d5a3b"/><path d="M5-1h1.500a2.500 2.500 0 0 1 0 5H5" fill="none" stroke="#8d5a3b" stroke-width="1.600"/><path d="M-3-4q-1.500-2 0-4M1-4q-1.500-2 0-4" fill="none" stroke="#9aa3b2" stroke-width="1.300" stroke-linecap="round"/>',
+  sock: '<path d="M-4-8H3V1L8 4a3 3 0 0 1-3 4H1L-4 3z" fill="#4b7bff"/><path d="M-4-8H3v3h-7z" fill="#fff" stroke="#4b7bff"/><path d="M-4-1.500h7" stroke="#ffd23f" stroke-width="1.800"/>',
+  note: '<path d="M-3 5V-6L6-8V3" fill="none" stroke="#a855f7" stroke-width="1.800"/><ellipse cx="-5" cy="5" rx="2.700" ry="2.100" fill="#a855f7"/><ellipse cx="4" cy="3" rx="2.700" ry="2.100" fill="#a855f7"/>',
+  star: '<path d="M0-8l2.400 5 5.600.7-4.100 3.800L5 7 0 4.300-5 7l1.100-5.500L-8-2.300-2.400-3z" fill="#ffc21f"/>',
+  sun: '<circle r="4.200" fill="#ffb31f"/><path d="M0-8.500v2M0 6.500v2M-8.500 0h2M6.500 0h2M-6-6l1.400 1.400M4.600 4.600L6 6M-6 6l1.400-1.400M4.600-4.600L6-6" stroke="#ffb31f" stroke-width="1.700" stroke-linecap="round"/>',
+  moon: '<path d="M3-8A8 8 0 1 0 7 5 7 7 0 0 1 3-8z" fill="#6d6bd6"/><circle cx="6" cy="-4" r="1" fill="#ffc21f"/>',
+  flower: '<path d="M0 2v7M0 7q3-3 5-2" stroke="#16a34a" stroke-width="1.600" fill="none"/><g fill="#ff7aa8"><circle cy="-6" r="2.800"/><circle cx="3.300" cy="-3" r="2.800"/><circle cx="2" cy=".8" r="2.800"/><circle cx="-2" cy=".8" r="2.800"/><circle cx="-3.300" cy="-3" r="2.800"/></g><circle cy="-2.300" r="2.200" fill="#ffd23f"/>',
+  bulb: '<path d="M-2.500 4C-3 2-5.500 1-5.500-2.500a5.500 5.500 0 0 1 11 0C5.500 1 3 2 2.500 4z" fill="#ffd23f"/><path d="M-2.300 5.800h4.600M-1.500 8h3" stroke="#7b8494" stroke-width="1.700" stroke-linecap="round"/>',
+  laugh: '<circle r="7.500" fill="#ffd23f"/><path d="M-4.500-2q1.500-2 3 0M1.500-2q1.500-2 3 0" fill="none" stroke="#3a2a12" stroke-width="1.300" stroke-linecap="round"/><path d="M-4.500 1h9a4.500 4.500 0 0 1-9 0z" fill="#7a2130"/>',
+  gift: '<rect x="-7" y="-2" width="14" height="9" rx="1" fill="#0fb3a2"/><rect x="-8" y="-4.500" width="16" height="3.500" rx="1" fill="#0b8f82"/><path d="M0-4.500V7M0-5c-5 0-5-4-2.500-4S0-5 0-5s0-4 2.500-4S5-5 0-5" fill="none" stroke="#ff6a55" stroke-width="1.700"/>',
+  cake: '<path d="M-8 0h16v7H-8z" fill="#ff9dbd"/><path d="M-8 0q2 4 4 0 2 4 4 0 2 4 4 0 2 4 4 0v-2H-8z" fill="#fff" stroke="#f3a6bf" stroke-width=".6"/><path d="M0-2v-4" stroke="#4b7bff" stroke-width="1.600"/><circle cy="-7.500" r="1.400" fill="#ffb31f"/>',
+  ball: '<circle r="7" fill="#ff6a55"/><path d="M-7 0Q0-4 7 0M0-7Q4 0 0 7" fill="none" stroke="#fff" stroke-width="1.400"/>',
+  bone: '<path d="M-4 0h8" stroke="#cdbfa6" stroke-width="4"/><g fill="#cdbfa6"><circle cx="-6" cy="-2" r="2.500"/><circle cx="-6" cy="2" r="2.500"/><circle cx="6" cy="-2" r="2.500"/><circle cx="6" cy="2" r="2.500"/></g>',
+  fish: '<path d="M-8 0Q-2-7 4 0q-6 7-12 0z" fill="#38a3e0"/><path d="M3 0l5-4v8z" fill="#38a3e0"/><circle cx="-4.500" cy="-1" r="1" fill="#fff"/>',
+  carrot: '<path d="M-3-3Q0-6 3-3L0 9z" fill="#ff8a2a"/><path d="M0-4v-5M0-4l-3-4M0-4l3-4" stroke="#16a34a" stroke-width="1.600" stroke-linecap="round"/>',
+  ask: '<path d="M-3.500-4a3.500 3.500 0 1 1 5 3.200Q0 0 0 2.500" fill="none" stroke="#5c6b8a" stroke-width="2.400" stroke-linecap="round"/><circle cy="6.500" r="1.600" fill="#5c6b8a"/>'
+};
+const TALKS = [['pizza', 'heart', 'pizza', 'laugh'], ['sock', 'ask', 'sock', 'laugh'], ['note', 'note', 'star'], ['coffee', 'heart', 'coffee'], ['bulb', 'ask', 'gift', 'heart'], ['flower', 'heart', 'laugh'], ['cake', 'star', 'cake', 'laugh'], ['ball', 'ask', 'ball', 'star'], ['laugh', 'laugh', 'heart']];
+const PET_TALK = {dog: ['bone', 'ball'], cat: ['fish', 'heart'], rabbit: ['carrot', 'heart'], bird: ['note', 'sun']};
+
 /* ---------- life in the house: every few seconds each of them decides what to do ---------- */
 const folk = {
   at: new Map(), timer: 0, key: '',
@@ -63,7 +87,7 @@ const folk = {
     this.key = key;
     if (!g) { g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.setAttribute('class', 'folkers folk'); h.append(g); }
     for (const id of [...this.at.keys()]) if (!list.some(m => m.id === id)) this.at.delete(id);
-    g.innerHTML = list.map(m => `<g class="pn" id="pn-${esc(m.id)}" data-act="poke" data-id="${esc(m.id)}" role="button" tabindex="0" aria-label="${esc(m.name)}"><g class="up"><rect x="-10" y="${m.kind === 'pet' ? -26 : -42}" width="22" height="${m.kind === 'pet' ? 28 : 44}" fill="transparent"/><g class="fl">${figure(m)}</g></g><g class="nap" style="display:none"></g></g>`).join('') + '<g class="saying"></g>';
+    g.innerHTML = list.map(m => `<g class="pn" id="pn-${esc(m.id)}" data-act="poke" data-id="${esc(m.id)}" role="button" tabindex="0" aria-label="${esc(m.name)}"><g class="up"><rect x="-10" y="${m.kind === 'pet' ? -26 : -42}" width="22" height="${m.kind === 'pet' ? 28 : 44}" fill="transparent"/><g class="fl">${figure(m)}</g></g><g class="nap" style="display:none"></g></g>`).join('') + '<g class="chat" aria-hidden="true"></g><g class="saying"></g>'; if (this.chatting) this.hush();
     list.forEach((m, i) => { const s = this.at.get(m.id) || {room: Object.keys(POS)[(i * 2 + 5) % 6], x: 26 + i * 17 % 60}; s.nap = null; this.at.set(m.id, s); this.place(m.id, 0); });
     this.list = list; this.settle();
     clearTimeout(this.timer); this.timer = setTimeout(() => this.tick(), 900);
@@ -120,7 +144,9 @@ const folk = {
     clearTimeout(this.timer); this.timer = setTimeout(() => this.tick(), rnd(1700, 3200) / Math.max(1, (this.list?.length || 1) / 4));
     if (document.hidden || tab !== 'home' || calmMotion() || !this.list?.length) return;
     this.settle();
+    if (this.chatting && !(this.chatting.until > Date.now())) this.hush();
     const free = this.list.filter(m => { const s = this.at.get(m.id); return !s.nap && !(s.busy > Date.now()); }); if (!free.length) return;
+    if (!this.chatting && Date.now() > (this.nextChat ||= Date.now() + 4000) && this.chat(free)) return;
     const m = one(free), s = this.at.get(m.id), due = this.dueRooms(), r = Math.random();
     if (m.kind === 'pet') {
       const pal = r < .3 && one(this.list.filter(x => x.kind !== 'pet')), to = pal && this.at.get(pal.id);
@@ -133,9 +159,41 @@ const folk = {
     if (r < .92) return this.walk(m.id, rnd(18, 90));
     this.mode(m.id, 'wave'); s.t = setTimeout(() => this.mode(m.id, ''), 1500);
   },
+  /* two of them meet, turn to each other and take turns. A tap or a finished chore cuts it short */
+  chat(free) {
+    const ppl = free.filter(m => m.kind !== 'pet'), a = one(ppl); if (!a || free.length < 2) return false;
+    const A = this.at.get(a.id), rest = free.filter(m => m !== a), near = rest.filter(m => this.at.get(m.id).room === A.room), b = one(near.length ? near : rest), B = this.at.get(b.id);
+    const due = active(chores).filter(c => stat(c).due && EMO[c.icon || guessIcon(c.name)]), pet = b.kind === 'pet' && (PET_TALK[lookOf(b).pet] || PET_TALK.dog), h = new Date().getHours();
+    const talk = pet ? ['heart', pet[0], pet[1], 'heart'] : due.length && Math.random() < .35 ? ['ask', '=' + (c => EMO[c.icon || guessIcon(c.name)])(one(due)), 'bulb', 'star'] : h >= 20 || h < 5 ? one([['moon', 'star', 'moon', 'heart'], ...TALKS]) : h < 10 ? one([['sun', 'coffee', 'heart'], ...TALKS]) : one(TALKS);
+    const c = this.chatting = {ids: [a.id, b.id], until: Date.now() + 16000}; A.busy = B.busy = c.until;
+    const live = () => this.chatting === c && !A.nap && !B.nap, start = () => {
+      if (!live()) return;
+      const left = A.x <= B.x ? a : b, mid = Math.max(40, Math.min(66, (A.x + B.x) / 2)), t = Math.max(this.walk(left.id, mid - 16), this.walk(left === a ? b.id : a.id, mid + 16));
+      c.t = setTimeout(() => {
+        if (!live()) return; this.face(left.id, 1); this.face(left === a ? b.id : a.id, -1);
+        const turn = i => {
+          if (!live()) return; const who = i % 2 ? b : a, other = i % 2 ? a : b;
+          if (i >= talk.length) { this.hush(); for (const id of c.ids) { this.mode(id, 'jump'); const s = this.at.get(id); clearTimeout(s.t); s.t = setTimeout(() => this.mode(id, ''), 750); } return; }
+          this.mode(who.id, 'talk'); this.mode(other.id, ''); this.picture(who, talk[i]); c.t = setTimeout(() => turn(i + 1), 1700);
+        }; turn(0);
+      }, t * 1000 + 250);
+    };
+    if (A.room === B.room) start(); else this.goto(b.id, A.room, start);
+    return true;
+  },
+  picture(m, k) {
+    const g = $('#house .chat'), s = this.at.get(m.id); if (!g) return;
+    const px = POS[s.room][0] + s.x, x = Math.max(20, Math.min(340, px)), top = POS[s.room][1] + this.FLOOR - (m.kind === 'pet' ? 28 : 44 * sizeOf(m)), y = top - 17, col = safe(m.color, '#0ea5e9');
+    const pic = k[0] === '=' ? `<g transform="translate(-9,-9) scale(.75)" fill="none" stroke="#1d1d1f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${P[k.slice(1)] || ''}</g>` : PIC[k];
+    g.innerHTML = `<g class="say pic"><rect x="${x - 16}" y="${y - 13}" width="32" height="26" rx="12" stroke="${col}" stroke-width="1.500"/><path d="M${px - 4} ${y + 12.200}h8l-4 6z" fill="#fff" stroke="${col}" stroke-width="1.500" stroke-linejoin="round"/><path d="M${px - 3.200} ${y + 11.800}h6.400" stroke="#fff" stroke-width="2.400"/><g transform="translate(${x},${y})">${pic}</g></g>`;
+  },
+  hush() {
+    const c = this.chatting, g = $('#house .chat'); if (g) g.innerHTML = ''; this.nextChat = Date.now() + rnd(7000, 15000); if (!c) return;
+    this.chatting = null; clearTimeout(c.t); for (const id of c.ids) { const s = this.at.get(id); if (s) { s.busy = Date.now() + 900; this.mode(id, ''); } }
+  },
   /* whoever did a chore runs to that room and celebrates */
   cheer(ids, room) {
-    puff(ids);
+    puff(ids); if (this.chatting?.ids.some(id => ids.includes(id))) this.hush();
     for (const id of ids) {
       const s = this.at.get(id); if (!s || !this.el(id)) continue;
       s.awake = Date.now() + 90000; if (s.nap) { this.settle(); }
@@ -145,6 +203,7 @@ const folk = {
   },
   poke(id) {
     const m = memberOf(id), s = this.at.get(id); if (!m || !s) return;
+    if (this.chatting) this.hush();
     if (s.nap) { s.awake = Date.now() + 20000; this.settle(); }
     const n = openCount(), due = this.dueRooms(), mine = chores.filter(c => c.forWho.includes(id) && stat(c).due).length;
     const say = m.kind === 'pet' ? one({dog: ['הב!', 'טיול?', 'הב הב!'], cat: ['מיאו', 'אני הבוס כאן', 'פררר'], rabbit: ['גזר?', 'הופ!'], bird: ['ציוץ!', 'טוויט']}[lookOf(m).pet] || ['!'])

@@ -243,11 +243,12 @@ dialog{margin:auto;border-radius:30px}.in{max-width:620px}
 .pn .prop{display:none}.pn.work .prop{display:block}
 .pn.work .ar1{animation:sweep .45s ease-in-out infinite alternate}@keyframes sweep{from{transform:rotate(-58deg)}to{transform:rotate(-20deg)}}
 .pn.wave .ar1{animation:wave .28s ease-in-out infinite alternate}@keyframes wave{from{transform:rotate(-165deg)}to{transform:rotate(-125deg)}}
+.pn.talk .ar1{animation:gest .42s ease-in-out infinite alternate}@keyframes gest{from{transform:rotate(-70deg)}to{transform:rotate(-30deg)}}.pn.talk .fl2{animation:nod .42s ease-in-out infinite alternate}@keyframes nod{to{transform:translateY(-1.5px)}}
 .pn.jump .fl2{animation:jump .36s cubic-bezier(.3,.7,.5,1) infinite alternate}.pn.jump .ar1{transform:rotate(-150deg)}.pn.jump .ar2{transform:rotate(150deg)}
 @keyframes jump{to{transform:translateY(-9px)}}
 .pn .eye{animation:blink 4.2s infinite;transform-box:fill-box;transform-origin:center}@keyframes blink{0%,95%,100%{transform:none}97%{transform:scaleY(.1)}}
 .zz{animation:zz 2.8s ease-in-out infinite}@keyframes zz{0%{opacity:0;transform:none}40%{opacity:1}100%{opacity:0;transform:translate(6px,-13px)}}
-.say rect{fill:#fff}.say text{fill:#1d1d1f;font:700 11.5px var(--h)!important}
+.chat,.saying{pointer-events:none}.say>rect{fill:#fff}.say text{fill:#1d1d1f;font:700 11.5px var(--h)!important}
 .house .say{animation:pop2 .25s var(--spring);transform-box:fill-box;transform-origin:50% 100%}@keyframes pop2{from{transform:scale(.4);opacity:0}}
 .family{display:block;width:min(88vw,460px);height:auto;direction:ltr;overflow:visible}
 #yay .family{margin-top:-14px;animation:none}#yay h1{margin-top:12px}
