@@ -431,3 +431,17 @@ textarea{width:100%;border-radius:16px;border:1.5px solid var(--line);background
 .t-drop{animation:tdrop .7s both cubic-bezier(.4,0,.7,1)}@keyframes tdrop{from{transform:translateY(-190px);opacity:0}}.t-tap{animation:ttap 1.6s .6s infinite}@keyframes ttap{0%,60%,100%{transform:none}30%{transform:scale(1.3)}}.t-vw{margin-bottom:14px;pointer-events:none}
 @media(max-width:360px){nav button:not(.plus){font-size:13px}}
 @media(min-width:900px){.foot{padding-inline:5vw}}
+
+/* ---------- the inbox ---------- */
+.cnt{margin-inline-start:auto;display:grid;place-items:center;min-width:28px;height:28px;border-radius:99px;background:var(--ink);color:#fff;font-size:15px;padding:0 8px}
+.ml{background:#e8f2ff;border-radius:14px;padding:14px 16px;margin-top:12px;color:#1d1d1f}.ml.k-love{background:#ffe6ed}.ml.k-idea{background:#fff3c9}.ml.k-bug{background:#ffe9dd}.ml.ok{background:var(--card)}
+.ml header{display:flex;align-items:center;gap:8px}.ml header svg.i{width:22px;height:22px}.ml time{margin-inline-start:auto;font-size:15px;color:#1d1d1fb8}.ml p{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0}.mlc a{color:inherit}.mlc{font-size:15px;overflow-wrap:anywhere}
+.ml footer{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin-top:8px}.ml footer span{margin-inline-end:auto;font-size:15px;font-weight:500}.ml .btn{min-height:44px;padding:8px 18px;background:#fff;color:#1d1d1f}.ml.ok .btn{background:var(--soft)}
+
+/* ---------- opening story ---------- */
+#splash .s-fam{height:92px;margin-top:-6px;animation:none}#splash .family{height:92px;width:auto;max-width:86vw;overflow:visible;animation:sfam .55s backwards cubic-bezier(.3,1.5,.5,1)}@keyframes sfam{from{transform:translateY(46px) scale(.5);opacity:0}}
+#splash h1{margin-top:12px;animation-delay:.3s}.s-ttl{white-space:nowrap}.s-ttl i{display:inline-block;font-style:normal;animation:sttl .6s backwards cubic-bezier(.3,1.7,.5,1)}@keyframes sttl{from{transform:translateY(-34px) scale(.3);opacity:0}}
+#splash p{animation-delay:2.4s}
+#splash>.s-bub{position:absolute;inset:0;z-index:-1;pointer-events:none;animation:none;direction:ltr}.s-bub i{position:absolute;top:100%;width:var(--z);height:var(--z);animation:sbub var(--t) var(--w) linear infinite backwards}@keyframes sbub{25%{translate:12px 0}75%{translate:-12px 0}to{transform:translateY(calc(-100vh - 90px))}}
+.s-star path{transform-box:fill-box;transform-origin:center;animation:sstar .9s both}@keyframes sstar{from{transform:scale(0) rotate(-60deg)}45%{transform:scale(1.15)}to{transform:scale(0) rotate(50deg)}}
+@media(max-height:560px){#splash .house{width:min(50vw,46vh)}#splash .s-fam,#splash .family{height:60px}}

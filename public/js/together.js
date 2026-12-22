@@ -90,4 +90,4 @@ function recap(w) {
   const pages = w && recapPages(w); if (!pages) return toast('עוד אין שבוע לסכם. ניפגש במוצאי שבת'); if ($('#recap')) return;
   LS.set('habayit.recap', w); stories(pages, 'הסיכום של השבוע');
 }
-function autoRecap() { const w = recapWeek(); if (!w || LS.get('habayit.recap') === w || logs.filter(l => l.date >= w && l.date < shift(w, 7)).length < 3) return; setTimeout(() => { if (!draft && !g && !$('#splash')) recap(w); }, 3200); }
+function autoRecap() { const w = recapWeek(); if (!w || LS.get('habayit.recap') === w || logs.filter(l => l.date >= w && l.date < shift(w, 7)).length < 3) return; setTimeout(() => { if (!draft && !g && !$('#splash')) recap(w); }, 1500); }

@@ -300,7 +300,7 @@ const SHEETS = {
   settings: () => [ 'הגדרות', (adult() ? inp('title', 'שם הבית', 'maxlength="30"') : '') + fld('הדיירים', living().map(m => { const can = adult() || m.id === me()?.id; return `<button class="mem" data-act="member" data-id="${m.id}" data-k="mm${m.id}" ${can ? '' : 'disabled style="opacity:1"'}>${portrait(m)}<span>${esc(m.name)}${m.id === me()?.id ? ' (זה אני)' : ''}<small>${m.kind === 'pet' ? PETS[lookOf(m).pet] : roleOf(m) + (m.userId ? '' : ', בלי חשבון')}</small></span>${can ? ic('gear') : ''}</button>`; }).join('') + (adult() ? '<button class="btn q" style="width:100%" data-act="member">+ דייר חדש או חיית מחמד</button>' : ''))
     + (adult() ? fld('כמה שווה משימה חד-פעמית?', seg('tp', [[1, 'בועה'], [2, '2 בועות'], [3, '3 בועות']])) : '')
     + (adult() && people().some(m => !m.userId) ? `<button class="btn" style="width:100%;margin-top:18px" data-act="invites">להזמין את הבית</button>` : '')
-    + fld('עוד', `<button class="menu" data-act="tour">${ic('bulb')}איך זה עובד?</button>` + sockMenu() + (reminders ? `<button class="menu" data-act="reminders">${ic('bell')}תזכורות</button>` : '') + (adult() && home.teamMode && kids().length ? `<button class="menu" data-act="team">${ic('star')}<span>בונוס עבודת צוות לילדים</span></button>` : '') + (more() && adult() && kids().length ? `<button class="menu" data-act="words">${ic('heart')}מילה טובה לילדים</button>` : '') + (more() ? `<button class="menu" data-act="prize">${ic('gift')}${people().length > 1 ? 'הפרס המשותף' : 'הפרס שלי'}</button>` : '') + (canAllow() ? `<button class="menu" data-act="allowance">${ic('gift')}<span>דמי כיס ${SOON}</span></button>` : '') + homes.filter(h => h.id !== home.id).map(h => `<button class="menu" data-act="switch" data-v="${h.id}">${ic('home')}לעבור אל ${esc(h.name)}</button>`).join('') + `<button class="menu" data-act="newhome">${ic('plus')}לפתוח עוד בית</button>${api.demo ? '' : `<button class="menu" data-act="password">${ic('lock')}החלפת סיסמה</button>`}<button class="menu" data-act="signout">${ic('out')}${api.demo ? 'יציאה ומחיקת גרסת הניסיון' : 'יציאה מהחשבון'}</button>`) + sign(), 1],
+    + fld('עוד', `<button class="menu" data-act="tour">${ic('bulb')}איך זה עובד?</button>` + mailMenu() + sockMenu() + (reminders ? `<button class="menu" data-act="reminders">${ic('bell')}תזכורות</button>` : '') + (adult() && home.teamMode && kids().length ? `<button class="menu" data-act="team">${ic('star')}<span>בונוס עבודת צוות לילדים</span></button>` : '') + (more() && adult() && kids().length ? `<button class="menu" data-act="words">${ic('heart')}מילה טובה לילדים</button>` : '') + (more() ? `<button class="menu" data-act="prize">${ic('gift')}${people().length > 1 ? 'הפרס המשותף' : 'הפרס שלי'}</button>` : '') + (canAllow() ? `<button class="menu" data-act="allowance">${ic('gift')}<span>דמי כיס ${SOON}</span></button>` : '') + homes.filter(h => h.id !== home.id).map(h => `<button class="menu" data-act="switch" data-v="${h.id}">${ic('home')}לעבור אל ${esc(h.name)}</button>`).join('') + `<button class="menu" data-act="newhome">${ic('plus')}לפתוח עוד בית</button>${api.demo ? '' : `<button class="menu" data-act="password">${ic('lock')}החלפת סיסמה</button>`}<button class="menu" data-act="signout">${ic('out')}${api.demo ? 'יציאה ומחיקת גרסת הניסיון' : 'יציאה מהחשבון'}</button>`) + sign(), 1],
   password: () => ['החלפת סיסמה', `<p class="note">נכנסים עם <bdi>${esc(draft.email)}</bdi></p>` + inp('pw', 'סיסמה חדשה, לפחות 8 תווים', 'dir="ltr" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="72"') + '<p class="note">הסיסמה מוצגת כדי שאפשר יהיה לבדוק אותה. היא תעבוד בכל המכשירים.</p>', 1],
   history: () => ['כל ההיסטוריה', (people().length > 1 ? fld('מי', seg('fw', [['', 'כולם'], ...order().map(m => [m.id, esc(m.name)])])) : '') + `<label class="f"><span>מטלה</span><select id="d-fr" data-f="fr"><option value="">כל המטלות</option>${names().map(x => `<option value="${esc(x.id)}" ${x.id === draft.fr ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}<option value="one" ${draft.fr === 'one' ? 'selected' : ''}>חד-פעמיות</option></select></label><div id="hist"></div>`]
 };
@@ -464,7 +464,7 @@ $('#g-form .btn').innerHTML = ic('plus');
 
 let dayWas = today();
 setInterval(() => { if (ready && today() !== dayWas) { dayWas = today(); render(); } else { paintSky(); folk.dim(); } }, 30000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden && ready) { pull(...TABLES).catch(() => {}); loadFriends(); loadReminders(); loadTogether(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ready) { pull(...TABLES).catch(() => {}); loadFriends(); loadReminders(); loadTogether(); loadInbox(); } });
 
 async function boot() {
   user = await api.user();
@@ -474,17 +474,17 @@ async function boot() {
   homes = await api.homes();
   if (!homes.length) return gateNow({view: 'home1', wait: false, kind: '', members: null});
   home = homes.find(h => h.id === LS.get('habayit.home')) || homes[0];
-  ready = false; await pull(...TABLES); ready = true; if (g) gate.hide(); render(); loadFriends().then(askFriend); loadReminders().then(() => reminders && checkPush()).catch(() => {}); loadAllowance(); loadTogether().then(autoRecap);
+  ready = false; await pull(...TABLES); ready = true; if (g) gate.hide(); render(); loadFriends().then(afterOpening).then(askFriend); loadReminders().then(() => reminders && checkPush()).catch(() => {}); loadAllowance(); loadInbox(); loadTogether().then(afterOpening).then(autoRecap);
   unwatch?.(); let late = new Set(), t = 0, first = true;
   unwatch = api.watch(home.id, tbl => { late.add(tbl); clearTimeout(t); t = setTimeout(() => { const l = [...late]; late = new Set(); if (l.includes('friends')) loadFriends(); if (l.includes('kudos') || l.includes('prizes')) loadTogether(); if (l.includes('reminders') || l.includes('notes')) loadReminders(); pull(...l.filter(x => SET[x])).catch(() => {}); }, 120); }, on => { if (on && !first) pull(...TABLES).catch(() => {}); if (on) first = false; });
 }
-const gateNow = x => { $('#splash')?.remove(); gate.show(x); };
+const gateNow = x => { gated = true; gate.show(x); };
 (async () => {
   tab = TABS[LS.get('chores.tab')] ? LS.get('chores.tab') : 'home';
   render(); opening();
   const cfg = window.HABAYIT || {}, demo = LS.get('habayit.mode') === 'demo' && !inviteCode() && !friendCode();
   if (!demo && !cfg.url) return gateNow({view: 'setup'});
   api = demo ? demoApi() : supabaseApi(cfg);
-  if (new URLSearchParams(location.search).has('how')) setTimeout(tour, 1200);
+  if (new URLSearchParams(location.search).has('how')) afterOpening().then(tour);
   try { await boot(); } catch (e) { console.error(e); $('#splash')?.remove(); notice('לא הצלחנו להגיע לנתונים. בדקו את החיבור ורעננו את הדף.'); }
 })();

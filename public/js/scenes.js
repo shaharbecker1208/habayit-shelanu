@@ -118,21 +118,39 @@ function tidyHouse(lamps) {
   if (lamps) s.querySelectorAll('.room').forEach((n, i) => { const r = document.createElementNS('http://www.w3.org/2000/svg', 'rect'); r.setAttribute('width', 106); r.setAttribute('height', 86); r.setAttribute('class', 'lamp'); r.style.animationDelay = `${180 + [3, 0, 4, 1, 5, 2][i] * 130}ms`; n.append(r); });
   return s;
 }
+let gated = false;
+/* whatever wants to open by itself waits for the opening to finish */
+const afterOpening = () => new Promise(r => { const t = setInterval(() => { if (!$('#splash')) { clearInterval(t); r(); } }, 120); });
 function opening(skip) {
   const sp = $('#splash'); if (!sp) return;
   if (skip) return sp.remove();
-  const s = tidyHouse(true); sp.prepend(s);
+  /* a small story: the house lands messy, the lights come on, foam sweeps through every room, and whoever lives here jumps in */
+  const calm = calmMotion(), s = tidyHouse(!calm); sp.prepend(s); const fam = document.createElement('div'); fam.className = 's-fam'; s.after(fam);
+  const h1 = sp.querySelector('h1'), txt = [...h1.childNodes].find(n => n.nodeType === 3);
+  const later = [], at = (ms, f) => later.push(setTimeout(f, ms));
+  if (!calm) {
+    const SVG = 'http://www.w3.org/2000/svg', put = (cls, html) => { const g = document.createElementNS(SVG, 'g'); g.setAttribute('class', cls); g.innerHTML = html; s.append(g); return g; };
+    if (txt) { h1.setAttribute('aria-label', txt.textContent); const w = document.createElement('span'); w.setAttribute('aria-hidden', 'true'); w.className = 's-ttl'; w.innerHTML = [...txt.textContent.trim()].map((c, i) => c === ' ' ? ' ' : `<i style="animation-delay:${500 + i * 65}ms">${c}</i>`).join(''); txt.replaceWith(w); }
+    sp.insertAdjacentHTML('beforeend', `<div class="s-bub">${many(14, i => `<i class="b1" style="--c:${['#8fd8f7', '#ff9db5', '#ffd76b', '#a8e0b8', '#c9bffa'][i % 5]};--z:${rnd(18, 64) | 0}px;left:${(i % 2 ? rnd(-4, 15) : rnd(80, 96)).toFixed(1)}%;--t:${rnd(3.2, 5.4).toFixed(2)}s;--w:${rnd(0, 1.8).toFixed(2)}s"></i>`).join('')}</div>`);
+    s.animate([{transform: 'translateY(-70vh) rotate(-5deg)'}, {transform: 'translateY(0) scale(1.06,.93)', offset: .55, easing: 'ease-out'}, {transform: 'translateY(-12px) scale(.98,1.03)', offset: .75, easing: 'ease-in'}, {transform: 'none'}], {duration: 850, easing: 'cubic-bezier(.5,0,.9,.6)', fill: 'backwards'});
+    const rooms = [...s.querySelectorAll('.room')], xs = Object.values(POS); rooms.forEach(r => r.classList.add('due'));
+    s.insertAdjacentHTML('afterbegin', '<clipPath id="s-in"><rect x="15" y="76" width="330" height="180"/></clipPath>');
+    const foam = put('s-foam', `<g>${many(34, i => `<circle cx="${(i % 4) * 17 + rnd(-7, 7) | 0}" cy="${76 + i * 5.5 | 0}" r="${rnd(12, 23) | 0}" fill="${['#fff', '#f1fbff', '#dff4ff'][i % 3]}"/>`).join('')}${many(9, i => `<circle cx="${rnd(-26, 78) | 0}" cy="${88 + i * 19}" r="${rnd(4, 8) | 0}" fill="#bfe9fb" stroke="#fff" stroke-width="1.500"/>`).join('')}</g>`); foam.setAttribute('clip-path', 'url(#s-in)');
+    foam.firstChild.animate([{transform: 'translateX(400px)'}, {transform: 'translateX(-110px)'}], {duration: 1250, delay: 1350, fill: 'both', easing: 'cubic-bezier(.4,.1,.6,.9)'});
+    rooms.forEach((r, i) => at(1350 + [900, 640, 380][[17, 127, 237].indexOf(xs[i][0])], () => { r.classList.remove('due'); r.classList.add('just'); put('s-star', `<g transform="translate(${xs[i][0] + 80} ${xs[i][1] + 22})"><path d="M0-13Q1.500-1.500 13 0 1.500 1.500 0 13-1.500 1.500-13 0-1.500-1.500 0-13z" fill="#fff"/></g><g transform="translate(${xs[i][0] + 26} ${xs[i][1] + 40}) scale(.6)"><path d="M0-13Q1.500-1.500 13 0 1.500 1.500 0 13-1.500 1.500-13 0-1.500-1.500 0-13z" fill="#fff3b0"/></g>`); }));
+  }
+  at(calm ? 0 : 2250, () => { const l = ready ? living() : []; fam.innerHTML = familySvg(!calm, l.length ? l.slice(0, 7) : CAST); });
   const t0 = performance.now();
   let gone = false;
-  const line = () => { if (!$('#line') || $('#line').textContent || !ready) return; const n = openCount(); $('#line').textContent = !n ? one(['הבית מבריק. כל הכבוד לכולם', 'הכול נקי. היום נחים']) : n === 1 ? 'דבר קטן אחד והבית מבריק' : one([`${n} דברים קטנים והבית מבריק`, 'מתחילים באחת, השאר כבר יבוא', 'קצת סדר, הרבה בועות', `${n} מטלות, ואז רגליים למעלה`]); };
+  const line = () => { if (!$('#line') || $('#line').textContent) return; if (!ready) { if (gated) $('#line').textContent = 'מטלות הבית, אבל בכיף'; return; } const n = openCount(); $('#line').textContent = !n ? one(['הבית מבריק. כל הכבוד לכולם', 'הכול נקי. היום נחים']) : n === 1 ? 'דבר קטן אחד והבית מבריק' : one([`${n} דברים קטנים והבית מבריק`, 'מתחילים באחת, השאר כבר יבוא', 'קצת סדר, הרבה בועות', `${n} מטלות, ואז רגליים למעלה`]); };
   const leave = () => {
-    if (gone) return; gone = true; clearInterval(iv);
+    if (gone) return; gone = true; clearInterval(iv); later.forEach(clearTimeout);
     sp.style.pointerEvents = 'none'; sp.classList.add('out');
-    const a = s.getBoundingClientRect(), b = $('#house').getBoundingClientRect(), home = tab === 'home' && b.width && !calmMotion();
+    const a = s.getBoundingClientRect(), b = ((!ready && $('#gate .house')) || $('#house')).getBoundingClientRect(), home = (ready ? tab === 'home' : gated) && b.width && !calm;
     const m = s.animate(home ? [{transform: 'none', opacity: 1}, {transform: `translate(${b.left - a.left}px,${b.top - a.top}px) scale(${b.width / a.width})`, opacity: 1, offset: .8}, {transform: `translate(${b.left - a.left}px,${b.top - a.top}px) scale(${b.width / a.width})`, opacity: 0}] : [{opacity: 1}, {opacity: 0}], {duration: home ? 850 : 350, easing: 'cubic-bezier(.5,0,.15,1)', fill: 'forwards'});
     m.onfinish = () => sp.remove();
   };
-  const iv = setInterval(() => { if (!sp.isConnected) return clearInterval(iv); line(); const t = performance.now() - t0; if (ready ? t > (calmMotion() ? 500 : 1650) : t > 4000) leave(); }, 60);
+  const iv = setInterval(() => { if (!sp.isConnected) return clearInterval(iv); line(); const t = performance.now() - t0; if (ready || gated ? t > (calm ? 2500 : 3650) : t > 6000) leave(); }, 60);
   sp.onclick = leave;
 }
 function celebrate() {

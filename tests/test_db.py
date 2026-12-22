@@ -12,7 +12,7 @@ q.execute(pathlib.Path(__file__).parent.parent.joinpath('supabase/schema.sql').r
 q.execute("drop schema if exists cron cascade; create schema cron; create table cron.job_run_details(end_time timestamptz); create function cron.schedule(text,text,text) returns bigint language sql as 'select 1::bigint'")
 q.execute("drop schema if exists net cascade; create schema net; create table net.sent(id bigserial, url text, body jsonb); create table net._http_response(id bigint, status_code int, content text)")
 q.execute("create function net.http_post(url text, body jsonb default '{}', params jsonb default '{}', headers jsonb default '{}', timeout_milliseconds int default 1) returns bigint language sql as 'insert into net.sent(url, body) values($1, $2) returning id'")
-for f in ('2-friends', '3-reminders-team', '4-allowance', '5-together', '6-events-times') * 2:  # twice: they must be safe to run again. pgserver has no time zone files
+for f in ('2-friends', '3-reminders-team', '4-allowance', '5-together', '6-events-times', '7-inbox') * 2:  # twice: they must be safe to run again. pgserver has no time zone files
     q.execute(pathlib.Path(__file__).parent.parent.joinpath(f'supabase/{f}.sql').read_text(encoding='utf8').replace('Asia/Jerusalem', 'UTC').replace('create extension', '-- '))
 U = {n: f'00000000-0000-0000-0000-00000000000{i}' for i, n in enumerate(['mom', 'dad', 'kid', 'stranger'], 1)}
 for u in U.values(): q.execute('insert into auth.users values(%s)', [u])
@@ -194,4 +194,18 @@ for x, (i, u) in COLS.items():
     ok(f'app may write its {x} columns', all(as_('mom', 'select has_column_privilege(%s,%s,%s)', ['public.' + x, c, k])[0][0] for k, l in (('insert', i), ('update', u)) for c in l.split()))
 ok('pulse beats', as_('mom', "select n from pulse where tbl='log'")[0][0] > 3)
 q.execute('delete from homes'); ok('home can be deleted whole', True)
+# part 7: the inbox
+as_('stranger', "select send_message('before anyone runs it')")
+cols = 'id,created_at,kind,body,contact,may_quote,handled_at'
+for x in ('mom', 'kid', None): no('inbox is closed', x, f'select {cols} from messages')
+for x in ('mom', None): no('nobody makes themselves admin', x, 'insert into admins values(%s)', [U['mom']]); no('admins are not listed', x, 'select * from admins')
+q.execute('insert into admins values(%s)', [U['mom']]); q.execute("insert into push_subs(user_id,endpoint,p256dh,auth) values(%s,'https://fcm.googleapis.com/admin','k','a')", [U['mom']]); before = len(sent())
+ok('is_admin says who', as_('mom', 'select is_admin()')[0][0] is True and as_('dad', 'select is_admin()')[0][0] is False); no('strangers cannot ask', None, 'select is_admin()')
+as_(None, "select send_message('love it', '', 'love', true)"); as_('stranger', "select send_message('broken', 'x', 'bug', true)")
+got = {r[3]: r for r in as_('mom', f'select {cols} from messages')}
+ok('admin reads all', as_('mom', 'select count(id) from messages')[0][0] == q.execute('select count(*) from messages').fetchone()[0]); ok('kind and quote', got['love it'][2] == 'love' and got['love it'][5] and got['broken'][2] == 'bug' and not got['broken'][5])
+ok('admin gets a notification each', [s['message']['body'] for s in sent()[before:]] == ['love it', 'broken'])
+ok('admin marks handled', as_('mom', 'update messages set handled_at=now() where id=%s', [got['broken'][0]]) == 1); no('text cannot be changed', 'mom', "update messages set body='x'"); no('others cannot mark', 'dad', 'update messages set handled_at=null returning id'); no('sender id stays hidden', 'mom', 'select user_id from messages'); no('no deleting', 'mom', 'delete from messages')
+no('unknown kind', 'stranger', "select send_message('x','','spam')"); no('other homes stay closed to an admin', 'mom', 'select id from homes where id=%s', [h2])
+q.execute("update push_config set url='x'; alter function net.http_post rename to gone"); as_('stranger', "select send_message('push is down')"); ok('kept when push fails', q.execute("select count(*) from messages where body='push is down'").fetchone()[0] == 1); q.execute('alter function net.gone rename to http_post')
 print(f'{n - bad}/{n} passed'); sys.exit(bad > 0)

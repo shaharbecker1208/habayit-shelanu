@@ -37,19 +37,32 @@ const SEAL = '<svg class="seal" viewBox="0 0 64 64" aria-hidden="true"><circle c
 const LINKEDIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="5" fill="#0a66c2"/><g fill="#fff"><circle cx="7" cy="7" r="1.700"/><path d="M5.600 10h2.800v8.200H5.600zM10.300 10H13v1.200c.5-.8 1.500-1.400 2.700-1.400 2.300 0 3.100 1.500 3.100 3.700v4.700H16v-4.200c0-1.100-.3-1.900-1.300-1.900-1.100 0-1.600.8-1.600 1.900v4.200h-2.800z"/></g></svg>';
 function sign() { const l = window.HABAYIT?.linkedin; return `<div class="sign">${SEAL}<span>פותח ע״י <b>שחר בקר</b></span>${/^https:\/\/([a-z]+\.)?linkedin\.com\//.test(l || '') ? `<a href="${esc(l)}" target="_blank" rel="noopener" aria-label="שחר בקר בלינקדאין">${LINKEDIN}</a>` : ''}<button class="link" data-act="contact">צרו קשר</button></div>`; }
 for (const n of document.querySelectorAll('.foot')) n.innerHTML = sign();
+/* what a message is about: the choice, the question under it, the name in the inbox */
+const TOPICS = {love: ['מילה טובה', 'מה אהבתם?', 'heart'], idea: ['רעיון או שיפור', 'מה היה עושה לכם את הבית קל יותר?', 'bulb'], bug: ['משהו לא עובד', 'מה קרה, ובאיזה מסך?', 'gear'], other: ['משהו אחר', 'מה תרצו לכתוב?', 'mail']};
+/* ---------- the inbox: null for everyone but whoever runs the app ---------- */
+let inbox = null;
+const openMail = () => (inbox || []).filter(x => !x.handledAt), seenMail = () => LS.get('habayit.inbox') || '', freshMail = () => openMail().filter(x => x.createdAt > seenMail());
+async function loadInbox() { inbox = await api.inbox().catch(() => inbox); if (inbox && ready) { render(); if (draft?.type === 'inbox') paintSheet(); } }
+const mailMenu = () => inbox ? `<button class="menu" data-act="inbox">${ic('mail')}<span>פניות שהתקבלו</span>${openMail().length ? `<b class="cnt">${openMail().length}</b>` : ''}</button>` : '';
+const reachHtml = s => { const t = s.trim(), tel = t.replace(/[\s()-]/g, ''); return /^[^\s@<>"?&]+@[^\s@<>"?&]+\.[^\s@<>"?&]+$/.test(t) ? `<a class="link" dir="ltr" href="mailto:${esc(encodeURIComponent(t).replace('%40', '@'))}">${esc(t)}</a>` : /^\+?\d{7,15}$/.test(tel) ? `<a class="link" dir="ltr" href="tel:${tel}">${esc(t)}</a>` : `<bdi>${esc(t)}</bdi>`; };
+const mailCard = x => `<article class="ml k-${x.kind}${x.handledAt ? ' ok' : ''}"><header>${ic(TOPICS[x.kind][2])}<b>${TOPICS[x.kind][0]}</b><time>${new Date(x.createdAt).toLocaleString('he-IL', {day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'})}</time></header><p dir="auto">${esc(x.body)}</p>${x.contact ? `<div class="mlc">לחזור אל: ${reachHtml(x.contact)}</div>` : ''}<footer>${x.mayQuote ? '<span>אפשר לצטט</span>' : ''}<button class="btn" data-act="handled" data-id="${x.id}" data-k="hd${x.id}">${x.handledAt ? 'להחזיר לפתוחות' : 'טופל'}</button></footer></article>`;
 const ABOUT_SHEETS = {
-  contact: () => ['לכתוב לשחר', `<p class="note">רעיון, משהו שלא עובד או סתם מילה טובה. הכול מגיע.</p><label class="f"><span>מה תרצו לכתוב?</span><textarea id="d-body" data-f="body" maxlength="1000" rows="5">${esc(draft.body)}</textarea></label>` + inp('reach', 'איך לחזור אליך? (לא חובה)', 'maxlength="120" placeholder="אימייל או טלפון"'), 1],
+  inbox: () => { const l = (inbox || []).filter(x => !draft.fk || x.kind === draft.fk), a = l.filter(x => !x.handledAt), b = l.filter(x => x.handledAt), n = k => openMail().filter(x => !k || x.kind === k).length;
+    return ['פניות שהתקבלו', seg('fk', [['', 'הכול'], ...Object.entries(TOPICS).map(([k, t]) => [k, t[0]])].map(([k, t]) => [k, t + (n(k) ? ` (${n(k)})` : '')])) + (a.length ? a.map(mailCard).join('') : `<p class="note" style="margin-top:18px">${l.length ? 'אין פניות פתוחות. הכול טופל.' : 'עוד לא הגיעו פניות כאן.'}</p>`) + (b.length ? `<h3 class="f3">טופלו</h3>${b.map(mailCard).join('')}` : '')]; },
+  contact: () => ['לכתוב לשחר', `<p class="note">אני קוראת כל הודעה, גם את הטובות וגם את אלה שעוזרות לשפר.</p>${fld('על מה ההודעה?', seg('topic', Object.entries(TOPICS).map(([k, t]) => [k, t[0]])))}<label class="f"><span>${(TOPICS[draft.topic] || TOPICS.other)[1]}</span><textarea id="d-body" data-f="body" maxlength="1000" rows="5">${esc(draft.body)}</textarea></label>` + (draft.topic === 'love' ? fld('אפשר לפרסם את המילים האלה?', seg('quote', [['1', 'כן, אפשר לצטט'], ['', 'עדיף שלא']])) : '') + inp('reach', 'איך לחזור אליך? (לא חובה)', 'maxlength="120" placeholder="אימייל או טלפון"'), 1],
   invites: () => { const l = people().filter(m => !m.userId); return ['להזמין את הבית', api.demo ? '<p class="note">בגרסת הניסיון אין את מי להזמין. נרשמים, פותחים בית, ומכאן שולחים לכל אחד קישור.</p>' : `<p class="note">${l.length ? 'לוחצים על מי שרוצים להזמין, ושולחים.' : 'כולם כבר בפנים.'}</p>` + l.map(m => `<button class="mem" data-act="invite" data-id="${m.id}" data-k="iv${m.id}">${portrait(m)}<span>${esc(m.name)}</span><span class="btn">שליחה</span></button>`).join('') + '<button class="btn q" style="width:100%" data-act="member">+ מישהו שעוד לא ברשימה</button>']; }
 };
 const ABOUT_SAVE = {contact: 'שליחה'};
 async function saveMessage(d) {
   const body = clean(d.body); if (!body) { d.err = 'עוד לא כתבת כלום.'; return paintSheet(); }
-  try { await api.sendMessage(d.body.trim(), clean(d.reach)); close_(); toast('תודה! ההודעה נשלחה'); }
+  try { await api.sendMessage(d.body.trim(), clean(d.reach), d.topic || 'other', d.topic === 'love' && d.quote === '1'); close_(); toast(d.topic === 'love' ? 'איזה כיף, תודה!' : 'תודה! ההודעה נשלחה'); loadInbox(); }
   catch (e) { console.error(e); d.err = e?.code === 'P0429' ? 'נשלחו היום הרבה הודעות. אפשר לנסות שוב מחר.' : 'ההודעה לא נשלחה. בדקו את החיבור ונסו שוב.'; paintSheet(); }
 }
 const canShare = () => typeof navigator.share === 'function';
 const ABOUT_ACT = {
-  tour, contact: () => { if (!api) return; open_({type: 'contact', body: '', reach: '', back: draft}); }, invites: () => open_({type: 'invites', back: draft}),
+  tour, contact: () => { if (!api) return; open_({type: 'contact', topic: '', quote: '', body: '', reach: '', back: draft}); },
+  inbox: () => { if (!inbox) return; LS.set('habayit.inbox', inbox[0]?.createdAt || ''); render(); open_({type: 'inbox', fk: '', back: draft}); loadInbox(); },
+  handled: (v, id) => run(async () => { const x = inbox.find(m => m.id === id), t = x.handledAt ? null : new Date().toISOString(); await api.update('messages', id, {handledAt: t}); x.handledAt = t; paintSheet(); render(); }), invites: () => open_({type: 'invites', back: draft}),
   share: async () => { try { await navigator.share({text: draft.text, url: draft.url}); close_(); } catch (e) { if (e?.name !== 'AbortError') $('#dlg input[readonly]')?.select(); } },
   'not-now': v => { LS.set(`habayit.${v}.${home.id}`, '1'); render(); }, 'my-look': () => { const m = me(); ACT.member('', m.id); $('#dlg [data-studio]')?.click(); }
 };
@@ -57,4 +70,5 @@ const ABOUT_ACT = {
 const startHtml = () => { const m = me(), out = [], off = k => LS.get(`habayit.${k}.${home.id}`), alone = adult() && people().some(x => !x.userId && x.kind === 'adult');
   if (m && !m.look?.top && !off('look')) out.push(`<div class="nt">${portrait(m)}<span><b>הדמות שלך מחכה לעיצוב</b><small>שיער, בגדים, ריקוד ניצחון</small></span><button class="btn" data-act="my-look" data-k="my-look">יאללה</button><button class="ib" data-act="not-now" data-v="look" aria-label="לא עכשיו">${ic('x')}</button></div>`);
   if (alone && !api.demo && !off('ask')) { const w = people().filter(x => !x.userId && x.kind === 'adult'); out.push(`<div class="nt">${ic('invite')}<span><b>${w.length === 1 ? `${esc(w[0].name)} עוד לא כאן` : 'יש מי שעוד לא כאן'}</b><small>שולחים קישור, והבית משותף</small></span><button class="btn" data-act="${w.length === 1 ? 'invite' : 'invites'}" data-id="${w[0].id}" data-k="ask">להזמין</button><button class="ib" data-act="not-now" data-v="ask" aria-label="לא עכשיו">${ic('x')}</button></div>`); }
+  if (freshMail().length) { const f = freshMail(); out.unshift(`<div class="nt">${ic('mail')}<span><b>${f.length === 1 ? `פנייה חדשה: ${TOPICS[f[0].kind][0]}` : `${f.length} פניות חדשות`}</b><small>מ״צרו קשר״, רק אצלך</small></span><button class="btn" data-act="inbox" data-k="inbox">לקרוא</button></div>`); }
   return out.join(''); };
