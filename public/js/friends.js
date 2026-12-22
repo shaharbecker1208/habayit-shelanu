@@ -19,7 +19,7 @@ const friendCard = f => `<li class="fr"><button class="frh" data-act="friend" da
   <div class="chs" role="group" aria-label="לשלוח ציור אל ${esc(f.name)}">${Object.entries(CHEERS).map(([k, l]) => `<button data-act="cheer" data-id="${esc(f.id)}" data-v="${k}" data-k="ch${esc(f.id)}${k}" aria-label="${l}" aria-pressed="${f.sent === k}">${pic(k)}</button>`).join('')}</div></li>`;
 function friendsSection() {
   if (!friends) return '';
-  return `<section class="sec" id="friends"><div class="sh"><h2>בתים חברים</h2></div>${friends.length ? `<ul class="frs">${friends.map(friendCard).join('')}</ul>` : `<div class="calm"><b>יש לכם חברים עם בית?</b><p>מתחברים, רואים כמה בועות יש להם ושולחים ציור קטן לעידוד. את המטלות שלכם אף אחד לא רואה.</p></div>`}
+  return `<section class="sec" id="friends"><div class="sh"><h2>בתים חברים</h2></div>${friends.length ? `<ul class="frs">${friends.map(friendCard).join('')}</ul>` : `<div class="calm"><b>רוצים לקבל הצצה לבתים של חברים?</b><p>מתחברים, רואים כמה בועות יש להם ושולחים ציור קטן לעידוד. את המטלות שלכם אף אחד לא רואה.</p></div>`}
   ${adult() ? `<div class="two"><button class="btn q" data-act="addfriend">${friends.length ? 'עוד בית חבר' : 'חיבור בית חבר'}</button><button class="btn q" data-act="share">מה רואים עלינו?</button></div>` : ''}</section>`;
 }
 /* on the home screen: only when somebody sent something */
