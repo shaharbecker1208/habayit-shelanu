@@ -8,3 +8,5 @@ _t.json
 __pycache__/
 *.pyc
 .DS_Store
+_t.mjs
+supabase/local-*.sql

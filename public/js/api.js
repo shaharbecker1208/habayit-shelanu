@@ -39,6 +39,15 @@ function supabaseApi({url, key}) {
     async addFriend(code, home) { return must(await sb.rpc('add_friend', {p_code: code, p_home: home})); },
     async unfriend(home, other) { must(await sb.rpc('unfriend', {p_home: home, p_other: other})); },
     async cheer(home, other, kind) { must(await sb.rpc('cheer', {p_home: home, p_other: other, p_kind: kind})); },
+    /* reminders, notifications, team bonus (supabase/3-reminders-team.sql) */
+    async saveReminder(home, p) { return must(await sb.rpc('save_reminder', {p_home: home, p})); },
+    async deleteReminder(id) { must(await sb.rpc('delete_reminder', {p_id: id})); },
+    async nudge(member, text, chore) { must(await sb.rpc('nudge', {p_member: member, p_text: text, p_chore: chore})); },
+    async seenNote(id) { must(await sb.rpc('seen_note', {p_id: id})); },
+    async setBonus(log, bonus) { must(await sb.rpc('set_bonus', {p_log: log, p_bonus: bonus})); },
+    async pushKey() { return must(await sb.rpc('push_key')); },
+    async savePush(endpoint, key, auth) { must(await sb.rpc('save_push', {p_endpoint: endpoint, p_key: key, p_auth: auth})); },
+    async dropPush(endpoint) { must(await sb.rpc('drop_push', {p_endpoint: endpoint})); },
     watch(home, changed, state) {
       const ch = sb.channel('home-' + home).on('postgres_changes', {event: '*', schema: 'public', table: 'pulse', filter: `home_id=eq.${home}`}, p => p.new?.tbl && changed(p.new.tbl)).subscribe(s => state?.(s === 'SUBSCRIBED'));
       return () => sb.removeChannel(ch);
@@ -48,7 +57,7 @@ function supabaseApi({url, key}) {
 
 function demoApi() {
   const K = 'habayit.demo', read = () => JSON.parse(LS.get(K) || 'null') || Object.fromEntries(TABLES.map(t => [t, []]));
-  let d = read(); const save = () => LS.set(K, JSON.stringify(d));
+  let d = read(); d.reminders ||= []; d.notes ||= []; for (const h of d.homes) { h.teamMode ||= 'off'; h.teamPoints ||= 1; } const save = () => LS.set(K, JSON.stringify(d));
   const last = (k, id) => d.log.filter(l => l[k] === id).sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))[0];
   /* the same bookkeeping the database triggers do */
   const follow = () => {
@@ -56,14 +65,15 @@ function demoApi() {
     for (const t of d.tasks) { const l = last('taskId', t.id); t.done = !!l; t.doneDate = l?.date || null; t.who = l?.who || []; }
     save();
   };
-  const base = {homes: {taskPoints: 1, share: 'none'}, members: {look: {}, sort: 0, userId: null}, chores: {forWho: [], baseDone: null}, tasks: {forWho: []}, log: {choreId: null, taskId: null}, groceries: {qty: '', note: '', got: false}, usuals: {}};
+  const bonus = l => { const h = d.homes.find(x => x.id === l.homeId); return h.teamMode === 'off' || d.members.filter(m => m.kind === 'child' && l.who.includes(m.id)).length < 2 ? 0 : h.teamMode === 'auto' ? h.teamPoints : null; };
+  const base = {homes: {taskPoints: 1, share: 'none', teamMode: 'off', teamPoints: 1}, members: {look: {}, sort: 0, userId: null}, chores: {forWho: [], baseDone: null}, tasks: {forWho: []}, log: {choreId: null, taskId: null}, groceries: {qty: '', note: '', got: false}, usuals: {}};
   return {
     demo: true,
     async user() { return {id: 'demo'}; }, async signOut() { LS.set(K, null); },
     async homes() { return structuredClone(d.homes); },
     async load(t, home) { return structuredClone(d[t].filter(x => (t === 'homes' ? x.id : x.homeId) === home)); },
-    async insert(t, rows) { for (const r of [rows].flat()) d[t].push(structuredClone({id: uid(), createdAt: new Date().toISOString(), archivedAt: null, ...base[t], ...r})); follow(); },
-    async update(t, id, x) { Object.assign(d[t].find(r => r.id === id), structuredClone(x)); follow(); },
+    async insert(t, rows) { for (const r of [rows].flat()) d[t].push(structuredClone({id: uid(), createdAt: new Date().toISOString(), archivedAt: null, ...base[t], ...r, ...(t === 'log' ? {bonus: bonus(r)} : {})})); follow(); },
+    async update(t, id, x) { const r = d[t].find(r => r.id === id), who = String(r.who); Object.assign(r, structuredClone(x)); if (t === 'log' && String(r.who) !== who) r.bonus = bonus(r); follow(); },
     async remove(t, ids) { ids = [ids].flat(); d[t] = d[t].filter(r => !ids.includes(r.id)); follow(); },
     async setUsuals(home, counts) { for (const [name, count] of Object.entries(counts)) { const u = d.usuals.find(x => x.homeId === home && x.name === name); u ? u.count = count : d.usuals.push({homeId: home, name, count}); } save(); },
     async createHome(name, kind, members, me) { const id = uid(); await this.insert('homes', {id, name, kind}); await this.insert('members', members.map((m, i) => ({...m, homeId: id, sort: i, userId: i === me ? 'demo' : null}))); return id; },
@@ -76,6 +86,13 @@ function demoApi() {
     async friendLink() { throw new Error('demo'); }, async peekFriend() { return null; }, async addFriend() { throw new Error('demo'); },
     async unfriend(home, other) { d.friends = d.friends.filter(f => f.id !== other); save(); },
     async cheer(home, other, kind) { d.friends.find(f => f.id === other).sent = kind; save(); },
+    async saveReminder(home, p) {
+      const m = d.members.find(x => x.userId === 'demo' && x.homeId === home).id, kind = p.kind || 'custom', x = {forWho: [m], days: [0, 1, 2, 3, 4, 5, 6], once: null, text: '', choreId: null, active: true, ...p, kind};
+      const old = d.reminders.find(r => kind === 'custom' ? r.id === p.id : r.kind === kind && r.byMember === m);
+      if (old) Object.assign(old, x, {id: old.id}); else d.reminders.push({createdAt: new Date().toISOString(), ...x, id: uid(), homeId: home, byMember: m}); save();
+    },
+    async deleteReminder(id) { d.reminders = d.reminders.filter(r => r.id !== id); save(); }, async nudge() {}, async seenNote(id) { d.notes.find(n => n.id === id).seenAt = 'x'; save(); },
+    async setBonus(id, bonus) { d.log.find(l => l.id === id).bonus = bonus; save(); }, async pushKey() { return null; }, async savePush() {}, async dropPush() {},
     watch() { return () => {}; }
   };
 }

@@ -1,5 +1,6 @@
 /* ---------- icons: stored as emoji (same as the old app), drawn as line icons ---------- */
 const P = {
+bell:'<path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 2h-15zM10 21h4M12 5V3"/>',
 lock:'<rect x="5" y="10.500" width="14" height="10" rx="2.500"/><path d="M8 10.500V7.500a4 4 0 0 1 8 0v3M12 14.500v2.500"/>',
 broom:'<path d="M19 3l-7 8M9.500 10.500l4 3.500M9.500 10.500C7 11.500 5 13 3.500 17.500L11 21c2-1.800 2.800-4 2.500-7M7 19l1.500-3"/>',
 sponge:'<rect x="3" y="9" width="18" height="10" rx="3"/><path d="M3 14h18M7 11.500h.01M12 11.500h.01M16.500 11.500h.01"/><circle cx="9" cy="4.500" r="1.500"/><circle cx="14.500" cy="5" r="1"/>',

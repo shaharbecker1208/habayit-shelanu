@@ -7,7 +7,8 @@ Plain HTML, CSS and JavaScript with no build step. Data and sign-in live in Supa
 ## Set up
 
 1. **Supabase**: create a project, open the SQL editor, paste all of `supabase/schema.sql` and run it once.
-   Then do the same with `supabase/2-friends.sql` (friend homes).
+   Then do the same with `supabase/2-friends.sql` (friend homes) and `supabase/3-reminders-team.sql` (reminders, notifications, team bonus).
+   Notifications also need one row in `push_config`: the site's address and a VAPID key pair. The private key never goes into this repository.
 2. Put the project URL and the **publishable** key in `public/js/config.js`. That key is meant to be public; the database rules protect the data. Never put a secret or service key in this repository.
 3. **Vercel**: import this repository. `vercel.json` already holds the settings.
 
@@ -19,6 +20,7 @@ The sign-in page also offers a trial mode that keeps everything in the browser.
 - `public/js/gate.js`: sign-in, invitations, setting up a home
 - `public/js/app.js`: the app's screens
 - `public/js/friends.js`: friend homes
+- `public/js/remind.js`: reminders, notifications, team bonus. `public/sw.js` shows them, `api/push.mjs` sends them
 - `public/js/folk.js`: characters, pets and the sky
 - `public/js/scenes.js`: opening screen and chore animations
 - `supabase/schema.sql`: tables, access rules and functions

@@ -232,6 +232,5 @@ function paintSky(now = new Date()) {
   const dark = part === 'night' || part === 'dusk', r = i => (Math.sin(i * 127.1) * 43758.5453 % 1 + 1) % 1;
   a.innerHTML = (dark ? many(part === 'night' ? 46 : 14, i => `<i class="star" style="left:${r(i) * 100}%;top:${r(i + 50) * 270}px;animation-delay:-${r(i + 9) * 6}s;scale:${.6 + r(i + 7)}"></i>`).join('') + (part === 'night' ? '<i class="shoot" style="left:18%;top:60px"></i>' : '') : '')
     + (up ? `<i class="sun" style="left:${x}%;top:${y}px"></i>` : part === 'night' ? `<i class="moon" style="left:${x}%;top:${y}px"></i>` : '')
-    + many(3, i => `<i class="cloud" style="left:0;top:${[96, 30, 160][i]}px;scale:${[.8, .55, .65][i]};--t:${[95, 130, 110][i]}s;--w:-${[20, 85, 70][i]}s"></i>`).join('')
-    + (part === 'morning' || part === 'golden' ? many(3, i => `<svg class="bird" viewBox="0 0 22 9" style="left:${i * 26}px;top:${118 + i % 2 * 12}px;--w:-${12 + i * .4}s"><path d="M1 7q5-7 10 0 5-7 10 0"/></svg>`).join('') : '');
+    + many(3, i => `<i class="cloud" style="left:0;top:${[176, 8, 214][i]}px;scale:${[.8, .55, .65][i]};--t:${[95, 130, 110][i]}s;--w:-${[20, 85, 70][i]}s"></i>`).join('');
 }

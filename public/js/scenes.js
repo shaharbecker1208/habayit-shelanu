@@ -137,7 +137,7 @@ function opening(skip) {
 }
 function celebrate() {
   if ($('#yay')) return;
-  const n = logs.filter(l => l.date === today()).reduce((s, l) => s + l.points * l.who.length, 0), y = document.createElement('div');
+  const n = logs.filter(l => l.date === today()).reduce((s, l) => s + l.who.reduce((a, w) => a + worthTo(l, w), 0), 0), y = document.createElement('div');
   y.id = 'yay'; y.setAttribute('role', 'status'); y.append(tidyHouse()); y.insertAdjacentHTML('beforeend', familySvg(true));
   const h1 = document.createElement('h1'), p = document.createElement('p'); h1.textContent = 'הבית מבריק!'; p.textContent = `${people().length > 1 ? 'סיימתם' : 'סיימת'} הכול להיום${n ? `, ועם ${ptsW(n)}` : ''}`; y.append(h1, p); document.body.append(y);
   let off = false; const end = () => { if (off) return; off = true; y.animate([{opacity: 1}, {opacity: 0}], {duration: 350, fill: 'forwards'}).onfinish = () => y.remove(); };

@@ -8,7 +8,12 @@ for r in ('anon', 'authenticated'):
 q.execute("""create table auth.users(id uuid primary key); create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('app.uid', true), '')::uuid $$;
 alter default privileges in schema public grant all on tables to anon, authenticated; alter default privileges in schema public grant execute on functions to anon, authenticated""")
 q.execute(pathlib.Path(__file__).parent.parent.joinpath('supabase/schema.sql').read_text(encoding='utf8'))
-for _ in 1, 2: q.execute(pathlib.Path(__file__).parent.parent.joinpath('supabase/2-friends.sql').read_text(encoding='utf8').replace('Asia/Jerusalem', 'UTC'))  # twice: it must be safe to run again. pgserver has no time zone files
+# stand-ins for what Supabase provides: the scheduler and outgoing web calls
+q.execute("drop schema if exists cron cascade; create schema cron; create table cron.job_run_details(end_time timestamptz); create function cron.schedule(text,text,text) returns bigint language sql as 'select 1::bigint'")
+q.execute("drop schema if exists net cascade; create schema net; create table net.sent(id bigserial, url text, body jsonb); create table net._http_response(id bigint, status_code int, content text)")
+q.execute("create function net.http_post(url text, body jsonb default '{}', params jsonb default '{}', headers jsonb default '{}', timeout_milliseconds int default 1) returns bigint language sql as 'insert into net.sent(url, body) values($1, $2) returning id'")
+for f in ('2-friends', '3-reminders-team') * 2:  # twice: they must be safe to run again. pgserver has no time zone files
+    q.execute(pathlib.Path(__file__).parent.parent.joinpath(f'supabase/{f}.sql').read_text(encoding='utf8').replace('Asia/Jerusalem', 'UTC').replace('create extension', '-- '))
 U = {n: f'00000000-0000-0000-0000-00000000000{i}' for i, n in enumerate(['mom', 'dad', 'kid', 'stranger'], 1)}
 for u in U.values(): q.execute('insert into auth.users values(%s)', [u])
 def as_(who, sql, a=()):
@@ -20,7 +25,7 @@ def ok(label, c):
     global n, bad; n += 1; bad += not c; print('ok  ' if c else 'FAIL', label)
 def no(label, who, sql, a=()):
     try: r = as_(who, sql, a)
-    except psycopg.Error as e: return ok(f'{label} [{type(e).__name__}]', isinstance(e, (psycopg.errors.InsufficientPrivilege, psycopg.errors.RaiseException, psycopg.errors.CheckViolation, psycopg.errors.UniqueViolation)))
+    except psycopg.Error as e: return ok(f'{label} [{type(e).__name__}]', isinstance(e, (psycopg.errors.InsufficientPrivilege, psycopg.errors.RaiseException, psycopg.errors.CheckViolation, psycopg.errors.UniqueViolation)) or e.sqlstate == 'P0429')
     ok(label, not r)
 ms = json.dumps([dict(name=a, kind=k, color='#0ea5e9') for a, k in [('Mom', 'adult'), ('Dad', 'adult'), ('Kid', 'child'), ('Rex', 'pet')]])
 h = as_('mom', "select create_home('Home','family',%s,0)", [ms])[0][0]
@@ -61,6 +66,49 @@ for x, s in dict(chores="insert into chores(home_id,name) values(%s,'x')", groce
 no('no foreign chore in log', 'stranger', L.replace('%s,3)', '%s,3)'), [h2, c, [m['Mom']], '2026-01-01'])
 no('cannot move a row to another home', 'mom', 'update chores set home_id=%s', [h2])
 no('helper functions closed', 'mom', 'select refresh_chore(%s)', [c])
+# ---------- colours ----------
+ok('same colour at birth is swapped', len({r[0] for r in as_('mom', "select color from members where kind<>'pet'")}) == 3); mc = dict(as_('mom', 'select name,color from members'))
+no('cannot take a colour in use', 'dad', 'update members set color=%s where id=%s', [mc['Mom'].upper(), m['Dad']]); ok('free colour is fine', as_('dad', "update members set color='#8ac926' where id=%s", [m['Dad']]) == 1)
+# ---------- team bonus ----------
+m['Kid2'] = as_('mom', "insert into members(home_id,name,kind,color) values(%s,'Kid2','child','#0ea5e9') returning id", [h])[0][0]
+team = lambda who, w, d='2026-03-01': as_(who, "insert into log(home_id,kind,chore_id,title,who,date) values(%s,'chore',%s,'Floor',%s,%s) returning id,points,bonus", [h, c, [m[x] for x in w], d])[0]
+ok('off: no bonus', team('kid', ['Kid', 'Kid2'])[2] == 0); as_('mom', "update homes set team_mode='auto', team_points=2 where id=%s", [h])
+ok('auto: bonus together', team('kid', ['Kid', 'Kid2'])[1:] == (2, 2)); ok('alone: none', team('kid', ['Kid'])[2] == 0); ok('with a parent only: none', team('mom', ['Mom', 'Kid'])[2] == 0)
+no('kid cannot set bonus', 'kid', "insert into log(home_id,kind,chore_id,title,who,date,bonus) values(%s,'chore',%s,'Floor',%s,'2026-03-01',3)", [h, c, [m['Kid']]]); no('kid cannot change team rules', 'kid', "update homes set team_points=3")
+as_('mom', "update homes set team_mode='ask' where id=%s", [h]); tl = team('kid', ['Kid', 'Kid2', 'Mom'])[0]; bon = lambda: as_('mom', 'select bonus from log where id=%s', [tl])[0][0]
+ok('ask: waits', bon() is None); no('kid cannot approve', 'kid', 'select set_bonus(%s,3)', [tl]); as_('dad', 'select set_bonus(%s,3)', [tl]); ok('parent decides', bon() == 3)
+ok('bonus is for the children', [q.execute('select log_points(l,%s) from log l where id=%s', [m[x], tl]).fetchone()[0] for x in ('Kid', 'Mom')] == [5, 2])
+as_('mom', 'update log set who=%s where id=%s', [[m['Kid']], tl]); ok('correcting who did it drops the bonus', bon() == 0); as_('mom', 'delete from log')
+# ---------- reminders ----------
+D = datetime.datetime; UTC = datetime.timezone.utc; tick = lambda t: q.execute('select reminders_tick(%s)', [t]).fetchone()[0]; sent = lambda: [r[0] for r in q.execute('select body from net.sent order by id').fetchall()]
+save = lambda who, home=None, **p: as_(who, 'select save_reminder(%s,%s)', [home or h, json.dumps({'tz': 'UTC', **p}, default=str)])[0][0]
+q.execute("insert into push_config values(true,'https://site','PUB','PRIV') on conflict (one) do nothing")
+E = 'https://fcm.googleapis.com/fcm/send/'
+as_('mom', 'select save_push(%s,%s,%s)', [E + 'mom', 'k', 'a']); as_('kid', 'select save_push(%s,%s,%s)', [E + 'kid', 'k', 'a']); no('only real push services', 'mom', 'select save_push(%s,%s,%s)', ['https://evil.example/x', 'k', 'a'])
+ok('only the public key is readable', as_('mom', 'select push_key()')[0][0] == 'PUB')
+for x in ('push_config', 'push_subs', 'push_calls'): no(f'{x} is closed', 'mom', f'select * from {x}')
+for x in ("send_push(%s,'a','b','c')", "deliver(%s,null,'a',null,'c')"): no('sending is closed', 'mom', 'select ' + x, [m['Mom']])
+no('ticking is closed', 'mom', 'select reminders_tick()'); no('signed out cannot save', None, 'select save_reminder(%s,%s)', [h, '{}'])
+tm = datetime.date.today() + datetime.timedelta(1); at = lambda hh, mm=0, dd=tm: D(dd.year, dd.month, dd.day, hh, mm, tzinfo=UTC); dow = (tm.weekday() + 1) % 7
+own = save('kid', forWho=[m['Kid']], text='Bag', days=[dow], at='07:30'); no('kid cannot remind others', 'kid', 'select save_reminder(%s,%s)', [h, json.dumps(dict(forWho=[str(m['Mom'])], text='x', days=[1], at='07:00', tz='UTC'))])
+no('stranger cannot remind us', 'stranger', 'select save_reminder(%s,%s)', [h, json.dumps(dict(forWho=[str(m['Mom'])], text='x', days=[1], at='07:00', tz='UTC'))]); no('stranger cannot reach us from own home', 'stranger', 'select save_reminder(%s,%s)', [h2, json.dumps(dict(forWho=[str(m['Mom'])], text='x', days=[1], at='07:00', tz='UTC'))])
+ok('private to the person', len(as_('kid', 'select * from reminders')) == 1 and not as_('mom', 'select * from reminders') and not as_('stranger', 'select * from reminders'))
+ok('too early: nothing', tick(at(7, 29)) == 0); ok('on time', tick(at(7, 30)) == 1 and sent()[-1]['message']['body'] == 'Bag' and sent()[-1]['subs'][0]['endpoint'] == E + 'kid'); ok('once a day', tick(at(7, 31)) == 0)
+ok('wrong weekday', tick(at(7, 30, tm + datetime.timedelta(1))) == 0); ok('missed by hours: skipped', tick(at(9, 0, tm + datetime.timedelta(7))) == 0)
+once = save('mom', forWho=[m['Kid'], m['Kid2']], choreId=c, once=tm, at='16:00'); ok('kid sees what a parent set', len(as_('kid', 'select * from reminders')) == 2); no('kid cannot delete it', 'kid', 'select delete_reminder(%s)', [once])
+ok('to two people', tick(at(16, 5)) == 2); ok('from whom, about what', as_('kid', 'select title,body from notes order by created_at desc limit 1')[0] == ('תזכורת מMom', 'Floor')); ok('one time only', tick(at(16, 6)) == 0 and not as_('mom', 'select active from reminders where id=%s', [once])[0][0])
+sk = save('mom', forWho=[m['Mom']], choreId=c, once=tm + datetime.timedelta(1), at='16:00'); q.execute('update chores set base_done=%s where id=%s', [tm + datetime.timedelta(1), c]); ok('already done: skipped', tick(at(16, 0, tm + datetime.timedelta(1))) == 0); q.execute("update chores set base_done='2026-01-01' where id=%s", [c])
+no('no reminder in the past', 'mom', 'select save_reminder(%s,%s)', [h, json.dumps(dict(forWho=[str(m['Mom'])], text='x', once='2026-01-01', at='07:00', tz='UTC'))])
+k0 = len(sent()); save('mom', kind='morning', at='08:00'); save('mom', kind='morning', at='08:10'); ok('one morning per person', len(as_('mom', "select * from reminders where kind='morning'")) == 1)
+q.execute("update chores set for_who='{}'"); ok('morning summary', tick(at(8, 10)) == 1 and 'Floor' in sent()[-1]['message']['body'] and sent()[-1]['message']['title'] == 'בוקר טוב, Mom'); save('mom', kind='morning', at='08:10', active=False)
+save('mom', kind='evening', at='20:00'); q.execute('update chores set base_done=%s', [tm]); q.execute('update tasks set archived_at=now()'); ok('nothing left: quiet evening', tick(at(20, 0)) == 0 or len(sent()) == k0 + 1); q.execute("update chores set base_done='2026-01-01'"); q.execute('update tasks set archived_at=null')
+as_('mom', "select nudge(%s,'Dishes')", [m['Kid']]); ok('nudge arrives', as_('kid', 'select body from notes where seen_at is null order by created_at desc limit 1')[0][0] == 'Dishes')
+no('no nagging', 'mom', "select nudge(%s,'Dishes')", [m['Kid']]); no('kid cannot nudge', 'kid', "select nudge(%s,'x')", [m['Mom']]); no('stranger cannot nudge', 'stranger', "select nudge(%s,'x')", [m['Kid']])
+nid = as_('kid', "select id from notes where body='Dishes'")[0][0]; as_('mom', 'select seen_note(%s)', [nid]); ok('others cannot dismiss mine', as_('kid', 'select seen_at from notes where id=%s', [nid])[0][0] is None); as_('kid', 'select seen_note(%s)', [nid]); ok('I can', as_('kid', 'select seen_at from notes where id=%s', [nid])[0][0] is not None)
+ok('notes are private', not [r for r in as_('mom', 'select body from notes') if r[0] in ('Bag', 'Dishes')] and not as_('stranger', 'select * from notes'))
+gone, req = q.execute("select id from push_subs where endpoint like '%kid'").fetchone()[0], q.execute('select max(req) from push_calls').fetchone()[0]; q.execute('insert into net._http_response values(%s,200,%s)', [req, json.dumps({'gone': [str(gone)]})]); tick(at(3)); ok('dead phone is forgotten', q.execute('select count(*) from push_subs').fetchone()[0] == 1)
+as_('stranger', 'select drop_push(%s)', [E + 'mom']); ok('cannot sign out my phone', q.execute('select count(*) from push_subs').fetchone()[0] == 1); as_('mom', 'select drop_push(%s)', [E + 'mom']); ok('I can sign out my phone', q.execute('select count(*) from push_subs').fetchone()[0] == 0)
+as_('kid', 'select delete_reminder(%s)', [own]); q.execute('update members set archived_at=now() where id=%s', [m['Kid2']]); as_('mom', "update homes set team_mode='off'"); as_('mom', 'delete from log')
 # ---------- friend homes ----------
 feed = lambda who, home: as_(who, 'select friends_feed(%s)', [home])[0][0]
 ok('share starts closed', as_('mom', 'select share from homes')[0][0] == 'none')
@@ -85,7 +133,7 @@ as_('kid', "select cheer(%s,%s,'heart')", [h, h2]); as_('kid', "select cheer(%s,
 no('only known drawings', 'mom', "select cheer(%s,%s,'rude')", [h, h2]); no('cheer only from my home', 'stranger', "select cheer(%s,%s,'heart')", [h, h2])
 no('kid cannot unfriend', 'kid', 'select unfriend(%s,%s)', [h, h2]); as_('stranger', 'select unfriend(%s,%s)', [h2, h]); ok('unfriended both ways', feed('mom', h) == [] and feed('stranger', h2) == [])
 as_('dad', "update members set archived_at=now() where id=%s", [m['Kid']]); ok('removed member loses access', not as_('kid', 'select * from homes'))
-COLS = dict(homes=('', 'name task_points share'), members=('home_id name kind color look sort', 'name color look archived_at'), chores=('id home_id name icon room every_days points for_who base_done', 'name icon room every_days points for_who base_done archived_at'),
+COLS = dict(homes=('', 'name task_points share team_mode team_points'), members=('home_id name kind color look sort', 'name color look archived_at'), chores=('id home_id name icon room every_days points for_who base_done', 'name icon room every_days points for_who base_done archived_at'),
   tasks=('id home_id title date for_who', 'title for_who archived_at'), log=('id home_id kind chore_id task_id title who date points created_at', 'kind chore_id task_id title who date points'),
   groceries=('id home_id name qty note cat got got_at added_by created_at', 'name qty note cat got got_at'), usuals=('home_id name count', 'home_id name count'))
 for x, (i, u) in COLS.items():
