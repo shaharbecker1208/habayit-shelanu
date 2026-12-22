@@ -10,7 +10,7 @@ Plain HTML, CSS and JavaScript with no build step. Data and sign-in live in Supa
 2. Put the project URL and the **publishable** key in `public/js/config.js`. That key is meant to be public; the database rules protect the data. Never put a secret or service key in this repository.
 3. **Vercel**: import this repository. `vercel.json` already holds the settings.
 
-Until `config.js` is filled in, the site offers a trial mode that keeps everything in the browser.
+The sign-in page also offers a trial mode that keeps everything in the browser.
 
 ## Files
 
