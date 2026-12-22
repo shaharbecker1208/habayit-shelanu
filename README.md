@@ -74,7 +74,7 @@ Plain HTML, CSS and JavaScript with no build step. Every person, pet and room is
 ## 🛠️ Set it up yourself
 
 1. **Supabase**: create a project, open the SQL editor, paste all of `supabase/schema.sql` and run it once.
-   Then do the same, in order, with `2-friends.sql` (friend homes), `3-reminders-team.sql` (reminders, notifications, team bonus), `4-allowance.sql` (groundwork for allowance), `5-together.sql` (prize jar, turns, parents, warm words), `6-events-times.sql` (events, several times a day, messages to the developer) and `7-inbox.sql` (kinds of messages, and an inbox for whoever runs the app) from the same folder.
+   Then do the same, in order, with `2-friends.sql` (friend homes), `3-reminders-team.sql` (reminders, notifications, team bonus), `4-allowance.sql` (groundwork for allowance), `5-together.sql` (prize jar, turns, parents, warm words), `6-events-times.sql` (events, several times a day, messages to the developer), `7-inbox.sql` (kinds of messages, and an inbox for whoever runs the app) and `8-rooms.sql` (every home arranges its own rooms) from the same folder.
    To see the inbox in the app, add yourself once in the SQL editor: `insert into public.admins select id from auth.users where email = 'you@example.com';`
    Notifications also need one row in `push_config`: the site's address and a VAPID key pair. The private key never goes into this repository.
 2. Put the project URL and the **publishable** key in `public/js/config.js`. That key is meant to be public; the database rules protect the data. Never put a secret or service key in this repository.
@@ -93,6 +93,7 @@ The sign-in page also offers a trial mode that keeps everything in the browser.
 - `public/js/events.js`: getting ready for birthdays, guests and holidays
 - `public/js/fun.js`: the wheel, "no energy", the lost sock, items that open up, rare surprises
 - `public/js/about.js`: the "how it works" tour, inviting, the signature and contact form
+- `public/js/rooms.js`: the shape of the house, and the screen for arranging it
 - `public/js/moments.js`: what just happened, said by a bubble or across a scene, and the undo bubble
 - `public/js/remind.js`: reminders, notifications, team bonus. `public/sw.js` shows them, `api/push.mjs` sends them
 - `public/js/looks.js`: how every person and pet is drawn, and the lists of everything you can choose

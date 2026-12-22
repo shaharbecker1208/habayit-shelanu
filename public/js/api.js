@@ -67,7 +67,7 @@ function supabaseApi({url, key}) {
 
 function demoApi() {
   const K = 'habayit.demo', read = () => JSON.parse(LS.get(K) || 'null') || Object.fromEntries(TABLES.map(t => [t, []]));
-  let d = read(); d.reminders ||= []; d.notes ||= []; d.prizes ||= []; d.kudos ||= []; for (const m of d.members) m.parent ??= m.kind === 'adult' && d.homes.find(h => h.id === m.homeId)?.kind === 'family'; for (const c of d.chores) { c.rotate ||= []; c.times ||= 1; } d.events ||= []; for (const t of d.tasks) t.eventId ??= null; for (const h of d.homes) { h.kudosFirst ||= false; h.teamMode ||= 'off'; h.teamPoints ||= 1; } const save = () => LS.set(K, JSON.stringify(d));
+  let d = read(); d.reminders ||= []; d.notes ||= []; d.prizes ||= []; d.kudos ||= []; for (const m of d.members) m.parent ??= m.kind === 'adult' && d.homes.find(h => h.id === m.homeId)?.kind === 'family'; for (const c of d.chores) { c.rotate ||= []; c.times ||= 1; } d.events ||= []; for (const t of d.tasks) t.eventId ??= null; for (const h of d.homes) { h.kudosFirst ||= false; h.rooms ??= null; h.teamMode ||= 'off'; h.teamPoints ||= 1; } const save = () => LS.set(K, JSON.stringify(d));
   const last = (k, id) => d.log.filter(l => l[k] === id).sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))[0];
   /* the same bookkeeping the database triggers do */
   const follow = () => {
@@ -77,7 +77,7 @@ function demoApi() {
     save();
   };
   const bonus = l => { const h = d.homes.find(x => x.id === l.homeId); return h.teamMode === 'off' || d.members.filter(m => m.kind === 'child' && l.who.includes(m.id)).length < 2 ? 0 : h.teamMode === 'auto' ? h.teamPoints : null; };
-  const base = {homes: {taskPoints: 1, share: 'none', teamMode: 'off', teamPoints: 1}, members: {look: {}, sort: 0, userId: null}, chores: {forWho: [], rotate: [], times: 1, baseDone: null}, tasks: {forWho: [], eventId: null}, log: {choreId: null, taskId: null}, groceries: {qty: '', note: '', got: false}, usuals: {}};
+  const base = {homes: {taskPoints: 1, share: 'none', teamMode: 'off', teamPoints: 1, rooms: null}, members: {look: {}, sort: 0, userId: null}, chores: {forWho: [], rotate: [], times: 1, baseDone: null}, tasks: {forWho: [], eventId: null}, log: {choreId: null, taskId: null}, groceries: {qty: '', note: '', got: false}, usuals: {}};
   return {
     demo: true,
     async user() { return {id: 'demo'}; }, async signOut() { LS.set(K, null); },

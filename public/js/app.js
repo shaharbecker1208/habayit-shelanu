@@ -51,10 +51,9 @@ function paintHouse() {
   for (const k in ROOMS) due[k] = late[k] = 0;
   for (const c of chores) { const s = stat(c); if (s.due) { due[roomOf(c)]++; if (s.cls === 'late') late[roomOf(c)]++; } }
   const h = $('#house');
-  if (!h.firstChild) {
-    h.innerHTML = `<path d="M-900 266H0q90-14 180-8t180 2h900v2000H-900z" class="ground"/><g class="birds" aria-hidden="true">${many(3, i => `<path d="M${i * 26} ${26 + i % 2 * 9}q5-7 10 0 5-7 10 0"/>`).join('')}</g><rect x="272" y="10" width="24" height="46" class="roof2"/><rect x="268" y="6" width="32" height="8" rx="2" class="frame"/><g id="suds" aria-hidden="true"></g><g id="puff" aria-hidden="true"></g>
-    <rect x="11" y="72" width="338" height="188" rx="4" class="frame"/><path d="M180 4L354 76H6z" class="roof"/><path d="M180 4L354 76h-22L180 13 28 76H6z" class="roof2"/>
-    <g role="button" tabindex="0" data-act="tab" data-v="score" id="attic"></g>`
+  if (h.dataset.key !== houseKey) {
+    h.dataset.key = houseKey; prevDue = null; for (const k of ['#suds', '#attic', '#yard', '#sock']) cache.delete(k);
+    h.innerHTML = `<path d="M-900 266H0q90-14 180-8t180 2h900v2000H-900z" class="ground"/><g class="birds" aria-hidden="true">${many(3, i => `<path d="M${i * 26} ${26 + i % 2 * 9}q5-7 10 0 5-7 10 0"/>`).join('')}</g>${houseShell(GEO, '<g id="suds" aria-hidden="true"></g><g id="puff" aria-hidden="true"></g>', '<g role="button" tabindex="0" data-act="tab" data-v="score" id="attic"></g>')}`
     + Object.entries(POS).map(([k, [x, y]]) => `<g transform="translate(${x} ${y})"><g class="room" id="room-${k}" role="button" tabindex="0" data-act="room" data-v="${k}"><rect width="106" height="86" class="r-${k}"/><rect y="78" width="106" height="8" class="floor"/>${RP[k][0]}<g class="fix">${RP[k][1]}</g><g class="mess">${RP[k][2]}</g><rect width="106" height="86" class="dim"/><g class="bdg"><circle cx="93" cy="13" r="10.500"/><text x="93" y="18" font-size="14" fill="#fff"></text></g><rect x="1" y="1" width="104" height="84" class="hit"/></g></g>`).join('') + '<g id="yard" class="folk"></g><g id="sock" class="folk"></g>';
   }
   for (const k in ROOMS) {
@@ -67,7 +66,7 @@ function paintHouse() {
     if (prevDue && prevDue[k] && !due[k]) { g.classList.add('just'); setTimeout(() => g.classList.remove('just'), 600); }
   }
   prevDue = ready ? due : null;
-  const w = score('week'), all = people(), pw = m => w.by[m.id] || 0, fit = all.length > 6 ? all.slice().sort((a, b) => (b.id === me()?.id) - (a.id === me()?.id) || pw(b) - pw(a)).slice(0, 5).sort(bySort) : all, ps = all.length > 6 ? [...fit, null] : fit, gap = Math.min(54, 150 / Math.max(1, ps.length)), rad = Math.min(16, gap / 2 - 2.5);
+  const w = score('week'), all = people(), pw = m => w.by[m.id] || 0, fit = all.length > 6 ? all.slice().sort((a, b) => (b.id === me()?.id) - (a.id === me()?.id) || pw(b) - pw(a)).slice(0, 5).sort(bySort) : all, ps = all.length > 6 ? [...fit, null] : fit, gap = Math.min(54, GEO.people / Math.max(1, ps.length)), rad = Math.min(16, gap / 2 - 2.5);
   set('#attic', `<rect x="100" y="30" width="160" height="44" class="hit" style="stroke:none"/>` + ps.map((m, i) => { const x = 180 + ((ps.length - 1) / 2 - i) * gap; if (!m) return `<circle cx="${x}" cy="53" r="${rad + 2}" fill="#0003"/><text x="${x}" y="${53 + rad * .37}" font-size="${rad}" fill="#fff" direction="ltr">+${all.length - 5}</text>`; return `<circle cx="${x}" cy="53" r="${rad + 3}" class="frame"/><circle cx="${x}" cy="53" r="${rad}" fill="${colorOf(m.id)}"/><text x="${x}" y="${53 + rad * .37}" font-size="${rad * 1.06}" fill="${inkOn(colorOf(m.id))}">${w.by[m.id] || 0}</text>`; }).join(''));
   $('#attic').setAttribute('aria-label', `בועות השבוע: ${all.map(m => `${m.name} ${w.by[m.id] || 0}`).join(', ')}. למסך הבועות`);
   set('#suds', suds(all, pw)); paintSock(); paintYard();
@@ -133,7 +132,7 @@ function paintHome() {
   const tk = room ? [] : K.filter(t => !onlyMine || isMine(t)).sort((x, y) => x.createdAt.localeCompare(y.createdAt)), open = tk.filter(t => !t.done && t.date <= T);
   /* rooms in order of what has waited longest; inside a room, the same */
   const due = all.filter(r => r.s.due).sort((x, y) => x.s.left - y.s.left), byRoom = new Map(); for (const r of due) { const k = roomOf(r.c); byRoom.set(k, [...(byRoom.get(k) || []), r.c]); }
-  const blocks = byRoom => [...byRoom].map(([k, l]) => `<section class="rb w-${k}" aria-label="${ROOMS[k]}">${roomPic(k)}<ul>${l.map(c => choreRow(c)).join('')}</ul></section>`).join('');
+  const blocks = byRoom => [...byRoom].map(([k, l]) => `<section class="rb w-${k}" aria-label="${ROOMS[k]}">${roomPic(k)}<ul>${named(k) ? `<li class="rn">${ROOMS[k]}</li>` : ''}${l.map(c => choreRow(c)).join('')}</ul></section>`).join('');
   /* "mine": what has my name on it first, and only then what is open to anyone */
   const mineOnly = x => !!x.forWho.length, part = f => { const m = new Map(); for (const [k, l] of byRoom) { const q = l.filter(f); if (q.length) m.set(k, q); } return m; };
   const notesBox = open => (open.length ? `<section class="rb w-note" aria-label="חד-פעמיות">${NOTE}<ul>${open.map(taskRow).join('')}</ul></section>` : ''), evMine = onlyMine && events ? evLive().flatMap(evTasks).filter(t => !t.done && t.forWho.includes(me()?.id)) : [];
@@ -206,6 +205,7 @@ function paintScore() {
 
 /* ---------- shell ---------- */
 function render() {
+  if (ready && home) { applyRooms(home.rooms); rememberRooms(); }
   paintSky();
   for (const b of document.querySelectorAll('.brand')) b.textContent = home?.name || 'הבית שלנו';
   for (const t in TABS) $('#' + t).hidden = t !== tab;
@@ -276,11 +276,13 @@ const startFld = () => { const d = draft, soonDay = [[today(), 'היום'], [shi
 const startSay = (s, e) => s ? `${s < today() ? 'מחכה מאז ' : ''}${fmt(s)}, ואחר כך ${freq(e)}.` : 'כבר מחכה ברשימה. אפשר לבחור יום אחר.';
 /* one place, or one chore for each area: washing the floor can be the kitchen today and the bedroom tomorrow */
 const AREAS = {living: ['סלון', 'living'], kitchen: ['מטבח', 'kitchen'], bed: ['חדר שינה', 'bed'], kids: ['חדר ילדים', 'bed'], bath: ['מקלחת ושירותים', 'bath'], hall: ['מסדרון', 'living'], balcony: ['מרפסת', 'balcony']};
-const roomFld = () => fld('איפה בבית?', (draft.split ? `<div class="seg" role="group">${Object.entries(AREAS).map(([k, [l]]) => `<button data-act="toggle" data-f="areas" data-v="${k}" data-k="ar${k}" aria-pressed="${draft.areas.includes(k)}">${l}</button>`).join('')}</div><p class="note">${draft.areas.length > 1 ? `ייווצרו ${draft.areas.length} מטלות נפרדות, למשל ״${esc(clean(draft.name) || 'שטיפת רצפה')}, ${AREAS[draft.areas[0]][0]}״. לכל אחת סימון ובועות משלה.` : 'בוחרים את כל האזורים. כל אחד הופך למטלה נפרדת.'}</p>` : seg('room', Object.entries(ROOMS))) + `<button class="link" data-act="split" data-k="split">${draft.split ? 'חזרה למקום אחד' : 'לפצל לכמה אזורים'}</button>`);
+/* a room that is hidden here is not offered; one with a name of its own goes by it */
+const areas = () => Object.fromEntries(Object.entries(AREAS).filter(([k]) => !BASE_ROOMS[k] || ROOMS[k]).map(([k, [l, r]]) => [k, [ROOMS[k] && named(k) ? ROOMS[k] : l, ROOMS[r] ? r : roomFor('')]]));
+const roomFld = () => fld('איפה בבית?', (draft.split ? `<div class="seg" role="group">${Object.entries(areas()).map(([k, [l]]) => `<button data-act="toggle" data-f="areas" data-v="${k}" data-k="ar${k}" aria-pressed="${draft.areas.includes(k)}">${l}</button>`).join('')}</div><p class="note">${draft.areas.length > 1 ? `ייווצרו ${draft.areas.length} מטלות נפרדות, למשל ״${esc(clean(draft.name) || 'שטיפת רצפה')}, ${areas()[draft.areas[0]][0]}״. לכל אחת סימון ובועות משלה.` : 'בוחרים את כל האזורים. כל אחד הופך למטלה נפרדת.'}</p>` : seg('room', Object.entries(ROOMS))) + `<button class="link" data-act="split" data-k="split">${draft.split ? 'חזרה למקום אחד' : 'לפצל לכמה אזורים'}</button>`);
 const LEVEL = [[1, 'קל, 1'], [2, 'בינוני, 2'], [3, 'קשה, 3']], names = () => active(chores).sort((x, y) => x.name.localeCompare(y.name, 'he'));
 const kindSeg = () => draft.id ? '' : fld('מה מוסיפים?', `<div class="seg">${[['task', 'חד-פעמית'], ['chore', 'קבועה'], ['log', 'ביצוע מהעבר']].map(([v, l]) => `<button data-act="kind" data-v="${v}" data-k="kind${v}" aria-pressed="${draft.type === v}">${l}</button>`).join('')}</div>`);
 const SHEETS = {
-  ...FRIEND_SHEETS, ...REMIND_SHEETS, ...ALLOW_SHEETS, ...TOGETHER_SHEETS, ...EVENT_SHEETS, ...FUN_SHEETS, ...ABOUT_SHEETS,
+  ...FRIEND_SHEETS, ...REMIND_SHEETS, ...ALLOW_SHEETS, ...TOGETHER_SHEETS, ...EVENT_SHEETS, ...FUN_SHEETS, ...ABOUT_SHEETS, ...ROOM_SHEETS,
   task: () => [draft.id ? 'עריכת משימה' : 'משימה חדשה', kindSeg() + inp('name', 'מה צריך לעשות?', 'maxlength="80" placeholder="למשל: לאסוף חבילה"') + forFld() + (draft.id ? '' : `<p class="note">מופיעה בהיום עד שמישהו מסמן אותה. שווה ${ptsW(taskPts())}.</p>`), 1],
   chore: () => { const l = draft.id ? sorted(logs.filter(x => x.choreId === draft.id)) : []; return [draft.id ? 'עריכת מטלה' : 'מטלה קבועה חדשה', kindSeg() + inp('name', 'שם המטלה', 'maxlength="60" placeholder="למשל: להשקות עציצים"') + (more() ? turnFld() : forFld())
     + fld('כל כמה זמן?', `<div class="step"><button data-act="step" data-v="1" data-k="s+" aria-label="עוד יום">+</button><b>${freq(draft.every)}</b><button data-act="step" data-v="-1" data-k="s-" aria-label="פחות יום">−</button></div>` + seg('every', [[1, 'יום'], [3, '3 ימים'], [7, 'שבוע'], [14, 'שבועיים'], [30, 'חודש']])
@@ -300,11 +302,11 @@ const SHEETS = {
   settings: () => [ 'הגדרות', (adult() ? inp('title', 'שם הבית', 'maxlength="30"') : '') + fld('הדיירים', living().map(m => { const can = adult() || m.id === me()?.id; return `<button class="mem" data-act="member" data-id="${m.id}" data-k="mm${m.id}" ${can ? '' : 'disabled style="opacity:1"'}>${portrait(m)}<span>${esc(m.name)}${m.id === me()?.id ? ' (זה אני)' : ''}<small>${m.kind === 'pet' ? PETS[lookOf(m).pet] : roleOf(m) + (m.userId ? '' : ', בלי חשבון')}</small></span>${can ? ic('gear') : ''}</button>`; }).join('') + (adult() ? '<button class="btn q" style="width:100%" data-act="member">+ דייר חדש או חיית מחמד</button>' : ''))
     + (adult() ? fld('כמה שווה משימה חד-פעמית?', seg('tp', [[1, 'בועה'], [2, '2 בועות'], [3, '3 בועות']])) : '')
     + (adult() && people().some(m => !m.userId) ? `<button class="btn" style="width:100%;margin-top:18px" data-act="invites">להזמין את הבית</button>` : '')
-    + fld('עוד', `<button class="menu" data-act="tour">${ic('bulb')}איך זה עובד?</button>` + mailMenu() + sockMenu() + (reminders ? `<button class="menu" data-act="reminders">${ic('bell')}תזכורות</button>` : '') + (adult() && home.teamMode && kids().length ? `<button class="menu" data-act="team">${ic('star')}<span>בונוס עבודת צוות לילדים</span></button>` : '') + (more() && adult() && kids().length ? `<button class="menu" data-act="words">${ic('heart')}מילה טובה לילדים</button>` : '') + (more() ? `<button class="menu" data-act="prize">${ic('gift')}${people().length > 1 ? 'הפרס המשותף' : 'הפרס שלי'}</button>` : '') + (canAllow() ? `<button class="menu" data-act="allowance">${ic('gift')}<span>דמי כיס ${SOON}</span></button>` : '') + homes.filter(h => h.id !== home.id).map(h => `<button class="menu" data-act="switch" data-v="${h.id}">${ic('home')}לעבור אל ${esc(h.name)}</button>`).join('') + `<button class="menu" data-act="newhome">${ic('plus')}לפתוח עוד בית</button>${api.demo ? '' : `<button class="menu" data-act="password">${ic('lock')}החלפת סיסמה</button>`}<button class="menu" data-act="signout">${ic('out')}${api.demo ? 'יציאה ומחיקת גרסת הניסיון' : 'יציאה מהחשבון'}</button>`) + sign(), 1],
+    + fld('עוד', (canArrange() ? `<button class="menu" data-act="rooms">${ic('home')}לסדר את הבית</button>` : '') + `<button class="menu" data-act="tour">${ic('bulb')}איך זה עובד?</button>` + mailMenu() + sockMenu() + (reminders ? `<button class="menu" data-act="reminders">${ic('bell')}תזכורות</button>` : '') + (adult() && home.teamMode && kids().length ? `<button class="menu" data-act="team">${ic('star')}<span>בונוס עבודת צוות לילדים</span></button>` : '') + (more() && adult() && kids().length ? `<button class="menu" data-act="words">${ic('heart')}מילה טובה לילדים</button>` : '') + (more() ? `<button class="menu" data-act="prize">${ic('gift')}${people().length > 1 ? 'הפרס המשותף' : 'הפרס שלי'}</button>` : '') + (canAllow() ? `<button class="menu" data-act="allowance">${ic('gift')}<span>דמי כיס ${SOON}</span></button>` : '') + homes.filter(h => h.id !== home.id).map(h => `<button class="menu" data-act="switch" data-v="${h.id}">${ic('home')}לעבור אל ${esc(h.name)}</button>`).join('') + `<button class="menu" data-act="newhome">${ic('plus')}לפתוח עוד בית</button>${api.demo ? '' : `<button class="menu" data-act="password">${ic('lock')}החלפת סיסמה</button>`}<button class="menu" data-act="signout">${ic('out')}${api.demo ? 'יציאה ומחיקת גרסת הניסיון' : 'יציאה מהחשבון'}</button>`) + sign(), 1],
   password: () => ['החלפת סיסמה', `<p class="note">נכנסים עם <bdi>${esc(draft.email)}</bdi></p>` + inp('pw', 'סיסמה חדשה, לפחות 8 תווים', 'dir="ltr" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="72"') + '<p class="note">הסיסמה מוצגת כדי שאפשר יהיה לבדוק אותה. היא תעבוד בכל המכשירים.</p>', 1],
   history: () => ['כל ההיסטוריה', (people().length > 1 ? fld('מי', seg('fw', [['', 'כולם'], ...order().map(m => [m.id, esc(m.name)])])) : '') + `<label class="f"><span>מטלה</span><select id="d-fr" data-f="fr"><option value="">כל המטלות</option>${names().map(x => `<option value="${esc(x.id)}" ${x.id === draft.fr ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}<option value="one" ${draft.fr === 'one' ? 'selected' : ''}>חד-פעמיות</option></select></label><div id="hist"></div>`]
 };
-const MORE_SAVE = {...FRIEND_SAVE, ...REMIND_SAVE, ...ALLOW_SAVE, ...TOGETHER_SAVE, ...EVENT_SAVE, ...ABOUT_SAVE};
+const MORE_SAVE = {...FRIEND_SAVE, ...REMIND_SAVE, ...ALLOW_SAVE, ...TOGETHER_SAVE, ...EVENT_SAVE, ...ABOUT_SAVE, ...ROOM_SAVE};
 function paintHist() {
   const l = sorted(logs).filter(x => (!draft.fw || x.who.includes(draft.fw)) && (!draft.fr || (draft.fr === 'one' ? x.kind !== 'chore' : x.choreId === draft.fr))), t = tally(l);
   let day = '', h = `<p class="note">${l.length} רישומים, ${people().map(m => `${esc(m.name)} ${ptsW(t.by[m.id] || 0)}`).join(', ')}</p>`;
@@ -336,7 +338,7 @@ const startOf = c => { const next = c.lastDone ? shift(c.lastDone, Math.max(1, N
 const newLog = (id, back) => ({type: 'log', ref: id || '', name: '', who: [me()?.id || people()[0]?.id], date: today(), points: chores.find(x => x.id === id)?.points || 1, back});
 
 async function save() {
-  if (draft.type === 'contact') return saveMessage(draft); if (draft.type === 'event') return saveEvent(draft);
+  if (draft.type === 'contact') return saveMessage(draft); if (draft.type === 'rooms') return saveRooms(draft); if (draft.type === 'event') return saveEvent(draft);
   const d = draft, bad = m => { d.err = m; paintSheet(); }, nm = clean(d.name), H = home.id;
   if (d.type === 'settings') {
     if (!adult() || await run(() => write(['homes'], () => api.update('homes', H, {name: clean(d.title) || 'הבית שלנו', taskPoints: Number(d.tp)})))) { close_(); toast('נשמר'); }
@@ -363,9 +365,9 @@ async function save() {
     if (d.type === 'item') await write(G1, () => api.update('groceries', d.id, {name: nm, qty: d.qty.trim(), note: d.note.trim(), cat: d.cat}));
     if (d.type === 'member') { const x = {name: nm, color: d.color, look: d.look, ...(more() && adult() && d.kind !== 'pet' ? {parent: d.role === 'parent', ...(d.id && memberOf(d.id).kind !== d.kind ? {kind: d.kind} : {})} : {})}; await write(['members'], () => d.id ? api.update('members', d.id, x) : api.insert('members', {...x, homeId: H, kind: d.kind, sort: members.length})); }
     if (d.type === 'chore') {
-      const x = {name: nm, icon: d.icon || guessIcon(nm), everyDays: Number(d.every), ...(six() ? {times: Number(d.every) === 1 ? Number(d.times) || 1 : 1} : {}), points: Number(d.points), room: d.room || guessRoom(nm), forWho: more() && d.own !== 'some' ? [] : d.forWho, ...(more() ? {rotate: d.own === 'turn' ? d.rotate : []} : {})};
+      const x = {name: nm, icon: d.icon || guessIcon(nm), everyDays: Number(d.every), ...(six() ? {times: Number(d.every) === 1 ? Number(d.times) || 1 : 1} : {}), points: Number(d.points), room: d.room || roomFor(nm), forWho: more() && d.own !== 'some' ? [] : d.forWho, ...(more() ? {rotate: d.own === 'turn' ? d.rotate : []} : {})};
       if (moved && d.start) x.baseDone = shift(d.start, -x.everyDays);
-      const parts = d.split ? d.areas.map(k => ({...x, name: `${nm.slice(0, 40)}, ${AREAS[k][0]}`, room: AREAS[k][1]})) : [x];
+      const parts = d.split ? d.areas.map(k => ({...x, name: `${nm.slice(0, 40)}, ${areas()[k][0]}`, room: areas()[k][1]})) : [x];
       await write(['chores'], async () => { const rest = d.id ? parts.slice(1) : parts; if (d.id) await api.update('chores', d.id, parts[0]); if (rest.length) await api.insert('chores', rest.map(p => ({...p, homeId: H, ...(d.split && d.id && !p.baseDone && first ? {baseDone: lastLog} : {})}))); });
     }
     if (d.type === 'log') {
@@ -391,7 +393,7 @@ async function del() {
 /* ---------- events ---------- */
 const grown = f => (...a) => adult() ? f(...a) : toast('מבוגר בבית יכול לשנות את זה');
 const ACT = {
-  ...FRIEND_ACT, ...REMIND_ACT, ...ALLOW_ACT, ...TOGETHER_ACT, ...EVENT_ACT, ...FUN_ACT, ...ABOUT_ACT,
+  ...FRIEND_ACT, ...REMIND_ACT, ...ALLOW_ACT, ...TOGETHER_ACT, ...EVENT_ACT, ...FUN_ACT, ...ABOUT_ACT, ...ROOM_ACT,
   tab: v => { const ks = tabs(), dir = Math.sign(ks.indexOf(tab) - ks.indexOf(v)); if (dir) setTimeout(() => calmMotion() || $('#' + v).animate([{opacity: 0, transform: `translateX(${dir * 46}px) scale(.985)`}, {opacity: 1, transform: 'none'}], {duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)'})); tab = v; pick = null; LS.set('chores.tab', v); render(); scrollTo(0, 0); if (v === 'score' && ready) loadFriends(); },
   room: v => { room = room === v ? null : v; pick = null; render(); if (room && innerWidth < 900) $('#list').scrollIntoView({behavior: calmMotion() ? 'auto' : 'smooth', block: 'center'}); },
   mine: v => { onlyMine = !!v; pick = null; render(); }, poke: (v, id) => folk.poke(id), kennel: (v, id) => folk.callHome(id),
@@ -414,10 +416,10 @@ const ACT = {
   copy: async () => { try { await navigator.clipboard.writeText(draft.url); close_(); toast('הקישור הועתק'); } catch { $('#dlg input[readonly]').select(); } },
   'add-log': (v, id) => open_(newLog(id, draft)), history: (v, id) => open_({type: 'history', fw: '', fr: id || '', max: 60, back: draft}), more: () => { draft.max += 60; paintHist(); },
   plus: () => tab === 'shop' ? $('#g-name').focus() : tab === 'events' ? ACT['new-event']('birthday') : ACT.kind('task'),
-  kind: grown(v => { const name = draft?.name || '', forWho = draft?.forWho || []; open_(v === 'log' ? {...newLog('', null), name} : v === 'chore' ? {type: 'chore', name, forWho, rotate: [], own: forWho.length ? 'some' : 'all', every: 7, points: 1, room: name ? guessRoom(name) : '', icon: name ? guessIcon(name) : '', times: 1, start: today(), areas: []} : {type: 'task', name, forWho}); }),
+  kind: grown(v => { const name = draft?.name || '', forWho = draft?.forWho || []; open_(v === 'log' ? {...newLog('', null), name} : v === 'chore' ? {type: 'chore', name, forWho, rotate: [], own: forWho.length ? 'some' : 'all', every: 7, points: 1, room: name ? roomFor(name) : '', icon: name ? guessIcon(name) : '', times: 1, start: today(), areas: []} : {type: 'task', name, forWho}); }),
   scene: () => { const d = draft, row = document.querySelector(`#list [data-act=chore][data-id="${CSS.escape(d.id)}"]`)?.closest('.row'); draft = null; paintSheet(); setTimeout(() => play(sceneOf(d), row), 220); },
   toggle: (v, id, n) => { const f = n.dataset.f; draft[f] = !v ? [] : draft[f].includes(v) ? draft[f].filter(x => x !== v) : [...draft[f], v]; paintSheet(); },
-  split: () => { draft.split = !draft.split; if (draft.split && !draft.areas.length) draft.areas = [AREAS[draft.room] ? draft.room : 'living']; paintSheet(); },
+  split: () => { draft.split = !draft.split; if (draft.split && !draft.areas.length) draft.areas = [areas()[draft.room] ? draft.room : Object.keys(areas())[0]]; paintSheet(); },
   step: v => { draft.every = Math.min(365, Math.max(1, Number(draft.every) + Number(v))); paintSheet(); },
   settings: () => { if (ready) open_({type: 'settings', title: home.name, tp: taskPts()}); },
   switch: v => { LS.set('habayit.home', v); location.reload(); }, newhome: () => { draft = null; paintSheet(); gate.show({view: 'home1', members: null, kind: '', title: '', made: null, picks: null}); },
@@ -450,7 +452,7 @@ document.addEventListener('input', e => {
   if (f === 'fr') paintHist();
   if (f === 'ref') { const c = chores.find(x => x.id === draft.ref); if (c) draft.points = c.points; paintSheet(); }
   if (f === 'name' && draft.type === 'chore' && !draft.id) {
-    if (!draft._room) draft.room = guessRoom(draft.name); if (!draft._icon) draft.icon = guessIcon(draft.name);
+    if (!draft._room) draft.room = roomFor(draft.name); if (!draft._icon) draft.icon = guessIcon(draft.name);
     for (const b of document.querySelectorAll('#dlg [data-f=room],#dlg [data-f=icon]')) b.setAttribute('aria-pressed', draft[b.dataset.f] === b.dataset.v);
   }
 });
@@ -481,7 +483,7 @@ async function boot() {
 const gateNow = x => { gated = true; gate.show(x); };
 (async () => {
   tab = TABS[LS.get('chores.tab')] ? LS.get('chores.tab') : 'home';
-  render(); opening();
+  applyRooms(storedRooms()); render(); opening();
   const cfg = window.HABAYIT || {}, demo = LS.get('habayit.mode') === 'demo' && !inviteCode() && !friendCode();
   if (!demo && !cfg.url) return gateNow({view: 'setup'});
   api = demo ? demoApi() : supabaseApi(cfg);

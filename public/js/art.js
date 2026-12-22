@@ -58,8 +58,9 @@ const guessIcon = n => ([[/שירות|אסל/,'🚽'],[/כביס/,'🧺'],[/מצ
 
 /* ---------- rooms ---------- */
 const ROOMS = {living:'סלון',kitchen:'מטבח',bed:'חדר שינה',bath:'מקלחת ושירותים',laundry:'כביסה',balcony:'צמחים ומרפסת'};
-const roomOf = c => ROOMS[c.room] ? c.room : guessRoom(c.name || '');
+const roomOf = c => ROOMS[c.room] ? c.room : roomFor(c.name || '');
 const guessRoom = n => /עציצ|צמח|השק|ייחור|פיקוס|מרפסת|גינה/.test(n) ? 'balcony' : /כביס|לקפל|גיהוץ/.test(n) ? 'laundry' : /מצע|מיט|ארון|שינה/.test(n) ? 'bed' : /שירות|אסל|מקלח|אמבט/.test(n) ? 'bath' : /מטבח|זבל|אשפה|קומקום|בישול|קטני|מקרר|תנור|כלים|סופר|קניות|כיור/.test(n) ? 'kitchen' : 'living';
+const roomFor = n => { const k = guessRoom(n); return ROOMS[k] ? k : ROOMS.living ? 'living' : Object.keys(ROOMS)[0]; };
 
 const RP = {
 living: ['<rect x="8" y="9" width="25" height="25" rx="2" class="glass"/><path d="M20.500 9v25M8 21.500h25" stroke="#fff" stroke-width="2"/><rect x="50" y="9" width="30" height="21" rx="2" fill="#fff"/><path d="M52 28l9-11 6 6 4-4 7 9z" fill="#2f8f83"/><circle cx="72" cy="15" r="2.500" fill="#ffb300"/><ellipse cx="60" cy="81" rx="40" ry="4" fill="#ffc93c"/><path d="M16 78V48" stroke="#5b3a4a" stroke-width="2.500"/><path d="M8 50h16l-4-12h-8z" fill="#ffd95a"/><rect x="36" y="42" width="58" height="26" rx="9" fill="#2a9fb8"/><rect x="31" y="54" width="68" height="20" rx="7" fill="#1d8299"/><path d="M38 74v5M92 74v5" stroke="#5b3a4a" stroke-width="3"/>',

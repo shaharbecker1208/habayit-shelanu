@@ -111,8 +111,8 @@ function fly(from, who, n, wait) {
 /* a clean copy of the house for the opening and the celebration */
 function tidyHouse(lamps) {
   const s = $('#house').cloneNode(true); s.removeAttribute('id'); s.removeAttribute('aria-label'); s.setAttribute('aria-hidden', 'true');
-  s.querySelectorAll('.bdg,.hit,.ground,.folk,.dim').forEach(n => n.remove()); s.setAttribute('viewBox', '0 0 360 282');
-  s.insertAdjacentHTML('afterbegin', '<ellipse cx="180" cy="274" rx="168" ry="8" fill="#1d1d1f" opacity=".13"/>');
+  s.querySelectorAll('.bdg,.hit,.ground,.folk,.dim').forEach(n => n.remove()); s.setAttribute('viewBox', houseBox(GEO));
+  s.insertAdjacentHTML('afterbegin', `<ellipse cx="180" cy="274" rx="${GEO.frames.at(-1)[2] / 2 - 1}" ry="8" fill="#1d1d1f" opacity=".13"/>`);
   s.querySelectorAll('[role]').forEach(n => { for (const a of ['role', 'tabindex', 'data-act', 'aria-label', 'aria-pressed', 'id']) n.removeAttribute(a); n.classList.remove('due'); });
   s.querySelectorAll('text').forEach(n => n.remove());
   if (lamps) s.querySelectorAll('.room').forEach((n, i) => { const r = document.createElementNS('http://www.w3.org/2000/svg', 'rect'); r.setAttribute('width', 106); r.setAttribute('height', 86); r.setAttribute('class', 'lamp'); r.style.animationDelay = `${180 + [3, 0, 4, 1, 5, 2][i] * 130}ms`; n.append(r); });
@@ -134,10 +134,10 @@ function opening(skip) {
     sp.insertAdjacentHTML('beforeend', `<div class="s-bub">${many(14, i => `<i class="b1" style="--c:${['#8fd8f7', '#ff9db5', '#ffd76b', '#a8e0b8', '#c9bffa'][i % 5]};--z:${rnd(18, 64) | 0}px;left:${(i % 2 ? rnd(-4, 15) : rnd(80, 96)).toFixed(1)}%;--t:${rnd(3.2, 5.4).toFixed(2)}s;--w:${rnd(0, 1.8).toFixed(2)}s"></i>`).join('')}</div>`);
     s.animate([{transform: 'translateY(-70vh) rotate(-5deg)'}, {transform: 'translateY(0) scale(1.06,.93)', offset: .55, easing: 'ease-out'}, {transform: 'translateY(-12px) scale(.98,1.03)', offset: .75, easing: 'ease-in'}, {transform: 'none'}], {duration: 850, easing: 'cubic-bezier(.5,0,.9,.6)', fill: 'backwards'});
     const rooms = [...s.querySelectorAll('.room')], xs = Object.values(POS); rooms.forEach(r => r.classList.add('due'));
-    s.insertAdjacentHTML('afterbegin', '<clipPath id="s-in"><rect x="15" y="76" width="330" height="180"/></clipPath>');
+    s.insertAdjacentHTML('afterbegin', '<clipPath id="s-in">' + GEO.frames.map(([x, y, w, h]) => `<rect x="${x + 4}" y="${y + 4}" width="${w - 8}" height="${h - 8}"/>`).join('') + '</clipPath>');
     const foam = put('s-foam', `<g>${many(34, i => `<circle cx="${(i % 4) * 17 + rnd(-7, 7) | 0}" cy="${76 + i * 5.5 | 0}" r="${rnd(12, 23) | 0}" fill="${['#fff', '#f1fbff', '#dff4ff'][i % 3]}"/>`).join('')}${many(9, i => `<circle cx="${rnd(-26, 78) | 0}" cy="${88 + i * 19}" r="${rnd(4, 8) | 0}" fill="#bfe9fb" stroke="#fff" stroke-width="1.500"/>`).join('')}</g>`); foam.setAttribute('clip-path', 'url(#s-in)');
     foam.firstChild.animate([{transform: 'translateX(400px)'}, {transform: 'translateX(-110px)'}], {duration: 1250, delay: 1350, fill: 'both', easing: 'cubic-bezier(.4,.1,.6,.9)'});
-    rooms.forEach((r, i) => at(1350 + [900, 640, 380][[17, 127, 237].indexOf(xs[i][0])], () => { r.classList.remove('due'); r.classList.add('just'); put('s-star', `<g transform="translate(${xs[i][0] + 80} ${xs[i][1] + 22})"><path d="M0-13Q1.500-1.500 13 0 1.500 1.500 0 13-1.500 1.500-13 0-1.500-1.500 0-13z" fill="#fff"/></g><g transform="translate(${xs[i][0] + 26} ${xs[i][1] + 40}) scale(.6)"><path d="M0-13Q1.500-1.500 13 0 1.500 1.500 0 13-1.500 1.500-13 0-1.500-1.500 0-13z" fill="#fff3b0"/></g>`); }));
+    rooms.forEach((r, i) => at(1350 + 900 - (xs[i][0] - 17) / 220 * 520, () => { r.classList.remove('due'); r.classList.add('just'); put('s-star', `<g transform="translate(${xs[i][0] + 80} ${xs[i][1] + 22})"><path d="M0-13Q1.500-1.500 13 0 1.500 1.500 0 13-1.500 1.500-13 0-1.500-1.500 0-13z" fill="#fff"/></g><g transform="translate(${xs[i][0] + 26} ${xs[i][1] + 40}) scale(.6)"><path d="M0-13Q1.500-1.500 13 0 1.500 1.500 0 13-1.500 1.500-13 0-1.500-1.500 0-13z" fill="#fff3b0"/></g>`); }));
   }
   at(calm ? 0 : 2250, () => { const l = ready ? living() : []; fam.innerHTML = familySvg(!calm, l.length ? l.slice(0, 7) : CAST); });
   const t0 = performance.now();

@@ -448,3 +448,9 @@ textarea{width:100%;border-radius:16px;border:1.5px solid var(--line);background
 
 /* ---------- the yard ---------- */
 .fence{fill:light-dark(#fff,#5f8579)}#yard .hit{stroke-width:0}#yard .knl:focus-visible .hit{stroke-width:3}:root[data-part=night] .knl{filter:brightness(.82)}
+
+/* ---------- arranging the house ---------- */
+.rn{list-style:none;font:600 15px/1.2 var(--h);color:#1d1d1fb8;padding:10px 0 0}
+.arr{width:min(100%,430px);height:auto;margin:6px auto 4px;user-select:none;-webkit-user-select:none}.rmv{cursor:grab;touch-action:none;outline:none}.rmv .sel{fill:none;stroke:transparent;stroke-width:4}
+.rmv[aria-pressed=true] .sel{stroke:#1d1d1f}.rmv:focus-visible .sel{stroke:#1d1d1f}.rmv.ovr .sel{stroke:#ffc21f;stroke-width:5}.rmv.drg{cursor:grabbing;filter:drop-shadow(0 6px 8px #0005)}.arr.swp .rmv:not([aria-pressed=true]) .sel{stroke:#ffc21f;stroke-dasharray:7 5}
+.rmp{background:var(--card);border-radius:16px;padding:2px 14px 14px;margin-top:12px}.rmp .btn.q{background:var(--soft)}
