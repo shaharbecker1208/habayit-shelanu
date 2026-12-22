@@ -8,7 +8,7 @@ async function loadTogether() {
 const isParent = () => adult() && (me().parent || !people().some(m => m.parent));
 const roleOf = m => m.kind === 'adult' && m.parent ? 'הורה' : KIND[m.kind];
 const waiting = l => !!l.waitingSince && Date.now() - new Date(l.waitingSince) < 864e5;
-const face = m => `<svg class="face" viewBox="-10.500 -43 21 21" aria-hidden="true"><circle cy="-32.500" r="10.500" fill="${colorOf(m.id)}" opacity=".28"/>${m.kind === 'pet' ? '' : personArt(m)}</svg>`;
+const face = m => `<svg class="face" viewBox="-90 -90 180 180" aria-hidden="true"><circle r="90" fill="${colorOf(m.id)}" opacity=".28"/>${bust(m)}</svg>`;
 const faces = w => `<span class="faces">${w.map(memberOf).filter(Boolean).slice(0, 3).map(face).join('')}</span>`;
 
 /* ---------- the jar ---------- */

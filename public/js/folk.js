@@ -1,54 +1,3 @@
-/* ---------- little people and pets ----------
-   Drawn with their feet at 0,0, facing right. A member's `look` holds the choices; clothes use the member's colour. */
-const SKIN = ['#ffe0c7', '#f7c9a3', '#e0a878', '#bb7d50', '#8a5636', '#5d3a26'];
-const HAIR = ['#2b1d1a', '#5a3825', '#a0652f', '#e3b25a', '#c2492b', '#a9a6ad', '#6d4bd8'];
-const FUR = ['#c98b4a', '#f2dfc2', '#6b4a35', '#2f2b33', '#ffffff', '#e8903c', '#9a9aa6'];
-const HAIRS = {short: 'קצר', curly: 'מתולתל', long: 'ארוך', pony: 'קוקו', bun: 'גולגול', bald: 'קירח', scarf: 'מטפחת'};
-const EXTRAS = {none: 'בלי', glasses: 'משקפיים', beard: 'זקן', kippa: 'כיפה', hat: 'כובע'};
-const PETS = {dog: 'כלב', cat: 'חתול', rabbit: 'ארנב', bird: 'ציפור'};
-const lookOf = m => ({skin: SKIN[1], hair: 'short', hairColor: HAIR[1], extra: 'none', pet: 'dog', fur: FUR[0], ...m.look});
-const safe = (c, d) => /^#[0-9a-f]{6}$/i.test(c || '') ? c : d;
-
-function hairOf(l, back) {
-  const c = safe(l.hairColor, HAIR[1]);
-  if (back) return {long: `<path d="M-8-33q0-9 8-9t8 9l1 14H-9z" fill="${c}"/>`, pony: `<path d="M-6-37q-9 0-8 12 3 2 5-1 0-6 4-7z" fill="${c}"/>`, bun: `<circle cx="-3" cy="-43" r="4" fill="${c}"/>`, scarf: `<path d="M-8.500-33q0-9.500 8.500-9.500t8.500 9.500l-2 9H-9z" fill="${c}"/>`}[l.hair] || '';
-  const cap = `<path d="M-7.600-32q-1.500-10 7.600-10t7.600 9q-3-4-7-4.200-5 0-6 1.700z" fill="${c}"/>`;
-  return {bald: '', curly: `<g fill="${c}"><circle cx="-6" cy="-37" r="3.600"/><circle cx="-2" cy="-40.500" r="4"/><circle cx="3.500" cy="-40" r="3.800"/><circle cx="6.500" cy="-36.500" r="2.800"/><circle cx="-7.300" cy="-33" r="2.600"/></g>`, scarf: `<path d="M-8-31q-1-11.500 8-11.500T8-33q-4-4-8-4-5 0-8 6z" fill="${c}"/><path d="M-7-35q7-5 14 0" stroke="#ffffff70" stroke-width="1.200" fill="none"/>`}[l.hair] ?? cap;
-}
-function personArt(m) {
-  const l = lookOf(m), s = safe(l.skin, SKIN[1]), c = safe(m.color, '#0ea5e9'), h = safe(l.hairColor, HAIR[1]);
-  return `<ellipse rx="8" ry="1.800" fill="#000" opacity=".16"/>
-  <g class="fl2"><g class="ar2"><path d="M4-23.500q3 3 3.200 9" stroke="${c}" stroke-width="4" stroke-linecap="round" fill="none"/><circle cx="7.200" cy="-13" r="2" fill="${s}"/></g>
-  <g class="lg1"><path d="M-2.600-11v9" stroke="#3b4a6b" stroke-width="4.400" stroke-linecap="round"/><path d="M-3.500-1h4" stroke="#2b2433" stroke-width="2.800" stroke-linecap="round"/></g>
-  <g class="lg2"><path d="M2.600-11v9" stroke="#46587e" stroke-width="4.400" stroke-linecap="round"/><path d="M2-1h4" stroke="#2b2433" stroke-width="2.800" stroke-linecap="round"/></g>
-  <g class="bd">${hairOf(l, true)}<path d="M-6.200-20q0-5.500 6.200-5.500t6.200 5.500v9q0 1.500-1.500 1.500h-9.400q-1.500 0-1.500-1.500z" fill="${c}"/><path d="M-6.200-14h12.400" stroke="#ffffff66" stroke-width="1.800"/>
-  <circle cy="-32" r="7.600" fill="${s}"/><circle cx="-7.200" cy="-31" r="1.500" fill="${s}"/>${l.extra === 'beard' ? `<path d="M-6.500-31q0 7.500 7 7.500t6.500-7.500q-3 2.500-6.500 2.500t-7-2.500z" fill="${h}"/>` : ''}
-  <g class="eye" fill="#241a22"><circle cx="0" cy="-32.500" r="1.050"/><circle cx="4.600" cy="-32.500" r="1.050"/></g><path d="M.5-28.600q2 1.700 4 0" stroke="#8a3b33" stroke-width="1.100" fill="none" stroke-linecap="round"/><circle cx="-1.800" cy="-29.800" r="1.300" fill="#ff6f61" opacity=".35"/>
-  ${hairOf(l)}${l.extra === 'glasses' ? '<g fill="#ffffff55" stroke="#241a22" stroke-width=".9"><circle cy="-32.500" r="2.300"/><circle cx="5" cy="-32.500" r="2.300"/></g>' : l.extra === 'kippa' ? `<path d="M-6-38.500q5-5.500 9-3.200-4 .5-9 3.200z" fill="${c}" stroke="#ffffff90" stroke-width=".7"/>` : l.extra === 'hat' ? `<path d="M-8-35.500q0-8.500 8-8.500t7.600 8z" fill="${c}"/><path d="M3-36.500h9" stroke="${c}" stroke-width="2.600" stroke-linecap="round"/>` : ''}</g>
-  <g class="ar1"><path d="M-4-23.500q-2.500 3-2.600 9" stroke="${c}" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M-4-23.500q-2.500 3-2.600 9" stroke="#00000018" stroke-width="4" stroke-linecap="round" fill="none"/><circle cx="-6.600" cy="-13" r="2" fill="${s}"/>
-  <g class="prop"><path d="M-9-26L-4 1" stroke="#c98b4a" stroke-width="1.700" stroke-linecap="round"/><path d="M-8 0l8-1 2 7-11 1z" fill="#ffc93c"/></g></g></g>`;
-}
-function petArt(m) {
-  const l = lookOf(m), f = safe(l.fur, FUR[0]), c = safe(m.color, '#f43f8e'), leg = '<path d="M0-5v4" stroke-width="3" stroke-linecap="round"/>', st = `stroke="${f}"`, line = f === '#ffffff' ? 'stroke="#cfcad6" stroke-width=".7"' : '';
-  const legs = `<g ${st}><g class="lg1"><path d="M-6-5v4" stroke-width="3" stroke-linecap="round"/></g><g class="lg2"><path d="M-3-5v4" stroke-width="3" stroke-linecap="round"/></g><g class="lg2"><path d="M4-5v4" stroke-width="3" stroke-linecap="round"/></g><g class="lg1"><path d="M7-5v4" stroke-width="3" stroke-linecap="round"/></g></g>`;
-  const face = (x, y) => `<circle class="eye" cx="${x}" cy="${y}" r="1" fill="${f === '#2f2b33' ? '#fff' : '#241a22'}"/>`;
-  const sh = '<ellipse rx="10" ry="1.600" fill="#000" opacity=".16"/>';
-  return sh + '<g class="fl2">' + ({
-    dog: `<g class="tail"><path d="M-9-10q-5-2-5-7" ${st} stroke-width="3" fill="none" stroke-linecap="round"/></g>${legs}<rect x="-10" y="-12.500" width="19" height="8.500" rx="4.200" fill="${f}" ${line}/><circle cx="10" cy="-15" r="5.600" fill="${f}" ${line}/><rect x="11" y="-15" width="7.500" height="4.800" rx="2.400" fill="${f}" ${line}/><circle cx="18" cy="-14" r="1.300" fill="#241a22"/><path d="M6.500-19.500q-4 2-2.500 8 3 0 4-4z" fill="#00000040"/><path d="M5.500-10.500l6 1.500" stroke="${c}" stroke-width="2.200" stroke-linecap="round"/>${face(11.5, -16.2)}`,
-    cat: `<g class="tail"><path d="M-9-9q-7-1-5-11" ${st} stroke-width="2.600" fill="none" stroke-linecap="round"/></g>${legs}<rect x="-10" y="-12" width="18" height="7.500" rx="3.800" fill="${f}" ${line}/><path d="M4.500-18l0-6 4 3h3l4-3v6z" fill="${f}" ${line}/><circle cx="10" cy="-15.500" r="5.500" fill="${f}" ${line}/><path d="M6-10.500q4 2 7.500.500" stroke="${c}" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M13-14l5-1M13-13l5 .5" stroke="#8c8296" stroke-width=".7"/>${face(9, -16)}${face(13, -16)}<circle cx="11.500" cy="-13.800" r=".8" fill="#ff8fa3"/>`,
-    rabbit: `<circle cx="-8" cy="-6" r="2.600" fill="#fff" ${line}/><g ${st}><g class="lg1"><path d="M-5-2h5" stroke-width="3" stroke-linecap="round"/></g><g class="lg2"><path d="M4-4v3" stroke-width="2.800" stroke-linecap="round"/></g></g><ellipse cx="-1" cy="-7" rx="7.500" ry="6" fill="${f}" ${line}/><path d="M5-16q-4-10-.5-11.500 3 1 3 11zM8.500-16q0-10 3-10.500 2.500 2-.5 11z" fill="${f}" ${line}/><circle cx="7.500" cy="-12.500" r="5" fill="${f}" ${line}/><path d="M3.500-8.500q3 2 6 1" stroke="${c}" stroke-width="2" fill="none" stroke-linecap="round"/>${face(9, -13.5)}`,
-    bird: `<g class="tail"><path d="M-6-8l-7-2 2 5z" fill="${c}"/></g><g stroke="#e8903c" stroke-width="1.300" stroke-linecap="round"><g class="lg1"><path d="M-1-4v4h2"/></g><g class="lg2"><path d="M2-4v4h2"/></g></g><ellipse cy="-8" rx="7" ry="5.500" fill="${f}" ${line}/><circle cx="5" cy="-13" r="4.300" fill="${f}" ${line}/><path d="M9-13.500l4.500 1.500L9-11z" fill="#e8903c"/><path d="M-4-9q4-3 6 0-1 4-6 3z" fill="${c}"/>${face(6, -14)}`
-  }[l.pet] || '') + '</g>';
-}
-const sizeOf = m => m.kind === 'child' ? .74 : 1;
-const figure = m => m.kind === 'pet' ? petArt(m) : `<g transform="scale(${sizeOf(m)})">${personArt(m)}</g>`;
-const portrait = (m, cls = '') => `<svg class="${cls}" viewBox="${m.kind === 'pet' ? '-20 -30 44 36' : '-15 -47 30 50'}" aria-hidden="true"><g class="pn">${figure(m)}</g></svg>`;
-function familySvg(cheer, list = living(), min = 230) {
-  const w = m => m.kind === 'pet' ? 36 : m.kind === 'child' ? 24 : 28; let x = 0;
-  const g = list.map(m => { x += w(m); return `<g class="pn ${cheer ? 'jump' : ''}" style="transform:translate(${x - w(m) / 2}px,0)"><g style="animation-delay:-${(x * 7) % 360}ms">${figure(m)}</g></g>`; }).join('');
-  return `<svg class="family" viewBox="${Math.min(0, (x - min) / 2)} -56 ${Math.max(min, x)} 60" aria-hidden="true">${g}</svg>`;
-}
-
 /* ---------- small talk: they chat in little drawings, never in words (each drawing sits around 0,0, about 18 across) ---------- */
 const PIC = {
   heart: '<path d="M0 7C-11-1-7-8-3-7-1-7 0-5 0-4 0-5 1-7 3-7 7-8 11-1 0 7z" fill="#f43f5e"/>',
@@ -71,7 +20,7 @@ const PIC = {
   ask: '<path d="M-3.500-4a3.500 3.500 0 1 1 5 3.200Q0 0 0 2.500" fill="none" stroke="#5c6b8a" stroke-width="2.400" stroke-linecap="round"/><circle cy="6.500" r="1.600" fill="#5c6b8a"/>'
 };
 const TALKS = [['pizza', 'heart', 'pizza', 'laugh'], ['sock', 'ask', 'sock', 'laugh'], ['note', 'note', 'star'], ['coffee', 'heart', 'coffee'], ['bulb', 'ask', 'gift', 'heart'], ['flower', 'heart', 'laugh'], ['cake', 'star', 'cake', 'laugh'], ['ball', 'ask', 'ball', 'star'], ['laugh', 'laugh', 'heart']];
-const PET_TALK = {dog: ['bone', 'ball'], cat: ['fish', 'heart'], rabbit: ['carrot', 'heart'], bird: ['note', 'sun']};
+const PET_TALK = {dog: ['bone', 'ball'], cat: ['fish', 'heart'], rabbit: ['carrot', 'heart'], bird: ['note', 'sun'], hamster: ['carrot', 'heart'], turtle: ['carrot', 'sun'], fish: ['heart', 'note']};
 
 /* ---------- life in the house: every few seconds each of them decides what to do ---------- */
 const folk = {
@@ -87,7 +36,7 @@ const folk = {
     this.key = key;
     if (!g) { g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.setAttribute('class', 'folkers folk'); h.append(g); }
     for (const id of [...this.at.keys()]) if (!list.some(m => m.id === id)) this.at.delete(id);
-    g.innerHTML = list.map(m => `<g class="pn" id="pn-${esc(m.id)}" data-act="poke" data-id="${esc(m.id)}" role="button" tabindex="0" aria-label="${esc(m.name)}"><g class="up"><rect x="-10" y="${m.kind === 'pet' ? -26 : -42}" width="22" height="${m.kind === 'pet' ? 28 : 44}" fill="transparent"/><g class="fl">${figure(m)}</g></g><g class="nap" style="display:none"></g></g>`).join('') + '<g class="chat" aria-hidden="true"></g><g class="saying"></g>'; if (this.chatting) this.hush();
+    g.innerHTML = list.map(m => `<g class="pn" id="pn-${esc(m.id)}" data-act="poke" data-id="${esc(m.id)}" role="button" tabindex="0" aria-label="${esc(m.name)}"><g class="up"><rect x="-10" y="${m.kind === 'pet' ? -26 : -47}" width="22" height="${m.kind === 'pet' ? 28 : 49}" fill="transparent"/><g class="fl">${figure(m)}</g></g><g class="nap" style="display:none"></g></g>`).join('') + '<g class="chat" aria-hidden="true"></g><g class="saying"></g>'; if (this.chatting) this.hush();
     list.forEach((m, i) => { const s = this.at.get(m.id) || {room: Object.keys(POS)[(i * 2 + 5) % 6], x: 26 + i * 17 % 60}; s.nap = null; this.at.set(m.id, s); this.place(m.id, 0); });
     this.list = list; this.settle();
     clearTimeout(this.timer); this.timer = setTimeout(() => this.tick(), 900);
@@ -131,7 +80,7 @@ const folk = {
       const inBed = bed < 2, i = inBed ? bed++ : sofa++, k = sizeOf(m), l = lookOf(m);
       const f = inBed ? -1 : i - 2, onFloor = f >= 0; s.room = inBed ? 'bed' : onFloor ? ['living', 'laundry', 'kitchen', 'bath', 'bed'][f % 5] : 'living'; s.x = inBed ? 29 : onFloor ? 20 + (f / 5 | 0) % 2 * 46 : 44 + i % 2 * 34; this.place(m.id, 0);
       const y = inBed ? -26 - (1 - i) * 7 : onFloor ? -7 : -24, w = inBed ? 52 : 22;
-      z.innerHTML = `<g transform="translate(0,${y})"><g transform="rotate(-90) translate(0,${32 * k}) scale(${k * .82})"><circle cy="-32" r="7.600" fill="${safe(l.skin, SKIN[1])}"/>${hairOf(l)}<path d="M-1-32.500h2.200M4-32.500h2.200" stroke="#241a22" stroke-width="1"/></g></g><rect x="${inBed ? 8 : 6}" y="${y - 3}" width="${w}" height="${inBed ? 13 : 12}" rx="5" fill="${safe(m.color, '#0ea5e9')}"/><path d="M${inBed ? 14 : 11} ${y - 2}v11" stroke="#ffffff80" stroke-width="2.500"/>${Z(0, y - 10)}`;
+      z.innerHTML = `<g transform="translate(0,${y})"><g transform="rotate(-90) scale(${k})"><g transform="scale(${m.kind === 'child' ? .165 : .135})">${headArt({...l, hat: 'none', glasses: 'none'}, safe(m.color, '#0ea5e9'), true).join('')}</g></g></g><rect x="${inBed ? 8 : 6}" y="${y - 3}" width="${w}" height="${inBed ? 13 : 12}" rx="5" fill="${safe(m.color, '#0ea5e9')}"/><path d="M${inBed ? 14 : 11} ${y - 2}v11" stroke="#ffffff80" stroke-width="2.500"/>${Z(0, y - 10)}`;
     }
     this.dim();
   },
@@ -183,7 +132,7 @@ const folk = {
   },
   picture(m, k) {
     const g = $('#house .chat'), s = this.at.get(m.id); if (!g) return;
-    const px = POS[s.room][0] + s.x, x = Math.max(20, Math.min(340, px)), top = POS[s.room][1] + this.FLOOR - (m.kind === 'pet' ? 28 : 44 * sizeOf(m)), y = top - 17, col = safe(m.color, '#0ea5e9');
+    const px = POS[s.room][0] + s.x, x = Math.max(20, Math.min(340, px)), top = POS[s.room][1] + this.FLOOR - (m.kind === 'pet' ? 28 : 53 * sizeOf(m)), y = top - 17, col = safe(m.color, '#0ea5e9');
     const pic = k[0] === '=' ? `<g transform="translate(-9,-9) scale(.75)" fill="none" stroke="#1d1d1f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${P[k.slice(1)] || ''}</g>` : PIC[k];
     g.innerHTML = `<g class="say pic"><rect x="${x - 16}" y="${y - 13}" width="32" height="26" rx="12" stroke="${col}" stroke-width="1.500"/><path d="M${px - 4} ${y + 12.200}h8l-4 6z" fill="#fff" stroke="${col}" stroke-width="1.500" stroke-linejoin="round"/><path d="M${px - 3.200} ${y + 11.800}h6.400" stroke="#fff" stroke-width="2.400"/><g transform="translate(${x},${y})">${pic}</g></g>`;
   },
@@ -197,7 +146,7 @@ const folk = {
     for (const id of ids) {
       const s = this.at.get(id); if (!s || !this.el(id)) continue;
       s.awake = Date.now() + 90000; if (s.nap) { this.settle(); }
-      s.busy = Date.now() + 6000; const go = () => { this.mode(id, 'jump'); clearTimeout(s.t); s.t = setTimeout(() => this.mode(id, ''), 2600); };
+      s.busy = Date.now() + 6000; const go = () => { this.mode(id, 'jump d-' + danceOf(memberOf(id))); clearTimeout(s.t); s.t = setTimeout(() => this.mode(id, ''), 2600); };
       room && room !== s.room ? this.goto(id, room, go) : go();
     }
   },
@@ -206,9 +155,9 @@ const folk = {
     if (this.chatting) this.hush();
     if (s.nap) { s.awake = Date.now() + 20000; this.settle(); }
     const n = openCount(), due = this.dueRooms(), mine = chores.filter(c => c.forWho.includes(id) && stat(c).due).length;
-    const say = m.kind === 'pet' ? one({dog: ['הב!', 'טיול?', 'הב הב!'], cat: ['מיאו', 'אני הבוס כאן', 'פררר'], rabbit: ['גזר?', 'הופ!'], bird: ['ציוץ!', 'טוויט']}[lookOf(m).pet] || ['!'])
+    const say = m.kind === 'pet' ? one({dog: ['הב!', 'טיול?', 'הב הב!'], cat: ['מיאו', 'אני הבוס כאן', 'פררר'], rabbit: ['גזר?', 'הופ!'], bird: ['ציוץ!', 'טוויט'], hamster: ['נום נום', 'מי ראה את הגלגל?'], turtle: ['לאט לאט', 'אני בדרך…'], fish: ['בלופ', 'המים מעולים']}[lookOf(m).pet] || ['!'])
       : mine ? (mine === 1 ? 'מטלה אחת שלי מחכה' : `${mine} מטלות שלי מחכות`) : !n ? one(['איזה בית מבריק!', 'עכשיו נחים', 'כל הכבוד לנו']) : one([`אני ${m.name}!`, n === 1 ? 'נשאר רק דבר אחד' : `נשארו ${n}, קטן עלינו`, ...(due.length ? [`מי בא איתי ל${ROOMS[due[0]]}?`] : [])]);
-    const g = $('#house .saying'), w = say.length * 6.4 + 18, px = POS[s.room][0] + s.x, x = Math.max(4, Math.min(356 - w, px - w / 2)), y = POS[s.room][1] + this.FLOOR - (m.kind === 'pet' ? 28 : 44 * sizeOf(m)) - 26;
+    const g = $('#house .saying'), w = say.length * 6.4 + 18, px = POS[s.room][0] + s.x, x = Math.max(4, Math.min(356 - w, px - w / 2)), y = POS[s.room][1] + this.FLOOR - (m.kind === 'pet' ? 28 : 53 * sizeOf(m)) - 26;
     g.innerHTML = `<g class="say"><rect x="${x}" y="${y}" width="${w}" height="21" rx="10.500"/><path d="M${px - 4} ${y + 20}h8l-4 6z" fill="#fff"/><text x="${x + w / 2}" y="${y + 14.500}" direction="rtl">${esc(say)}</text></g>`;
     s.busy = Date.now() + 2600; this.mode(id, m.kind === 'pet' ? 'jump' : 'wave'); clearTimeout(s.t); s.t = setTimeout(() => this.mode(id, ''), 1700);
     clearTimeout(this.sayT); this.sayT = setTimeout(() => g.innerHTML = '', 2600);
