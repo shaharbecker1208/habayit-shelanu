@@ -22,6 +22,7 @@ The sign-in page also offers a trial mode that keeps everything in the browser.
 - `public/js/friends.js`: friend homes
 - `public/js/allowance.js`: allowance, marked as coming soon. No money moves
 - `public/js/together.js`: the shared jar and prize, warm words, parents, the end-of-week pages
+- `public/js/moments.js`: what just happened, said by a bubble or across a scene, and the undo bubble
 - `public/js/remind.js`: reminders, notifications, team bonus. `public/sw.js` shows them, `api/push.mjs` sends them
 - `public/js/folk.js`: characters, pets and the sky
 - `public/js/scenes.js`: opening screen and chore animations

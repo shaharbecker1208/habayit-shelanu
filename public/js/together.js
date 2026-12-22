@@ -57,11 +57,11 @@ async function saveTogether(d) {
   if (d.type === 'words') { if (await run(() => write(['homes'], () => api.update('homes', home.id, {kudosFirst: d.mode === '1'})))) { close_(); toast('נשמר'); } return; }
   if (d.type === 'almost') { if (await run(() => write(DONE, () => api.almost(d.id, clean(d.text))))) { close_(); toast('חזר לרשימה, עם מילה טובה'); } return; }
   const t = clean(d.title); if (!t) { d.err = 'מה יהיה הפרס?'; return paintSheet(); }
-  await run(async () => { const start = adult() && !prizeNow(), id = await api.suggestPrize(home.id, t, d.pic, Number(d.goal)); if (start) await api.startPrize(id, Number(d.goal)); await loadTogether(); close_(); toast(start ? `אוספים ל״${t}״` : 'הרעיון נוסף'); });
+  await run(async () => { const start = adult() && !prizeNow(), id = await api.suggestPrize(home.id, t, d.pic, Number(d.goal)); if (start) await api.startPrize(id, Number(d.goal)); await loadTogether(); close_(); start ? toast(t, null, {scene: 'bubbles', sub: people().length > 1 ? 'אוספים לזה ביחד' : 'מתחילים לאסוף'}) : toast('הרעיון נוסף'); });
 }
 const TOGETHER_ACT = {
   prize: () => open_({type: 'prize', title: '', pic: 'gift', goal: 60, back: draft}), words: () => open_({type: 'words', mode: home.kudosFirst ? '1' : '0', back: draft}),
-  'start-prize': (v, id) => run(async () => { const p = prizes.find(x => x.id === id); await api.startPrize(id, p.goal); await loadTogether(); close_(); toast(`אוספים ל״${p.title}״`); }),
+  'start-prize': (v, id) => run(async () => { const p = prizes.find(x => x.id === id); await api.startPrize(id, p.goal); await loadTogether(); close_(); toast(p.title, null, {scene: 'bubbles', sub: people().length > 1 ? 'אוספים לזה ביחד' : 'מתחילים לאסוף'}); }),
   'drop-prize': (v, id) => { const p = prizes.find(x => x.id === id); if (p.startedAt && draft.sure !== id) { draft.sure = id; return paintSheet(); } return run(async () => { await api.dropPrize(id); draft.sure = null; await loadTogether(); }); },
   'open-prize': (v, id) => run(async () => { const p = prizes.find(x => x.id === id), art = jarSvg(p, true); await api.openPrize(id); party(art, p.title, people().length > 1 ? 'מילאתם את הצנצנת ביחד. מגיע לכם!' : 'הצנצנת מלאה. מגיע לך!'); await loadTogether(); }),
   say: (v, id) => open_({type: 'say', id}), almost: (v, id) => open_({type: 'almost', id, text: ''}),

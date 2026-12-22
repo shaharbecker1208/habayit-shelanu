@@ -188,7 +188,7 @@ function paintScore() {
   const wk = many(8, i => { const f = shift(weekStart(), (i - 7) * 7), t = shift(f, 7); return {f, ...tally(logs.filter(l => l.date >= f && l.date < t))}; }), max = Math.max(1, ...wk.map(w => w.sum));
   const per = `<div class="txt" role="group" aria-label="תקופה">${[['week', 'השבוע'], ['month', 'החודש'], ['all', 'מההתחלה']].map(([k, l]) => `<button data-act="per" data-v="${k}" data-k="${k}" aria-pressed="${period === k}">${l}</button>`).join('')}</div>`;
   set('#score-list', `${P.length < 2 ? '' : `<section class="sec"><div class="lh"><h2>כולנו</h2>${per}</div><div class="who n${Math.min(P.length, 5)}">${P.map(m => `<div>${face(m)}<b>${s.by[m.id] || 0}</b><span>${esc(m.name)}</span></div>`).join('')}</div></section>`}
-  ${logs.length ? `<button class="wkb" data-act="recap"><svg viewBox="0 0 106 60" aria-hidden="true"><path d="M53 4L98 30H8z" fill="#e5432a"/><rect x="16" y="30" width="74" height="30" fill="#fff"/><rect x="24" y="38" width="16" height="14" fill="#ffd23f"/><rect x="66" y="38" width="16" height="14" fill="#ffd23f"/><rect x="46" y="38" width="13" height="22" fill="#d9965b"/></svg><span><b>איך היה השבוע?</b>${P.length > 1 ? 'רגע טוב אחד על כל אחד בבית' : 'כל מה שעשית לבית שלך'}</span></button>` : ''}
+  ${logs.length ? `<button class="wkb" data-act="recap"><svg viewBox="0 0 106 60" aria-hidden="true"><path d="M53 4L98 30H8z" fill="#e5432a"/><rect x="16" y="30" width="74" height="30" fill="#fff"/><rect x="24" y="38" width="16" height="14" fill="#ffd23f"/><rect x="66" y="38" width="16" height="14" fill="#ffd23f"/><rect x="46" y="38" width="13" height="22" fill="#d9965b"/></svg><span><b>איך היה השבוע?</b>${P.length > 1 ? 'רגע טוב על כל אחד' : 'כל מה שעשית לבית שלך'}</span></button>` : ''}
   ${teamSection()}${friends?.length ? friendsSection() : ''}
   <section class="sec"><h2>שבוע אחרי שבוע</h2><div class="weeks">${wk.map((w, i) => `<div class="wk"><div><em>${w.sum || ''}</em><i style="height:${w.sum / max * 78}%">${P.map(m => w.by[m.id] ? `<b style="flex:${w.by[m.id]};${bg([m.id])}"></b>` : '').join('')}</i></div>${i === 7 ? 'השבוע' : `${parse(w.f).getDate()}.${parse(w.f).getMonth() + 1}`}</div>`).join('')}</div></section>
   ${list.length && P.length > 1 ? `<section class="sec"><h2>מי עושה מה</h2>${list.map(o => `<div class="wd"><b>${esc(o.n)}</b><span>${members.filter(m => o.w[m.id]).sort(bySort).map(m => `<span title="${esc(m.name)}" aria-label="${esc(m.name)} ${o.w[m.id]}">${face(m)}${o.w[m.id]}</span>`).join('')}</span></div>`).join('')}</section>` : ''}
@@ -208,13 +208,6 @@ function render() {
   if (draft?.type === 'history' && $('#hist')) paintHist();
 }
 function notice(m) { $('#notice').textContent = m || ''; $('#notice').hidden = !m; }
-let tt;
-function toast(m, undo) {
-  clearTimeout(tt);
-  const t = $('#toast'); t.innerHTML = `<span>${esc(m)}</span>${undo ? '<button>ביטול</button>' : ''}`; t.hidden = false;
-  if (undo) t.lastChild.onclick = () => { t.hidden = true; run(undo); };
-  tt = setTimeout(() => t.hidden = true, 6500);
-}
 async function run(f) {
   if (!ready) return false;
   try { await f(); return true; }
@@ -235,7 +228,7 @@ async function doneIt(c, t, who, date) {
   const id = uid(), x = c || t, pts = c ? c.points : taskPts();
   await write(DONE, () => api.insert('log', {id, homeId: home.id, kind: c ? 'chore' : 'task', choreId: c?.id || null, taskId: t?.id || null, title: x.name || x.title, who, date, points: pts}));
   const l = logs.find(z => z.id === id), team = l && waiting(l) ? '. הבועות בדרך' : l?.bonus > 0 ? `. עבודת צוות! עוד ${ptsW(l.bonus)} לכל ילד` : l?.bonus === null && !adult() ? '. ההורים יחליטו על בונוס' : '';
-  toast(`${x.name || x.title}: ${ptsW(pts)} ל${who.length > 1 ? 'כל אחד' : nameOf(who)}${team}`, () => write(DONE, () => api.remove('log', id)));
+  toast(x.name || x.title, () => write(DONE, () => api.remove('log', id)), {over: true, sub: `${ptsW(pts)} ל${who.length > 1 ? 'כל אחד' : nameOf(who)}${team}`});
 }
 const logBack = l => ({id: l.id, homeId: l.homeId, kind: l.kind, choreId: l.choreId, taskId: l.taskId, title: l.title, who: l.who, date: l.date, points: l.points, createdAt: l.createdAt});
 async function removeLog(l) { await write(DONE, () => api.remove('log', l.id)); toast('הרישום נמחק', () => write(DONE, () => api.insert('log', logBack(l)))); }
@@ -251,7 +244,7 @@ async function emptyCart() {
   const got = groc.filter(g => g.got), next = {}, old = {}; for (const g of got) { const k = clean(g.name); old[k] = gfreq[k] || 0; next[k] = (next[k] || old[k]) + 1; }
   const all = ['groceries', 'usuals'];
   await write(all, async () => { await api.setUsuals(home.id, next); await api.remove('groceries', got.map(g => g.id)); });
-  toast('הסל רוקן', () => write(all, async () => { await api.setUsuals(home.id, old); await api.insert('groceries', got.map(gBack)); }));
+  toast('הסל רוקן', () => write(all, async () => { await api.setUsuals(home.id, old); await api.insert('groceries', got.map(gBack)); }), {scene: 'cart', sub: got.length === 1 ? 'פריט אחד נקנה' : `${got.length} פריטים נקנו`});
 }
 async function inviteLink(id) {
   const m = memberOf(id), url = `${location.origin}${location.pathname}?join=${await api.invite(id)}`, text = `${m.name}, מחכים לך ב״${home.name}״`;
@@ -361,10 +354,10 @@ async function del() {
   if (['chore', 'member'].includes(d.type) && !d.sure) { d.sure = true; return paintSheet(); }
   if (await run(async () => {
     if (d.type === 'log') return removeLog(logs.find(l => l.id === d.id));
-    if (d.type === 'item') { const g = groc.find(x => x.id === d.id); await write(G1, () => api.remove('groceries', g.id)); return toast(`נמחק: ${g.name}`, () => write(G1, () => api.insert('groceries', gBack(g)))); }
+    if (d.type === 'item') { const g = groc.find(x => x.id === d.id); await write(G1, () => api.remove('groceries', g.id)); return toast(`${g.name} ירד מהרשימה`, () => write(G1, () => api.insert('groceries', gBack(g)))); }
     const t = d.type + 's', x = {chores, tasks, members}[t].find(y => y.id === d.id);
     await write([t], () => api.update(t, d.id, {archivedAt: new Date().toISOString()}));
-    toast(d.type === 'member' ? `${x.name} כבר לא בבית` : `נמחק: ${x.name || x.title}`, x.userId ? null : () => write([t], () => api.update(t, d.id, {archivedAt: null})));
+    toast(d.type === 'member' ? `${x.name} כבר לא בבית` : x.name || x.title, x.userId ? null : () => write([t], () => api.update(t, d.id, {archivedAt: null})), d.type === 'member' ? {} : {scene: 'trash', sub: 'ירד מהרשימה'});
   })) close_();
 }
 
