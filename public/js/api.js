@@ -39,6 +39,10 @@ function supabaseApi({url, key}) {
     async addFriend(code, home) { return must(await sb.rpc('add_friend', {p_code: code, p_home: home})); },
     async unfriend(home, other) { must(await sb.rpc('unfriend', {p_home: home, p_other: other})); },
     async cheer(home, other, kind) { must(await sb.rpc('cheer', {p_home: home, p_other: other, p_kind: kind})); },
+    /* prize jar, warm words (supabase/5-together.sql) */
+    async suggestPrize(home, title, pic, goal) { return must(await sb.rpc('suggest_prize', {p_home: home, p_title: title, p_pic: pic, p_goal: goal})); },
+    async startPrize(id, goal) { must(await sb.rpc('start_prize', {p_id: id, p_goal: goal})); }, async openPrize(id) { must(await sb.rpc('open_prize', {p_id: id})); }, async dropPrize(id) { must(await sb.rpc('drop_prize', {p_id: id})); },
+    async giveKudos(log, kind) { must(await sb.rpc('give_kudos', {p_log: log, p_kind: kind})); }, async almost(log, text) { must(await sb.rpc('almost', {p_log: log, p_text: text})); },
     /* groundwork for allowance (supabase/4-allowance.sql) */
     async allowance(home) { const r = must(await sb.from('allowance').select('*').eq('home_id', home).maybeSingle()); return r && camel(r); },
     async saveAllowance(home, agorot) { must(await sb.rpc('save_allowance', {p_home: home, p_agorot: agorot})); },
@@ -60,16 +64,17 @@ function supabaseApi({url, key}) {
 
 function demoApi() {
   const K = 'habayit.demo', read = () => JSON.parse(LS.get(K) || 'null') || Object.fromEntries(TABLES.map(t => [t, []]));
-  let d = read(); d.reminders ||= []; d.notes ||= []; for (const h of d.homes) { h.teamMode ||= 'off'; h.teamPoints ||= 1; } const save = () => LS.set(K, JSON.stringify(d));
+  let d = read(); d.reminders ||= []; d.notes ||= []; d.prizes ||= []; d.kudos ||= []; for (const m of d.members) m.parent ??= m.kind === 'adult' && d.homes.find(h => h.id === m.homeId)?.kind === 'family'; for (const c of d.chores) c.rotate ||= []; for (const h of d.homes) { h.kudosFirst ||= false; h.teamMode ||= 'off'; h.teamPoints ||= 1; } const save = () => LS.set(K, JSON.stringify(d));
   const last = (k, id) => d.log.filter(l => l[k] === id).sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))[0];
   /* the same bookkeeping the database triggers do */
   const follow = () => {
-    for (const c of d.chores) { const l = last('choreId', c.id), base = c.baseDone && (!l || c.baseDone > l.date); c.lastDone = base ? c.baseDone : l?.date || null; c.lastWho = base || !l ? [] : l.who; }
+    for (const c of d.chores) { const l = last('choreId', c.id), base = c.baseDone && (!l || c.baseDone > l.date); c.lastDone = base ? c.baseDone : l?.date || null; c.lastWho = base || !l ? [] : l.who;
+      const r = c.rotate.filter(id => d.members.some(m => m.id === id && !m.archivedAt)); if (r.length > 1) { const p = Math.max(-1, ...c.lastWho.map(w => r.indexOf(w))); c.forWho = [p >= 0 ? r[(p + 1) % r.length] : r.includes(c.forWho[0]) ? c.forWho[0] : r[0]]; } }
     for (const t of d.tasks) { const l = last('taskId', t.id); t.done = !!l; t.doneDate = l?.date || null; t.who = l?.who || []; }
     save();
   };
   const bonus = l => { const h = d.homes.find(x => x.id === l.homeId); return h.teamMode === 'off' || d.members.filter(m => m.kind === 'child' && l.who.includes(m.id)).length < 2 ? 0 : h.teamMode === 'auto' ? h.teamPoints : null; };
-  const base = {homes: {taskPoints: 1, share: 'none', teamMode: 'off', teamPoints: 1}, members: {look: {}, sort: 0, userId: null}, chores: {forWho: [], baseDone: null}, tasks: {forWho: []}, log: {choreId: null, taskId: null}, groceries: {qty: '', note: '', got: false}, usuals: {}};
+  const base = {homes: {taskPoints: 1, share: 'none', teamMode: 'off', teamPoints: 1}, members: {look: {}, sort: 0, userId: null}, chores: {forWho: [], rotate: [], baseDone: null}, tasks: {forWho: []}, log: {choreId: null, taskId: null}, groceries: {qty: '', note: '', got: false}, usuals: {}};
   return {
     demo: true,
     async user() { return {id: 'demo'}; }, async signOut() { LS.set(K, null); },
@@ -79,7 +84,7 @@ function demoApi() {
     async update(t, id, x) { const r = d[t].find(r => r.id === id), who = String(r.who); Object.assign(r, structuredClone(x)); if (t === 'log' && String(r.who) !== who) r.bonus = bonus(r); follow(); },
     async remove(t, ids) { ids = [ids].flat(); d[t] = d[t].filter(r => !ids.includes(r.id)); follow(); },
     async setUsuals(home, counts) { for (const [name, count] of Object.entries(counts)) { const u = d.usuals.find(x => x.homeId === home && x.name === name); u ? u.count = count : d.usuals.push({homeId: home, name, count}); } save(); },
-    async createHome(name, kind, members, me) { const id = uid(); await this.insert('homes', {id, name, kind}); await this.insert('members', members.map((m, i) => ({...m, homeId: id, sort: i, userId: i === me ? 'demo' : null}))); return id; },
+    async createHome(name, kind, members, me) { const id = uid(); await this.insert('homes', {id, name, kind}); await this.insert('members', members.map((m, i) => ({...m, parent: m.kind === 'adult' && kind === 'family', homeId: id, sort: i, userId: i === me ? 'demo' : null}))); return id; },
     async invite() { throw new Error('demo'); }, async peek() { return null; }, async join() { throw new Error('demo'); },
     /* two made-up neighbours, to show how it looks */
     async friends() {
@@ -89,6 +94,10 @@ function demoApi() {
     async friendLink() { throw new Error('demo'); }, async peekFriend() { return null; }, async addFriend() { throw new Error('demo'); },
     async unfriend(home, other) { d.friends = d.friends.filter(f => f.id !== other); save(); },
     async cheer(home, other, kind) { d.friends.find(f => f.id === other).sent = kind; save(); },
+    async suggestPrize(home, title, pic, goal) { const id = uid(); d.prizes.push({id, homeId: home, title, pic, goal, byMember: d.members.find(m => m.userId === 'demo')?.id, createdAt: new Date().toISOString(), startedAt: null, openedAt: null}); save(); return id; },
+    async startPrize(id, goal) { Object.assign(d.prizes.find(p => p.id === id), {startedAt: new Date().toISOString(), goal}); save(); }, async openPrize(id) { d.prizes.find(p => p.id === id).openedAt = new Date().toISOString(); save(); }, async dropPrize(id) { d.prizes = d.prizes.filter(p => p.id !== id); save(); },
+    async giveKudos(log, kind) { const me = d.members.find(m => m.userId === 'demo'), l = d.log.find(x => x.id === log), k = d.kudos.find(x => x.logId === log && x.fromMember === me.id); if (k) k.kind = kind; else d.kudos.push({id: uid(), homeId: l.homeId, logId: log, fromMember: me.id, kind, createdAt: new Date().toISOString()}); if (me.kind === 'adult') l.waitingSince = null; save(); },
+    async almost(log) { await this.remove('log', log); },
     async allowance() { return d.allowance || null; }, async saveAllowance(home, agorot) { d.allowance = agorot ? {agorot} : null; save(); },
     async saveReminder(home, p) {
       const m = d.members.find(x => x.userId === 'demo' && x.homeId === home).id, kind = p.kind || 'custom', x = {forWho: [m], days: [0, 1, 2, 3, 4, 5, 6], once: null, text: '', choreId: null, active: true, ...p, kind};

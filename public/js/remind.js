@@ -54,7 +54,7 @@ const remText = r => r.text || chores.find(c => c.id === r.choreId)?.name || 'מ
 const remOld = r => r.once && !r.active;
 function remRow(r) {
   const mine = r.byMember === me()?.id, to = r.forWho.filter(x => x !== me()?.id), who = !mine ? `מ${memberOf(r.byMember)?.name || ''}` : to.length ? `ל${nameOf(r.forWho) === 'ביחד' ? 'שניכם' : nameOf(r.forWho)}` : '';
-  return `<button class="menu" data-act="remind" data-id="${esc(r.id)}" data-k="r${esc(r.id)}" ${mine || adult() ? '' : 'disabled style="opacity:1"'}>${ic('bell')}<span class="rt"><b>${esc(remText(r))}</b><small>${whenW(r)}${who ? ` · ${esc(who)}` : ''}</small></span></button>`;
+  return `<button class="menu" data-act="remind" data-id="${esc(r.id)}" data-k="r${esc(r.id)}" ${mine || adult() ? '' : 'disabled style="opacity:1"'}>${ic('bell')}<span class="rt"><b>${esc(remText(r))}</b><small>${whenW(r)}${who ? `, ${esc(who)}` : ''}</small></span></button>`;
 }
 const dailyRow = (k, l, s) => { const on = !!daily(k)?.active; return `<div class="dly"><span class="rt"><b>${l}</b><small>${s}</small></span><input type="time" data-f="${k}" data-k="t${k}" aria-label="שעה: ${l}" value="${esc(draft[k])}"><button class="tg" role="switch" aria-checked="${on}" aria-label="${l}" data-act="daily" data-v="${k}" data-k="d${k}"><i></i></button></div>`; };
 const TEAM = [['off', 'בלי בונוס'], ['auto', 'בונוס קבוע, מיד'], ['ask', 'ההורים מחליטים כל פעם']];
@@ -121,9 +121,9 @@ const remindBtns = id => reminders ? `<div class="${adult() && reachable().lengt
 /* ---------- on the home screen ---------- */
 const kids = () => people().filter(m => m.kind === 'child');
 const teamOn = () => !!home?.teamMode && home.teamMode !== 'off' && kids().length > 1;
-const worthTo = (l, id) => l.points + (l.bonus > 0 && memberOf(id)?.kind === 'child' ? l.bonus : 0);
-const notesHtml = () => notes.filter(n => !n.seenAt).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 5).map(n => `<div class="nt">${n.fromMember && memberOf(n.fromMember) ? portrait(memberOf(n.fromMember)) : ic('bell')}<span><small>${esc(n.title)}</small><b>${esc(n.body)}</b></span><button class="btn q" data-act="seen" data-id="${esc(n.id)}" data-k="n${esc(n.id)}">ראיתי</button></div>`).join('');
-const bonusHtml = () => !adult() ? '' : sorted(logs).filter(l => l.bonus === null).slice(0, 3).map(l => { const k = l.who.filter(w => memberOf(w)?.kind === 'child');
+const worthTo = (l, id) => waiting(l) ? 0 : l.points + (l.bonus > 0 && memberOf(id)?.kind === 'child' ? l.bonus : 0);
+const notesHtml = () => notes.filter(n => !n.seenAt).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 5).map(n => `<div class="nt">${n.fromMember && memberOf(n.fromMember) ? portrait(memberOf(n.fromMember)) : ic('bell')}<span><small>${esc(n.title)}</small><b>${esc(n.body)}</b></span>${PIC[n.pic] ? pic(n.pic) : ''}<button class="btn q" data-act="seen" data-id="${esc(n.id)}" data-k="n${esc(n.id)}">ראיתי</button></div>`).join('');
+const bonusHtml = () => !adult() ? '' : sorted(logs).filter(l => l.bonus === null && !waiting(l)).slice(0, 3).map(l => { const k = l.who.filter(w => memberOf(w)?.kind === 'child');
   return `<div class="tm">${familySvg(true, k.map(memberOf), 60)}<h3>${esc(nameOf(k) === 'ביחד' || nameOf(k) === 'כולם' ? and(k.map(i => memberOf(i).name)) : nameOf(k))} עבדו בצוות!</h3><p>${esc(choreName(l))}, ${ago(since(l.date))}. כמה בונוס מגיע לכל אחד?</p><div>${[1, 2, 3].map(v => `<button data-act="bonus" data-id="${esc(l.id)}" data-v="${v}" data-k="b${v}${esc(l.id)}" aria-label="${ptsW(v)}"><bdi dir="ltr">+${v}</bdi></button>`).join('')}</div><button class="link" data-act="bonus" data-v="0" data-id="${esc(l.id)}">לא הפעם</button></div>`; }).join('');
 function teamSection() {
   if (!teamOn()) return '';

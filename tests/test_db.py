@@ -12,7 +12,7 @@ q.execute(pathlib.Path(__file__).parent.parent.joinpath('supabase/schema.sql').r
 q.execute("drop schema if exists cron cascade; create schema cron; create table cron.job_run_details(end_time timestamptz); create function cron.schedule(text,text,text) returns bigint language sql as 'select 1::bigint'")
 q.execute("drop schema if exists net cascade; create schema net; create table net.sent(id bigserial, url text, body jsonb); create table net._http_response(id bigint, status_code int, content text)")
 q.execute("create function net.http_post(url text, body jsonb default '{}', params jsonb default '{}', headers jsonb default '{}', timeout_milliseconds int default 1) returns bigint language sql as 'insert into net.sent(url, body) values($1, $2) returning id'")
-for f in ('2-friends', '3-reminders-team', '4-allowance') * 2:  # twice: they must be safe to run again. pgserver has no time zone files
+for f in ('2-friends', '3-reminders-team', '4-allowance', '5-together') * 2:  # twice: they must be safe to run again. pgserver has no time zone files
     q.execute(pathlib.Path(__file__).parent.parent.joinpath(f'supabase/{f}.sql').read_text(encoding='utf8').replace('Asia/Jerusalem', 'UTC').replace('create extension', '-- '))
 U = {n: f'00000000-0000-0000-0000-00000000000{i}' for i, n in enumerate(['mom', 'dad', 'kid', 'stranger'], 1)}
 for u in U.values(): q.execute('insert into auth.users values(%s)', [u])
@@ -116,6 +116,35 @@ as_('mom', "insert into log(home_id,kind,chore_id,title,who,date,points) values(
 ok('due: only the child, at the chosen rate', due() == {str(m['Kid']): (3, 150)}); no('kid cannot ask what is due', 'kid', 'select * from allowance_due(%s)', [h]); no('nobody writes payments from the app', 'mom', "insert into payouts(home_id,member_id,points,agorot,until_at,provider) values(%s,%s,3,150,now(),'x')", [h, m['Kid']])
 q.execute("insert into payouts(home_id,member_id,points,agorot,until_at,provider,external_ref) values(%s,%s,3,150,clock_timestamp(),'x','1')", [h, m['Kid']]); ok('never owed twice', due()[str(m['Kid'])] == (0, 0)); ok('payments hidden from children', not as_('kid', 'select * from payouts') and len(as_('dad', 'select * from payouts')) == 1)
 q.execute("update payouts set status='failed'"); ok('a failed payment is owed again', due()[str(m['Kid'])] == (3, 150)); as_('mom', 'select save_allowance(%s,null)', [h]); ok('can be turned off', not as_('mom', 'select * from allowance')); as_('mom', 'delete from log')
+# ---------- parents and warm words ----------
+par = lambda: dict(as_('mom', "select name,parent from members where kind<>'pet' and archived_at is null")); ok('family adults start as parents', par() == {'Mom': True, 'Dad': True, 'Kid': False})
+no('kid cannot become a parent', 'kid', 'update members set parent=true where id=%s and parent', [m['Kid']]); as_('mom', 'update members set parent=false where id=%s', [m['Dad']]); ok('an adult who is not a parent', par()['Dad'] is False)
+K = "insert into log(home_id,kind,chore_id,title,who,date) values(%s,'chore',%s,'Floor',%s,'2026-03-02') returning id,waiting_since is not null"
+pts = lambda i, x: q.execute('select log_points(l,%s) from log l where id=%s', [m[x], i]).fetchone()[0]
+k1 = as_('kid', K, [h, c, [m['Kid']]])[0]; ok('off: nothing waits', k1[1] is False); no('kid cannot switch it', 'kid', 'update homes set kudos_first=true'); as_('mom', 'update homes set kudos_first=true where id=%s', [h])
+k2 = as_('kid', K, [h, c, [m['Kid']]])[0]; ok('bubbles on their way', k2[1] and pts(k2[0], 'Kid') == 0); ok('the chore counts as done', last()[0] == '2026-03-02'); ok('parents never wait', as_('mom', K, [h, c, [m['Mom']]])[0][1] is False)
+no('kid cannot skip the wait', 'kid', 'update log set waiting_since=null where id=%s', [k2[0]]); no('no cheering yourself', 'kid', "select give_kudos(%s,'heart')", [k2[0]]); no('stranger cannot cheer', 'stranger', "select give_kudos(%s,'heart')", [k2[0]])
+as_('dad', "select give_kudos(%s,'heart')", [k2[0]]); ok('a word from a non-parent is just a word', pts(k2[0], 'Kid') == 0); no('nor can they send it back', 'dad', 'select almost(%s,null)', [k2[0]])
+as_('mom', "select give_kudos(%s,'star')", [k2[0]]); ok('well done releases the bubbles', pts(k2[0], 'Kid') == 2); ok('and the child hears about it', as_('kid', "select pic from notes where title='כל הכבוד מMom'") == [('star',)]); no('counted stays counted', 'mom', 'select almost(%s,null)', [k2[0]])
+as_('mom', "select give_kudos(%s,'cake')", [k2[0]]); ok('one word each, told once', len(as_('kid', 'select * from kudos')) == 2 and len(as_('kid', "select * from notes where title='כל הכבוד מMom'")) == 1)
+mm = as_('mom', K, [h, c, [m['Mom']]])[0][0]; as_('kid', "select give_kudos(%s,'heart')", [mm]); ok('children thank parents too', as_('mom', "select body from notes where title='כל הכבוד מKid'") == [('Floor',)])
+k3 = as_('kid', K, [h, c, [m['Kid']]])[0][0]; q.execute("update log set waiting_since=now()-interval '25 hours' where id=%s", [k3]); ok('after a day they arrive alone', pts(k3, 'Kid') == 2)
+k4 = as_('kid', K, [h, c, [m['Kid']]])[0][0]; no('kid cannot send back', 'kid', 'select almost(%s,null)', [k4]); as_('mom', "select almost(%s,'רק הפינה')", [k4]); ok('almost: back on the list with a kind word', not as_('mom', 'select 1 from log where id=%s', [k4]) and as_('kid', "select body from notes where title='כמעט! Floor'") == [('רק הפינה',)])
+no('telling is closed', 'mom', "select tell(%s,null,'a','b',null,null)", [m['Kid']]); as_('mom', 'update homes set kudos_first=false where id=%s', [h]); as_('mom', 'delete from log')
+# ---------- turns ----------
+R = [m['Mom'], m['Kid'], m['Dad']]; turn = lambda: as_('mom', 'select for_who from chores where id=%s', [rc])[0][0]; do = lambda who, w, d: as_(who, "insert into log(home_id,kind,chore_id,title,who,date) values(%s,'chore',%s,'Bins',%s,%s) returning id", [h, rc, [m[w]], d])[0][0]
+rc = as_('mom', "insert into chores(home_id,name,rotate) values(%s,'Bins',%s) returning id", [h, R])[0][0]; ok('first in the round starts', turn() == [m['Mom']])
+r1 = do('mom', 'Mom', '2026-03-01'); ok('then the next', turn() == [m['Kid']]); r2 = do('kid', 'Kid', '2026-03-02'); ok('and the next', turn() == [m['Dad']]); as_('mom', 'delete from log where id=%s', [r2]); ok('undo gives the turn back', turn() == [m['Kid']])
+r3 = do('mom', 'Dad', '2026-03-03'); ok('round closes, out of order too', turn() == [m['Mom']]); as_('mom', 'update chores set points=2 where id=%s', [rc]); ok('editing keeps the turn', turn() == [m['Mom']])
+no('no strangers in the round', 'mom', 'update chores set rotate=%s where id=%s', [[m['Mom'], as_('stranger', 'select id from members')[0][0]], rc]); no('no pets in the round', 'mom', 'update chores set rotate=%s where id=%s', [[m['Mom'], m['Rex']], rc])
+x3 = as_('mom', "insert into members(home_id,name,kind,color) values(%s,'Temp','adult','#5c6b8a') returning id", [h])[0][0]; as_('mom', 'update chores set rotate=%s where id=%s', [[m['Dad'], x3, m['Mom']], rc]); ok('round changed', turn() == [x3]); as_('mom', 'update members set archived_at=now() where id=%s', [x3]); ok('who left is skipped', turn() == [m['Mom']])
+as_('mom', "update chores set rotate='{}', for_who='{}' where id=%s", [rc]); ok('round can end', turn() == []); as_('mom', 'delete from log'); as_('mom', 'update chores set archived_at=now() where id=%s', [rc])
+# ---------- prize jar ----------
+pz = as_('kid', "select suggest_prize(%s,'Movie','star',5)", [h])[0][0]; ok('a child can suggest', len(as_('dad', 'select * from prizes')) == 1); no('stranger cannot', 'stranger', "select suggest_prize(%s,'x','star',5)", [h]); ok('stranger sees no jar', not as_('stranger', 'select * from prizes'))
+no('kid cannot start', 'kid', 'select start_prize(%s,5)', [pz]); as_('mom', K, [h, c, [m['Mom']]]); as_('mom', 'select start_prize(%s,5)', [pz]); jar = lambda: q.execute('select jar(p) from prizes p where id=%s', [pz]).fetchone()[0]; ok('starts empty', jar() == 0)
+p2 = as_('kid', "select suggest_prize(%s,'Pizza','pizza',9)", [h])[0][0]; no('one jar at a time', 'mom', 'select start_prize(%s,9)', [p2]); as_('kid', 'select drop_prize(%s)', [p2]); no('kid cannot drop the jar', 'kid', 'select drop_prize(%s)', [pz])
+as_('mom', "insert into log(home_id,kind,chore_id,title,who,date,points) values(%s,'chore',%s,'Floor',%s,'2026-03-02',2)", [h, c, [m['Mom'], m['Kid']]]); ok('everyone fills it', jar() == 4); no('not full, not opened', 'mom', 'select open_prize(%s)', [pz])
+as_('mom', "insert into log(home_id,kind,chore_id,title,who,date,points) values(%s,'chore',%s,'Floor',%s,'2026-03-02',2)", [h, c, [m['Dad']]]); as_('kid', 'select open_prize(%s)', [pz]); ok('opened together', as_('mom', 'select opened_at is not null from prizes') == [(True,)]); no('prizes are not edited by hand', 'mom', 'update prizes set goal=1'); as_('mom', 'delete from log')
 # ---------- friend homes ----------
 feed = lambda who, home: as_(who, 'select friends_feed(%s)', [home])[0][0]
 ok('share starts closed', as_('mom', 'select share from homes')[0][0] == 'none')
@@ -140,7 +169,7 @@ as_('kid', "select cheer(%s,%s,'heart')", [h, h2]); as_('kid', "select cheer(%s,
 no('only known drawings', 'mom', "select cheer(%s,%s,'rude')", [h, h2]); no('cheer only from my home', 'stranger', "select cheer(%s,%s,'heart')", [h, h2])
 no('kid cannot unfriend', 'kid', 'select unfriend(%s,%s)', [h, h2]); as_('stranger', 'select unfriend(%s,%s)', [h2, h]); ok('unfriended both ways', feed('mom', h) == [] and feed('stranger', h2) == [])
 as_('dad', "update members set archived_at=now() where id=%s", [m['Kid']]); ok('removed member loses access', not as_('kid', 'select * from homes'))
-COLS = dict(homes=('', 'name task_points share team_mode team_points'), members=('home_id name kind color look sort', 'name color look archived_at'), chores=('id home_id name icon room every_days points for_who base_done', 'name icon room every_days points for_who base_done archived_at'),
+COLS = dict(homes=('', 'name task_points share team_mode team_points kudos_first'), members=('home_id name kind color look sort parent', 'name kind color look archived_at parent'), chores=('id home_id name icon room every_days points rotate for_who base_done', 'name icon room every_days points for_who base_done archived_at'),
   tasks=('id home_id title date for_who', 'title for_who archived_at'), log=('id home_id kind chore_id task_id title who date points created_at', 'kind chore_id task_id title who date points'),
   groceries=('id home_id name qty note cat got got_at added_by created_at', 'name qty note cat got got_at'), usuals=('home_id name count', 'home_id name count'))
 for x, (i, u) in COLS.items():

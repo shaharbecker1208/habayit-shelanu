@@ -7,7 +7,7 @@ Plain HTML, CSS and JavaScript with no build step. Data and sign-in live in Supa
 ## Set up
 
 1. **Supabase**: create a project, open the SQL editor, paste all of `supabase/schema.sql` and run it once.
-   Then do the same with `supabase/2-friends.sql` (friend homes) and `supabase/3-reminders-team.sql` (reminders, notifications, team bonus) and `supabase/4-allowance.sql` (groundwork for allowance).
+   Then do the same, in order, with `2-friends.sql` (friend homes), `3-reminders-team.sql` (reminders, notifications, team bonus), `4-allowance.sql` (groundwork for allowance) and `5-together.sql` (prize jar, turns, parents, warm words) from the same folder.
    Notifications also need one row in `push_config`: the site's address and a VAPID key pair. The private key never goes into this repository.
 2. Put the project URL and the **publishable** key in `public/js/config.js`. That key is meant to be public; the database rules protect the data. Never put a secret or service key in this repository.
 3. **Vercel**: import this repository. `vercel.json` already holds the settings.
@@ -21,6 +21,7 @@ The sign-in page also offers a trial mode that keeps everything in the browser.
 - `public/js/app.js`: the app's screens
 - `public/js/friends.js`: friend homes
 - `public/js/allowance.js`: allowance, marked as coming soon. No money moves
+- `public/js/together.js`: the shared jar and prize, warm words, parents, the end-of-week pages
 - `public/js/remind.js`: reminders, notifications, team bonus. `public/sw.js` shows them, `api/push.mjs` sends them
 - `public/js/folk.js`: characters, pets and the sky
 - `public/js/scenes.js`: opening screen and chore animations

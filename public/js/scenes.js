@@ -124,7 +124,7 @@ function opening(skip) {
   const s = tidyHouse(true); sp.prepend(s);
   const t0 = performance.now();
   let gone = false;
-  const line = () => { if ($('#line')?.textContent || !ready) return; const n = openCount(); $('#line').textContent = !n ? one(['הבית מבריק. כל הכבוד לכולם', 'הכול נקי. היום נחים']) : n === 1 ? 'דבר קטן אחד והבית מבריק' : one([`${n} דברים קטנים והבית מבריק`, 'מתחילים באחת, השאר כבר יבוא', 'קצת סדר, הרבה בועות', `${n} מטלות, ואז רגליים למעלה`]); };
+  const line = () => { if (!$('#line') || $('#line').textContent || !ready) return; const n = openCount(); $('#line').textContent = !n ? one(['הבית מבריק. כל הכבוד לכולם', 'הכול נקי. היום נחים']) : n === 1 ? 'דבר קטן אחד והבית מבריק' : one([`${n} דברים קטנים והבית מבריק`, 'מתחילים באחת, השאר כבר יבוא', 'קצת סדר, הרבה בועות', `${n} מטלות, ואז רגליים למעלה`]); };
   const leave = () => {
     if (gone) return; gone = true; clearInterval(iv);
     sp.style.pointerEvents = 'none'; sp.classList.add('out');
