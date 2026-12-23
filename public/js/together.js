@@ -94,7 +94,7 @@ const TOGETHER_SHEETS = {
       + (old.length ? fld('כבר פתחתם', old.slice(0, 6).map(x => row(x, fmt(key(new Date(x.openedAt))), '')).join('')) : ''), 1]; },
   say: () => { const l = logs.find(x => x.id === draft.id); return l ? ['כל הכבוד!', `<p class="note">${esc(choreName(l))}, ${esc(nameOf(l.who))}. בוחרים ציור והוא נשלח.</p>` + sayRow(l)] : ['כל הכבוד!', '']; },
   almost: () => ['כמעט!', '<p class="note">המטלה תחזור לרשימה עם המילים שלכם, בלי שאף בועה הלכה לאיבוד.</p>' + inp('text', 'מה נשאר?', 'maxlength="80" placeholder="עוד נגיעה קטנה וזה מושלם"'), 1],
-  words: () => ['מילה טובה לילדים', `<div style="margin-top:8px">${familySvg(false, kids(), 60)}</div>` + fld('כשילד או ילדה מסמנים מטלה', optsFor('mode', [['0', 'הבועות נכנסות מיד'], ['1', 'הבועות נכנסות עם ״כל הכבוד״ מההורים']]) + `<p class="note">${draft.mode === '1' ? 'הבועות מחכות למילה טובה. במסך שלכם תופיע המטלה, ובלחיצה אחת שולחים ציור והבועות נכנסות. לא הספקתם? אחרי יום הן נכנסות לבד.' : 'אפשר לשלוח ״כל הכבוד״ על כל מטלה של כל אחד, גם בלי זה.'}</p>`) + `<p class="note">הורים בבית: ${esc(and(people().filter(m => m.parent).map(m => m.name)) || 'כל המבוגרים')}. משנים בהגדרות, בלחיצה על הדמות.</p>`, 1]
+  words: () => ['מילה טובה לילדים', `<div style="margin-top:8px">${familySvg(false, kids(), 60)}</div>` + fld('כשילד או ילדה מסמנים מטלה', optsFor('mode', [['0', 'הבועות נכנסות מיד'], ['1', 'הבועות נכנסות עם ״כל הכבוד״ מההורים']]) + `<p class="note">${draft.mode === '1' ? 'הבועות מחכות למילה טובה. בפעמון שלכם תופיע המטלה, ובלחיצה אחת שולחים ציור והבועות נכנסות. לא הספקתם? אחרי יום הן נכנסות לבד.' : 'אפשר לשלוח ״כל הכבוד״ על כל מטלה של כל אחד, גם בלי זה.'}</p>`) + `<p class="note">הורים בבית: ${esc(and(people().filter(m => m.parent).map(m => m.name)) || 'כל המבוגרים')}. משנים בהגדרות, בלחיצה על הדמות.</p>`, 1]
 };
 const TOGETHER_SAVE = {prize: 'לצנצנת', almost: 'שליחה', words: 'שמירה'};
 async function saveTogether(d) {
@@ -109,7 +109,7 @@ const TOGETHER_ACT = {
   'drop-prize': (v, id) => { const p = prizes.find(x => x.id === id); if (p.startedAt && draft.sure !== id) { draft.sure = id; return paintSheet(); } return run(async () => { await api.dropPrize(id); draft.sure = null; await loadTogether(); }); },
   'open-prize': (v, id) => run(async () => { const p = prizes.find(x => x.id === id), art = jarSvg(p, true); await api.openPrize(id); party(art, p.title, people().length > 1 ? 'מילאתם את הצנצנת ביחד. מגיע לכם!' : 'הצנצנת מלאה. מגיע לך!'); await loadTogether(); }),
   say: (v, id) => open_({type: 'say', id}), almost: (v, id) => open_({type: 'almost', id, text: ''}),
-  kudos: (v, id, n) => run(async () => { const l = logs.find(x => x.id === id), was = waiting(l) && isParent(), at0 = n.getBoundingClientRect(); await api.giveKudos(id, v); if (draft?.type === 'say') close_(); if (was) { fly(at0, l.who, l.points, 0); setTimeout(() => folk.cheer(l.who), 900); } await Promise.all([pull('log'), loadTogether()]); toast(`נשלח ל${nameOf(l.who) === 'ביחד' ? 'שניכם' : nameOf(l.who)}`); }),
+  kudos: (v, id, n) => run(async () => { const l = logs.find(x => x.id === id), was = waiting(l) && isParent(), at0 = n.getBoundingClientRect(); await api.giveKudos(id, v); if (['say', 'bell'].includes(draft?.type)) close_(); if (was) { fly(at0, l.who, l.points, 0); setTimeout(() => folk.cheer(l.who), 900); } await Promise.all([pull('log'), loadTogether()]); toast(`נשלח ל${nameOf(l.who) === 'ביחד' ? 'שניכם' : nameOf(l.who)}`); }),
   recap: () => recap(recapWeek(true))
 };
 function party(art, h, p, alone) {

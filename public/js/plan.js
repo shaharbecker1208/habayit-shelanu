@@ -22,9 +22,19 @@ const prefFld = () => fld('איך נוח לך?', `${prefRow('lite', lite(), [[''
 /* ---------- whose, and for how long ---------- */
 let span = 'day';
 const dueFor = id => [...active(chores).filter(c => stat(c).due), ...active(tasks).filter(t => !t.eventId && !t.done && t.date <= today())].filter(x => x.forWho.includes(id)).length;
-const whoBar = () => people().length < 2 ? '' : `<div class="fw" role="group" aria-label="של מי המטלות"><button data-act="mine" data-v="" data-k="mine" aria-pressed="${!onlyMine}">כולם</button>${order().map(m => { const n = dueFor(m.id); return `<button data-act="mine" data-v="${esc(m.id)}" data-k="mine${esc(m.id)}" aria-pressed="${onlyMine === m.id}">${face(m)}${m.id === me()?.id ? 'שלי' : esc(m.name)}${n ? `<b>${n}</b>` : ''}</button>`; }).join('')}</div>`;
-const spanSeg = () => `<div class="vw" role="group" aria-label="לכמה זמן">${[['day', 'היום'], ['week', 'השבוע']].map(([v, l]) => `<button data-act="span" data-v="${v}" data-k="sp${v}" aria-pressed="${span === v}">${l}</button>`).join('')}</div>`;
-const liteBtn = () => `<button class="ib ltb" data-act="pref" data-f="lite" data-v="${lite() ? '' : '1'}" data-k="ltb" aria-label="${lite() ? 'לתצוגת הבית' : 'לרשימה פשוטה'}" title="${lite() ? 'לתצוגת הבית' : 'לרשימה פשוטה'}">${ic(lite() ? 'home' : 'list')}<span>${lite() ? 'בית' : 'רשימה'}</span></button>`;
+/* one button with a funnel holds both questions; the title says what is shown now */
+const filtered = () => span === 'week' || !!onlyMine;
+const viewW = () => (span === 'week' ? 'השבוע' : 'היום') + (!onlyMine ? '' : onlyMine === me()?.id ? ' שלי' : ` של ${esc(memberOf(onlyMine)?.name || '')}`);
+const filterBtn = () => `<button class="flb${filtered() ? ' on' : ''}" data-act="filter" data-k="filter" aria-label="סינון: ${viewW()}">${ic('funnel')}סינון</button>`;
+/* what is far off waits in one closed card */
+let laterOn = false;
+const laterBox = l => { if (!l.length) return ''; const n = l.length;
+  return `<section class="ltr${laterOn ? ' on' : ''}"><button data-act="later" data-k="later" aria-expanded="${laterOn}"><span class="ltp" aria-hidden="true">${l.slice(0, 3).map(r => `<i class="w-${roomOf(r.c)}">${emo(r.c.icon || guessIcon(r.c.name))}</i>`).join('')}</span><span class="ltt"><b>בהמשך</b><small>${n === 1 ? 'מטלה אחת' : `${n} מטלות`}, ${n === 1 ? '' : 'הראשונה '}${l[0].s.label}</small></span>${ic('down')}</button>${laterOn ? `<ul class="nx">${l.map(r => choreRow(r.c, 1)).join('')}</ul>` : ''}</section>`; };
+/* the bell: everything somebody wants to tell me, so the home screen keeps to the chores */
+const bellHtml = () => { const c = gotCheers(); return startHtml() + waitingHtml() + bonusHtml() + notesHtml() + (c ? `<div class="gots">${c}</div>` : ''); };
+const bellIds = () => [...notes.filter(n => !n.seenAt).map(n => n.id), ...(isParent() ? logs.filter(waiting).map(l => 'w' + l.id) : []), ...(adult() ? logs.filter(l => l.bonus === null && !waiting(l)).map(l => 'b' + l.id) : []), ...(friends || []).filter(f => f.got).map(f => 'f' + f.id + f.got), ...freshMail().map(m => 'm' + m.id), (nextStep().match(/data-v="(\w+)" aria-label="לא עכשיו"/) || [])[1]].filter(Boolean);
+const bellRead = () => LS.set('habayit.bell.' + home.id, bellIds().join('|'));
+const bellNew = () => { const old = (LS.get('habayit.bell.' + home.id) || '').split('|'); return bellIds().some(i => !old.includes(i)); };
 /* a child who signs in sees their own first; whatever was chosen here last is remembered */
 function firstView() { const v = LS.get('habayit.view.' + home.id); onlyMine = v === 'all' ? '' : memberOf(v) ? v : me()?.kind === 'child' ? me().id : ''; }
 
@@ -41,7 +51,7 @@ function weekHtml(who) {
   for (const t of active(tasks).filter(t => !t.done)) { const e = t.eventId && evOf(t); if (t.eventId && (!e || e.archivedAt)) continue; const d = e ? e.date : t.date <= T ? T : t.date; if (!by.has(d)) continue; if (who && !t.forWho.length) { open++; continue; } if (mineOf(t.forWho)) by.get(d).push(e ? line('task', t, t.title, t.forWho, `לקראת ${esc(e.title)}`) : taskRow(t)); }
   const h = [...by].filter(([, l]) => l.length).map(([d, l]) => `<section class="sec wkd"><h2>${d === T ? 'היום' : dayW(dow(d))}<small>${d === T ? dayW(dow(d)) : d === shift(T, 1) ? 'מחר' : `${parse(d).getDate()}.${parse(d).getMonth() + 1}`}</small></h2><ul>${l.join('')}</ul></section>`);
   if (daily.length) h.splice(0, 0, `<section class="sec wkd"><h2>כל יום</h2><ul>${daily.join('')}</ul></section>`);
-  return (h.join('') || `<div class="calm sec"><b>שבוע פנוי</b><p>${who ? 'כדי לקבוע של מי מטלה, לוחצים על השם שלה ובוחרים.' : 'אין מטלות לשבוע הקרוב.'}</p></div>`) + (open ? `<p class="note">${open === 1 ? 'יש גם מטלה אחת שפתוחה לכולם.' : `יש גם ${open} מטלות שפתוחות לכולם.`} רואים אותן תחת ״היום״ ו״כולם״.</p>` : '');
+  return (h.join('') || `<div class="calm sec"><b>שבוע פנוי</b><p>${who ? 'כדי לקבוע של מי מטלה, לוחצים על השם שלה ובוחרים.' : 'אין מטלות לשבוע הקרוב.'}</p></div>`) + (open ? `<p class="note">${open === 1 ? 'יש גם מטלה אחת שפתוחה לכולם.' : `יש גם ${open} מטלות שפתוחות לכולם.`} כדי לראות אותן בוחרים בסינון ״היום״ ו״כולם״.</p>` : '');
 }
 
 /* ---------- one tap: the chore's own person, else whoever is being looked at, else me ---------- */
@@ -72,6 +82,10 @@ const lvHead = (i, at) => `<h3>${LEVELS[i][1]}<small>${i < at ? ic('check') : `$
 const lvItems = (m, i) => `<div>${LEVELS[i][2].map(([f, k]) => `<span><svg viewBox="-24 -64 48 68" aria-hidden="true"><g class="${f === 'dance' ? `pn jump d-${k}` : ''}">${figure(wearing(m, f, k))}</g></svg>${prizedName([f, k])}</span>`).join('')}</div>`;
 const lvRow = (m, i, at) => lvHead(i, at) + lvItems(m, i);
 const PLAN_SHEETS = {
+  filter: () => ['מה להציג?', fld('לכמה זמן?', `<div class="vw fl2w" role="group">${[['day', 'היום'], ['week', 'השבוע']].map(([v, l]) => `<button data-act="span" data-v="${v}" data-k="sp${v}" aria-pressed="${span === v}">${l}</button>`).join('')}</div>`)
+    + (people().length < 2 ? '' : fld('של מי?', `<div class="fw2" role="group">${[null, ...order()].map(m => { const id = m ? m.id : '', n = m ? dueFor(id) : 0; return `<button data-act="mine" data-v="${esc(id)}" data-k="mine${esc(id)}" aria-pressed="${onlyMine === id}">${m ? face(m) : ic('home')}<span>${!m ? 'כולם' : m.id === me()?.id ? 'שלי' : esc(m.name)}${n ? `<small>${n === 1 ? 'מטלה אחת להיום' : `${n} להיום`}</small>` : ''}</span>${onlyMine === id ? ic('check') : ''}</button>`; }).join('')}</div>`))
+    + (filtered() ? '<button class="link moreb" data-act="unfilter" data-k="unfilter">לנקות את הסינון</button>' : '')],
+  bell: () => { const h = bellHtml(); return ['הודעות', `<div class="bl">${h || `<div class="calm"><b>אין הודעות חדשות</b><p>${people().length > 1 ? 'כאן יופיעו תזכורות, ציורים מחברים והודעות מהבית.' : 'כאן יופיעו תזכורות וציורים מחברים.'}</p></div>`}</div>${reminders ? `<div class="mns">${menuRow('reminders', 'bell', 'לקבוע תזכורות')}</div>` : ''}`]; },
   crew: () => ['מי גר בבית?', `<p class="note">אפשר להשאיר ריק ולהשלים אחר כך.</p>${living().map(m => `<div class="nmr">${portrait(m)}<input data-f="cr_${esc(m.id)}" data-k="cr${esc(m.id)}" maxlength="20" aria-label="שם: ${esc(m.name)}" placeholder="${esc(m.name)}" value="${esc(draft['cr_' + m.id] ?? '')}" autocomplete="off"></div>`).join('')}<button class="btn q" style="width:100%;margin-top:14px" data-act="member" data-k="crew-add">+ עוד מישהו, או חיית מחמד</button>`, 1],
   starters: () => ['אילו מטלות יש אצלכם?', `<p class="note">מה שמסומן נמצא ברשימה. אפשר גם להוסיף מטלות משלכם, עם הפלוס.</p><div class="chks">${STARTERS.map((s, i) => suits(s, living()) ? `<button class="chk" data-act="st-pick" data-v="${i}" data-k="st${i}" aria-pressed="${draft.picks.includes(i)}"><i>${ic('check')}</i><span>${s[0]}<small>${oftenW({everyDays: s[1], times: s[6]})}, ${ptsW(s[2])}</small></span></button>` : '').join('')}</div>`, 1],
   ladder: () => { const m = memberOf(draft.id), n = earned(m.id), at = levelAt(n), nx = LEVELS[at]; return [`הדרגות של ${esc(m.name)}`, `<div class="ldh">${portrait(m)}<div><b>${levelName(n)}</b><p>${ptsW(n)} עד היום</p>${nx ? `<div class="ldb" role="img" aria-label="עוד ${ptsW(nx[0] - n)} לדרגה הבאה"><i style="width:${Math.round((n - (LEVELS[at - 1]?.[0] || 0)) / (nx[0] - (LEVELS[at - 1]?.[0] || 0)) * 100)}%"></i></div><p>עוד ${ptsW(nx[0] - n)} ל״${nx[1]}״</p>` : '<p>כל העיצובים פתוחים!</p>'}</div></div>
@@ -85,10 +99,12 @@ async function savePlan(d) {
   if (await run(() => write(['chores'], async () => { if (add.length) await api.insert('chores', firstChores(add, six()).map(x => ({...x, homeId: home.id}))); await Promise.all(out.map(c => api.update('chores', c.id, {archivedAt: new Date().toISOString()}))); }))) { done('starters'); close_(); render(); }
 }
 const PLAN_ACT = {
+  filter: () => open_({type: 'filter'}), unfilter: () => { span = 'day'; ACT.mine(''); }, later: () => { laterOn = !laterOn; render(); },
+  bell: () => { open_({type: 'bell'}); render(); },
   span: v => { span = v; pick = null; render(); },
   pref: (v, id, n) => { const k = n.dataset.f; LS.set('habayit.' + k, v || null); paintMode(); if (k === 'lite') { pick = null; cache.delete('#list'); if (lite()) { room = null; clearTimeout(folk.timer); } else { folk.key = ''; } } if (draft) paintSheet(); render(); },
   tick: async (v, id, n) => { const x = chores.find(c => c.id === id) || tasks.find(t => t.id === id), who = x && doerOf(x); if (!who) return openPick(id); pick = {id, when: '0', date: today(), who: [], quick: 1}; await ACT.did(who.join(), id, n); },
-  crew: () => open_({type: 'crew', back: null}), starters: () => { const was = [...STARTERS.keys()].filter(i => active(chores).some(c => c.name === STARTERS[i][0])); open_({type: 'starters', was, picks: was.slice(), back: draft}); },
+  crew: () => open_({type: 'crew', back: draft}), starters: () => { const was = [...STARTERS.keys()].filter(i => active(chores).some(c => c.name === STARTERS[i][0])); open_({type: 'starters', was, picks: was.slice(), back: draft}); },
   'st-pick': v => { v = +v; draft.picks = draft.picks.includes(v) ? draft.picks.filter(x => x !== v) : [...draft.picks, v]; paintSheet(); },
   ladder: (v, id) => open_({type: 'ladder', id, back: draft}), dress: (v, id) => { ACT.member('', id); $('#dlg [data-studio]')?.click(); }
 };

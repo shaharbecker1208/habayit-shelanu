@@ -147,11 +147,10 @@ function paintHome() {
   const sec = (h, l, cls) => l ? `<section class="sec ${cls}"><h2>${h}</h2><ul>${l}</ul></section>` : '';
   const pickers = `${room ? `<button aria-pressed="true" data-act="room" data-v="${room}">${ic('back')}חזרה לכל הבית</button>` : ''}`;
   let html = !C.length && !K.length ? `<div class="calm"><b>עוד אין מטלות</b><p>לוחצים על הפלוס ומוסיפים את הראשונה, למשל ״להשקות עציצים, כל 3 ימים״.</p>${adult() ? '<button class="btn" style="margin-top:16px" data-act="starters" data-k="starters0">לבחור מטלות מוכנות</button>' : ''}</div>`
-    : `<div class="lh">${spanSeg()}${pickers && span === 'day' ? `<div class="txt" role="group">${pickers}</div>` : ''}${liteBtn()}</div>${whoBar()}` + (span === 'week' ? weekHtml(onlyMine) : (now || `<div class="calm sec"><b>${room ? 'החדר הזה מסודר' : onlyMine ? named1 ? `אין כרגע מטלות על השם של ${esc(named1)}` : 'אין כרגע מטלות על שמך' : 'הכול נעשה להיום'}</b><p>${onlyMine && !room ? 'כדי לקבוע של מי מטלה, לוחצים על השם שלה ובוחרים.' : soon.length ? 'הבא בתור מחכה למטה.' : 'אין כאן מה לעשות עכשיו.'}</p></div>`)
-    + (free ? `<div class="lh fr0"><h2>פתוח לכולם</h2></div>${free}` : '') + (lite() ? '' : funBar()) + sec('נעשה היום', did, 'did') + sec('בימים הקרובים', soon.map(r => choreRow(r.c, 1)).join(''), 'nx') + sec('בהמשך', later.map(r => choreRow(r.c, 1)).join(''), 'nx'));
-  if (lite()) return set('#list', (api?.demo ? `<p class="trial">זאת גרסת ניסיון. <button class="link" data-act="leavedemo" data-k="leavedemo">כניסה או הרשמה</button></p>` : '') + notesHtml() + waitingHtml() + quickAdd() + html);
-  const cheers = gotCheers(); if (cheers) html = `<div class="gots">${cheers}</div>` + html;
-  html = startHtml() + notesHtml() + waitingHtml() + bonusHtml() + (events ? eventHome() : '') + html;
+    : `<div class="lh lf"><h2>${viewW()}</h2>${pickers && span === 'day' ? `<div class="txt" role="group">${pickers}</div>` : ''}${filterBtn()}</div>` + (span === 'week' ? weekHtml(onlyMine) : (now || `<div class="calm sec"><b>${room ? 'החדר הזה מסודר' : onlyMine ? named1 ? `אין כרגע מטלות על השם של ${esc(named1)}` : 'אין כרגע מטלות על שמך' : 'הכול נעשה להיום'}</b><p>${onlyMine && !room ? 'כדי לקבוע של מי מטלה, לוחצים על השם שלה ובוחרים.' : soon.length ? 'הבא בתור מחכה למטה.' : 'אין כאן מה לעשות עכשיו.'}</p></div>`)
+    + (free ? `<div class="lh fr0"><h2>פתוח לכולם</h2></div>${free}` : '') + (lite() ? '' : funBar()) + sec('נעשה היום', did, 'did') + sec('בימים הקרובים', soon.map(r => choreRow(r.c, 1)).join(''), 'nx') + laterBox(later));
+  if (lite()) return set('#list', (api?.demo ? `<p class="trial">זאת גרסת ניסיון. <button class="link" data-act="leavedemo" data-k="leavedemo">כניסה או הרשמה</button></p>` : '') + quickAdd() + html);
+  html = (events ? eventHome() : '') + html;
   if (api?.demo) html = `<p class="trial">זאת גרסת ניסיון. <button class="link" data-act="leavedemo" data-k="leavedemo">כניסה או הרשמה</button></p>` + html;
   set('#list', html);
 }
@@ -213,12 +212,12 @@ function render() {
   paintSky();
   for (const b of document.querySelectorAll('.brand')) b.textContent = home?.name || 'הבית שלנו';
   for (const t in TABS) $('#' + t).hidden = t !== tab;
-  for (const b of document.querySelectorAll('.bell')) b.hidden = !reminders;
-  for (const b of document.querySelectorAll('.inv')) b.hidden = !ready || !adult() || !people().some(m => !m.userId);
+  if (draft?.type === 'bell') bellRead(); const news = ready && bellNew(); for (const b of document.querySelectorAll('.bell')) { b.hidden = !ready; b.classList.toggle('new', news); b.setAttribute('aria-label', news ? 'הודעות, יש חדש' : 'הודעות'); }
   if (tab === 'events' && !events && ready) tab = 'home'; $('nav').style.setProperty('--n', tabs().length); $('.foot').hidden = !ready;
   const n = openCount(), g = groc.filter(x => !x.got).length;
   set('#nav', tabs().map(k => { const l = TABS[k], c = k === 'home' ? n : k === 'shop' ? g : 0; return `<button data-act="tab" data-v="${k}" data-k="${k}" ${tab === k ? 'aria-current="page"' : ''}>${ic({home: 'home', shop: 'cart', events: 'cal', score: 'bub'}[k])}${l}${c ? `<u>${c}</u>` : ''}</button>`; }).join('') + `<button class="plus" data-act="plus" aria-label="הוספה" ${ready ? '' : 'disabled'}>${ic('plus')}</button>`);
   $('#ind').style.transform = `translateX(calc(${-tabs().indexOf(tab)} * (100% + 6px)))`;
+  if (['bell', 'filter'].includes(draft?.type)) paintSheet();
   ({home: paintHome, shop: paintShop, events: paintEvents, score: paintScore})[tab]();
   if (draft?.type === 'history' && $('#hist')) paintHist();
 }
@@ -452,7 +451,7 @@ $('#dlg').addEventListener('cancel', e => { e.preventDefault(); if (Date.now() -
 $('#g-form').addEventListener('submit', async e => { e.preventDefault(); const n = $('#g-name'), q = $('#g-qty'), a = n.value, b = q.value; if (!clean(a) || !ready) return; n.value = q.value = ''; n.focus(); if (!await run(() => addItem(a, b)) && !n.value) { n.value = a; q.value = b; } });
 
 /* ---------- start ---------- */
-for (const b of document.querySelectorAll('.top .ib')) { const [i, l] = b.classList.contains('bell') ? ['bell', 'תזכורות'] : b.classList.contains('inv') ? ['invite', 'הזמנה'] : ['gear', 'הגדרות']; b.innerHTML = `${ic(i)}<span>${l}</span>`; }
+for (const b of document.querySelectorAll('.top .ib')) { const [i, l] = b.classList.contains('bell') ? ['bell', 'הודעות'] : ['gear', 'הגדרות']; b.innerHTML = `${ic(i)}<span>${l}</span>`; }
 $('#g-form .btn').innerHTML = ic('plus');
 
 let dayWas = today();

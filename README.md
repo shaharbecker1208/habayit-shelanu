@@ -37,7 +37,7 @@ Nobody ever woke up excited to take out the trash. We can't fix that, but we can
 
 🔁 **Fair turns.** The app remembers whose turn it is, so you don't have to.
 
-🎡 **Can't decide?** Spin the wheel. No energy at all? The app finds one tiny thing, then sends you back to the sofa.
+🎡 **Can't decide?** Spin the wheel.
 
 🎂 **Events.** A birthday, guests, a holiday: who does what, and by when.
 
@@ -91,7 +91,7 @@ For development there is a trial mode that keeps everything in the browser: run 
 - `public/js/allowance.js`: allowance, marked as coming soon. No money moves
 - `public/js/together.js`: the shared jar and prize, warm words, parents, the end-of-week pages
 - `public/js/events.js`: getting ready for birthdays, guests and holidays
-- `public/js/fun.js`: the wheel, "no energy", the lost sock, items that open up, rare surprises
+- `public/js/fun.js`: the wheel, the lost sock, items that open up, rare surprises
 - `public/js/about.js`: the "how it works" tour, inviting, the signature and contact form
 - `public/js/forms.js`: the add and edit forms, the settings, and one way back out of everything
 - `public/js/plan.js`: whose chores and for how long, the plain list, one-tap marking, the first days in a new home

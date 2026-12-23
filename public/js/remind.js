@@ -101,7 +101,7 @@ async function saveRemind(d) {
 const saveDaily = (k, active) => run(async () => { if (!draft[k]) return; await api.saveReminder(home.id, {kind: k, at: hhmm(draft[k]), active, tz: zone()}); await loadReminders(); });
 const nextHour = () => { const d = new Date(Date.now() + 36e5); return [key(d), `${pad(d.getHours())}:00`]; };
 const REMIND_ACT = {
-  reminders: () => { open_({type: 'reminders', morning: hhmm(daily('morning')?.at) || '08:00', evening: hhmm(daily('evening')?.at) || '19:30'}); checkPush().catch(() => {}); },
+  reminders: () => { open_({type: 'reminders', back: draft, morning: hhmm(daily('morning')?.at) || '08:00', evening: hhmm(daily('evening')?.at) || '19:30'}); checkPush().catch(() => {}); },
   'push-on': pushOn, 'push-off': async () => { await pushOff(); paintSheet(); },
   daily: k => saveDaily(k, !daily(k)?.active),
   remind: (v, id) => { const r = reminders.find(x => x.id === id), [day, at] = nextHour();
@@ -112,7 +112,7 @@ const REMIND_ACT = {
   seen: (v, id) => run(async () => { const n = notes.find(x => x.id === id); n.seenAt = '1'; render(); try { await api.seenNote(id); } catch (e) { n.seenAt = null; render(); throw e; } }),
   team: () => open_({type: 'team', mode: home.teamMode, pts: home.teamPoints, back: draft}),
   bonus: (v, id, n) => run(async () => { const l = logs.find(x => x.id === id), k = l.who.filter(w => memberOf(w)?.kind === 'child'), at0 = n.getBoundingClientRect(); v = Number(v);
-    await write(['log'], () => api.setBonus(id, v)); if (!v) return toast('בלי בונוס הפעם'); fly(at0, k, v, 0); setTimeout(() => folk.cheer(k), 900); toast(`${nameOf(k)}: עוד ${ptsW(v)} לכל אחד`); })
+    await write(['log'], () => api.setBonus(id, v)); if (draft?.type === 'bell') close_(); if (!v) return toast('בלי בונוס הפעם'); fly(at0, k, v, 0); setTimeout(() => folk.cheer(k), 900); toast(`${nameOf(k)}: עוד ${ptsW(v)} לכל אחד`); })
 };
 document.addEventListener('change', e => { const f = e.target.dataset?.f; if (draft?.type === 'reminders' && (f === 'morning' || f === 'evening') && daily(f)?.active) saveDaily(f, true); if (draft?.type === 'remind' && f === 'choreId') paintSheet(); });
 /* inside a chore: remind about it later, or nudge somebody now */
