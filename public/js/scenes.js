@@ -91,7 +91,7 @@ const BY_ICON = {toilet: 'steam', tub: 'steam', shower: 'steam', window: 'steam'
 const sceneOf = c => { const k = EMO[c.icon || guessIcon(c.name)]; return k === 'broom' ? (/אבק|מטבח|כיור|שיש/.test(c.name) ? 'sponge' : 'sweep') : BY_ICON[k] || 'bubbles'; };
 let fxT;
 function play(kind, row) {
-  if (calmMotion()) return 0;
+  if (calmMotion() || lite()) return 0;
   clearTimeout(fxT); fx.replaceChildren();
   const ms = SCENES[kind](innerWidth, innerHeight, row);
   fxT = setTimeout(() => fx.replaceChildren(), ms + 60);
@@ -99,7 +99,7 @@ function play(kind, row) {
 }
 /* the earned bubbles float up from the button and land in the bubbles tab */
 function fly(from, who, n, wait) {
-  if (calmMotion()) return;
+  if (calmMotion() || lite()) return;
   const list = who.flatMap(k => many(n, () => k)).slice(0, 12);
   list.forEach((k, i) => {
     const p = document.createElement('i'), s = 46, x = from.left + from.width / 2 - s / 2, y = from.top + from.height / 2 - s / 2;

@@ -19,7 +19,7 @@ const STEPS = {
 const STAGE_SAY = {hair: ['איזה שיער!', 'רוח בשיער', 'יום של שיער טוב'], eyes: ['אני רואה אותך', 'קריצה'], face: ['זה כל כך אני', 'חיוך!'], wear: ['לזה קוראים סטייל', 'מוכנים ליציאה', 'גם לשטוף רצפה בזה?'], extra: ['וואו, איזה פריט', 'זה הולך עם הכול'], soul: ['תנו לי משימה!', 'הרחבה שלי'], base: ['נעים מאוד', 'זה אני!'], pet: ['אני בפנים!', 'יש חטיף?'], fur: ['מי ליטף אותי?', 'רך ונעים'], petx: ['מי הכי יפה בבית?', 'מוכנים לתצוגה']};
 const studio = {
   open(m, others, title, done) {
-    this.m = {...m, look: lookOf(m)}; this.done = done; this.step = 0; this.hist = []; this.title = title; this.steps = STEPS[m.kind === 'pet' ? 'pet' : 'person'];
+    this.m = {...m, look: lookOf(m)}; this.was = this.m.look; this.done = done; this.step = 0; this.hist = []; this.title = title; this.steps = STEPS[m.kind === 'pet' ? 'pet' : 'person'];
     this.taken = new Map(m.kind === 'pet' ? [] : others.filter(o => o.kind !== 'pet').map(o => [String(o.color).toLowerCase(), o]));
     let d = $('#studio'); if (!d) { d = document.createElement('dialog'); d.id = 'studio'; document.body.append(d); this.wire(d); }
     d.setAttribute('aria-label', 'עיצוב הדמות');
@@ -41,7 +41,7 @@ const studio = {
       if (st === 'next') return this.step < this.steps.length - 1 ? this.go(this.step + 1) : this.finish();
       if (st === 'poke') { this.say(); return this.mood('jump d-' + danceOf(this.m), 1900); }
       if (st === 'back') { const last = this.hist.pop(); if (last) { this.m = last; this.changed(); } return; }
-      if (st === 'lock') return this.say([`עוד ${ptsW(+v)} וזה שלך`]);
+      if (st === 'lock') return this.say([`עוד ${ptsW(+v)} וזה נפתח`]);
       this.hist.push(this.m); if (this.hist.length > 40) this.hist.shift();
       if (st === 'dice') { this.m = this.shuffle(); this.changed(); this.say(['טה־דה!', 'מי זה?!', 'אהבתי', 'עוד פעם!']); return this.mood('jump d-spin', 900); }
       const l = this.m.look; if (st === 'many') this.m = {...this.m, look: {...l, [f]: l[f].includes(v) ? l[f].filter(x => x !== v) : [...l[f], v]}}; else this.m = setLook(this.m, f, v);
@@ -57,7 +57,7 @@ const studio = {
     if (kid) o.marks = o.marks.filter(x => x !== 'lines'); if (pet) o.pet = this.m.look.pet; return {...this.m, look: o};
   },
   /* how many bubbles are missing. What somebody already wears stays theirs */
-  locked(f, k) { const p = this.m.kind === 'pet' ? 0 : priceOf(f, k), cur = this.m.look[f]; return !p || cur === k || (Array.isArray(cur) && cur.includes(k)) ? 0 : Math.max(0, p - earned(this.m.id)); },
+  locked(f, k) { const p = this.m.kind === 'pet' ? 0 : priceOf(f, k), had = [this.m.look[f], this.was[f]].flat(); return !p || had.includes(k) ? 0 : Math.max(0, p - earned(this.m.id)); },
   close() { clearTimeout(this.mt); $('#studio').close(); this.shut = Date.now(); },
   finish() { this.close(); this.done({color: this.m.color, look: this.m.look}); },
   go(i) { this.aim = i; this.step = i; this.at(); this.pages.scrollTo({left: -i * this.pages.clientWidth, behavior: calmMotion() ? 'auto' : 'smooth'}); setTimeout(() => this.aim = -1, 700); },
@@ -85,7 +85,7 @@ const studio = {
   },
   /* no point in choosing what cannot be seen */
   fits(f) {
-    const l = this.m.look, has = x => ['chef', 'crown', 'none', 'unicorn', 'astro'].includes(x); if (f === 'beard' && this.m.kind === 'child') return false;
+    const l = this.m.look, has = x => ['chef', 'crown', 'none', 'unicorn', 'astro', 'wreath', 'pirate', 'halo'].includes(x); if (f === 'beard' && this.m.kind === 'child') return false;
     if (f === 'hatColor') return !has(l.hat); if (f === 'glassColor') return !['none', 'hearts', 'stars'].includes(l.glasses); if (f === 'hairColor') return l.hair !== 'bald'; if (f === 'eyeColor') return l.eyes !== 'happy'; if (f === 'shoeColor') return l.shoes !== 'bare';
     if (['bottom', 'bottomColor'].includes(f)) return !['overalls', 'pajama', ...DRESS].includes(l.top); if (f === 'fur2') return l.coat !== 'plain'; if (f === 'ears') return ['dog', 'rabbit'].includes(l.pet); return true;
   },

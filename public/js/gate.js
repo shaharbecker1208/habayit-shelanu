@@ -13,7 +13,7 @@ const gate = {
   hide() { $('#gate').classList.remove('on'); document.documentElement.style.overflow = ''; g = null; },
   paint() {
     const n = $('#gate'), y = n.scrollTop, k = document.activeElement?.dataset?.k;
-    n.innerHTML = `<div class="box">${VIEWS[g.view]()}${/^home/.test(g.view) && !homes.length ? wayOut() : ''}</div>`; const s = n.querySelector('.hero'); if (s) { const h = tidyHouse(); s.prepend(h); }
+    n.innerHTML = `<div class="box">${VIEWS[g.view]()}${/^(home|quick)/.test(g.view) && !homes.length ? wayOut() : ''}</div>`; const s = n.querySelector('.hero'); if (s) { const h = tidyHouse(); s.prepend(h); }
     n.scrollTop = y; if (k) n.querySelector(`[data-k="${CSS.escape(k)}"]`)?.focus({preventScroll: true});
   },
   err(m) { g.err = m; g.wait = false; this.paint(); }
@@ -23,7 +23,7 @@ const gBtn = (act, l, cls = '') => `<button class="btn ${cls}" data-g="${act}" d
 const gIn = (k, l, x = '') => `<label class="f"><span>${l}</span><input data-gf="${k}" data-k="gf${k}" value="${esc(g[k] || '')}" ${x}></label>`;
 const steps = n => `<div class="bar" role="img" aria-label="שלב ${n} מתוך 2">${[1, 2].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</div>`;
 const setLook = (m, f, v) => f === 'color' ? {...m, color: v, look: lookOf(m)} : {...m, look: {...lookOf(m), [f]: v}};
-const suits = s => { const p = g.members.filter(m => m.kind === 'pet').map(m => m.look.pet); return !s[5] || (s[5] === 'child' ? g.members.some(m => m.kind === 'child') : s[5] === 'pet' ? p.length : s[5] === 'cage' ? p.some(x => x === 'rabbit' || x === 'bird') : p.includes(s[5])); };
+const suits = (s, all = g.members) => { const p = all.filter(m => m.kind === 'pet').map(m => m.look.pet); return !s[5] || (s[5] === 'child' ? all.some(m => m.kind === 'child') : s[5] === 'pet' ? p.length : s[5] === 'cage' ? p.some(x => x === 'rabbit' || x === 'bird') : p.includes(s[5])); };
 
 /* nobody gets stuck in setup: back to the sign-in page from the trial, or out of the wrong account */
 const wayOut = () => `<p class="note" style="text-align:center;margin-top:18px">${api.demo ? 'זאת גרסת הניסיון' : `נכנסת עם <bdi>${esc(user?.email)}</bdi>`}</p><button class="link" data-g="leave" data-k="leave" style="margin-top:0">${api.demo ? 'חזרה למסך הכניסה' : 'יציאה מהחשבון'}</button>`;
@@ -40,6 +40,8 @@ const VIEWS = {
   mail: () => `<div class="hero"><h1>בדקו את המייל</h1><p>שלחנו קישור אישור אל <bdi>${esc(g.email)}</bdi></p></div><div class="panel">${gBtn('back', 'אישרתי, אפשר להיכנס')}</div>`,
   join: () => `<div class="hero"><h1>${esc(g.invite.home)}</h1><p>${esc(g.invite.member)}, מחכים לך בפנים</p></div><div class="panel">${gErr()}${gBtn('join', 'כניסה הביתה')}${gBtn('nojoin', 'לא עכשיו', 'q')}</div>`,
   gone: () => `<div class="hero"><h1>הקישור כבר לא פעיל</h1><p>כל הזמנה טובה לפעם אחת ולשבועיים. אפשר לבקש קישור חדש.</p></div><div class="panel">${gBtn('nojoin', 'המשך')}</div>`,
+  /* the short way in: a name, who lives here, and that's it. The rest is offered inside, one thing at a time */
+  quick: () => `<div class="panel"><h2>נעים להכיר</h2>${gIn('nm', 'איך קוראים לך?', 'maxlength="20" autocomplete="given-name"')}<h3 class="qk">מי גר בבית?</h3><div class="kinds" role="group">${Object.entries(HOME_KINDS).map(([k, [l, ks]]) => `<button data-g="kind" data-v="${k}" data-k="hk${k}" aria-pressed="${g.kind === k}">${familySvg(false, ks.map((x, i) => newMember(x, i)), 60)}${l}</button>`).join('')}</div>${gErr()}${gBtn('quick', 'מתחילים')}<button class="link" data-g="full" data-k="full">לבחור הכול בעצמי</button>${homes.length ? gBtn('cancel', 'ביטול', 'q') : ''}</div>`,
   home1: () => `<div class="panel">${steps(1)}<h2>מי גר בבית?</h2><div class="kinds" role="group">${Object.entries(HOME_KINDS).map(([k, [l, ks]]) => `<button data-g="kind" data-v="${k}" data-k="hk${k}" aria-pressed="${g.kind === k}">${familySvg(false, ks.map((x, i) => newMember(x, i)), 60)}${l}</button>`).join('')}</div>
     ${!g.kind ? '' : `<div class="nms">${g.members.map((m, i) => `<div class="nmr">${portrait(m)}<input data-gn="${m.key}" data-k="nm${m.key}" maxlength="20" aria-label="${i ? `שם: ${KIND[m.kind]}` : 'השם שלך'}" placeholder="${i ? spare(m) : 'איך קוראים לך?'}" value="${esc(m.name)}" autocomplete="${i ? 'off' : 'given-name'}">${m.kind === 'pet' ? `<select data-gp="${m.key}" data-k="pt${m.key}" aria-label="איזו חיה?">${Object.entries(PETS).map(([k, l]) => `<option value="${k}" ${m.look.pet === k ? 'selected' : ''}>${l}</option>`).join('')}</select>` : ''}${i ? `<button class="ib" data-g="drop" data-v="${m.key}" aria-label="הסרה: ${esc(m.name || spare(m))}">${ic('x')}</button>` : ''}</div>`).join('')}</div>
     <div class="adds">${[['adult', 'מבוגר'], ['child', 'ילד'], ['pet', 'חיה']].map(([k, l]) => `<button class="btn" data-g="add" data-v="${k}" data-k="add${k}">+ ${l}</button>`).join('')}</div><p class="note">מספיק השם שלך. את השאר, וגם את העיצוב של הדמויות, אפשר להשלים אחר כך.</p>`}${gErr()}${g.kind ? gBtn('to3', 'המשך') : ''}${homes.length ? gBtn('cancel', 'ביטול', 'q') : ''}</div>`,
@@ -51,27 +53,30 @@ const dropInvite = () => history.replaceState(null, '', location.pathname);
 /* phones can fill the fields in without telling the page, so read what is really there */
 const gRead = () => document.querySelectorAll('#gate [data-gf]').forEach(n => g[n.dataset.gf] = n.value);
 const HEB = /[\u0590-\u05ff]/;
+const usualPicks = () => new Set([...STARTERS.keys()].filter(i => STARTERS[i][5] || i < 7 && i !== 2 && i !== 4));
 const G = {
   show: () => { gRead(); gate.show({show: !g.show}); },
   flip: () => gate.show({up: !g.up, err: ''}), back: () => gate.show({view: 'auth', up: false, err: ''}), cancel: () => gate.hide(),
   tour: () => tour(), leave: () => api.demo ? leaveDemo() : ACT.signout(),
   demo: () => { LS.set('habayit.mode', 'demo'); location.href = location.pathname; },
-  kind: v => { g.kind = v; g.members = HOME_KINDS[v][1].map((k, i) => ({...newMember(k, i), name: g.members?.[i]?.kind === k ? g.members[i].name : ''})); gate.paint(); },
+  kind: v => { gRead(); g.err = ''; g.kind = v; g.members = HOME_KINDS[v][1].map((k, i) => ({...newMember(k, i), name: g.members?.[i]?.kind === k ? g.members[i].name : ''})); gate.paint(); },
+  quick: () => { gRead(); const n = clean(g.nm); if (!n) { gate.err('איך קוראים לך?'); return $('[data-gf=nm]')?.focus(); } if (!g.kind) return gate.err('בוחרים מי גר בבית.'); g.members[0].name = n; for (const m of g.members) m.name = clean(m.name) || spare(m); g.picks = usualPicks(); g.fast = 1; return G.create(); },
+  full: () => { gRead(); if (g.members) g.members[0].name = clean(g.nm); gate.show({view: 'home1', err: ''}); },
   to1: () => gate.show({view: 'home1', err: ''}),
   add: v => { if (g.members.length >= 20) return; const m = newMember(v, g.members.length, g.members); g.members.push(m); gate.paint(); $(`[data-gn="${m.key}"]`)?.focus(); },
   drop: v => { g.members = g.members.filter(m => m.key !== v); gate.paint(); },
-  to3: () => { const n = g.members[0]; n.name = clean(n.name); if (!n.name) { gate.err('איך קוראים לך?'); return $(`[data-gn="${n.key}"]`)?.focus(); } for (const m of g.members) m.name = clean(m.name) || spare(m); gate.show({view: 'home3', err: '', picks: g.picks || new Set([0, 1, 3, 5, 6, ...STARTERS.keys()].filter(i => STARTERS[i][5] || i < 7 && i !== 2 && i !== 4))}); },
+  to3: () => { const n = g.members[0]; n.name = clean(n.name); if (!n.name) { gate.err('איך קוראים לך?'); return $(`[data-gn="${n.key}"]`)?.focus(); } for (const m of g.members) m.name = clean(m.name) || spare(m); gate.show({view: 'home3', err: '', picks: g.picks || usualPicks()}); },
   pick: v => { v = +v; g.picks.has(v) ? g.picks.delete(v) : g.picks.add(v); gate.paint(); },
   create: async () => {
     g.wait = true; g.err = ''; gate.paint();
     try {
       const id = g.made ||= await api.createHome('הבית שלנו', g.kind, g.members.map(({name, kind, color, look}) => ({name, kind, color, look})), 0);
-      const l = [...g.picks].map(i => STARTERS[i]).filter(suits); const often = await api.load('events', id).then(() => true, () => false);
-      if (l.length) await api.insert('chores', l.map(s => ({homeId: id, name: s[0], everyDays: s[1], points: s[2], room: s[3], icon: s[4], ...(often && s[6] ? {times: s[6]} : {})})));
-      LS.set('habayit.home', id); await boot(); if (!LS.get('habayit.tour')) tour();
+      const l = [...g.picks].map(i => STARTERS[i]).filter(s => suits(s)); const often = await api.load('events', id).then(() => true, () => false);
+      if (l.length) await api.insert('chores', firstChores(l, often).map(x => ({...x, homeId: id})));
+      LS.set('habayit.home', id); tab = 'home'; if (g.fast) LS.set('habayit.quick.' + id, '1'); await boot();
     } catch (e) { console.error(e); gate.err('משהו השתבש. נסו שוב.'); }
   },
-  join: async () => { g.wait = true; gate.paint(); try { LS.set('habayit.home', await api.join(inviteCode())); dropInvite(); await boot(); if (!LS.get('habayit.tour')) tour(); } catch { gate.show({view: 'gone', wait: false}); } },
+  join: async () => { g.wait = true; gate.paint(); try { LS.set('habayit.home', await api.join(inviteCode())); dropInvite(); await boot(); } catch { gate.show({view: 'gone', wait: false}); } },
   nojoin: () => { dropInvite(); g = null; boot(); }
 };
 $('#gate').addEventListener('click', e => {

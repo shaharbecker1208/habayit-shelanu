@@ -24,10 +24,10 @@ const tourRoom = `<svg viewBox="0 0 106 86" class="tm2"><rect width="106" height
 const tourJar = () => `<svg viewBox="90 40 180 230"><path d="${JAR}" fill="#fff" opacity=".7"/>${jarFoam.fill(44, []).sort((a, b) => b.y - a.y).map(({x, y, r}, i) => `<circle class="t-drop" style="animation-delay:${i * 60}ms" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${CAST[[0, 1, 2, 0, 2, 1][i % 6]].color}" opacity=".82"/>`).join('')}<path d="${JAR}" fill="none" stroke="#fff" stroke-width="5"/><rect x="108" y="56" width="144" height="20" rx="5" fill="#d9965b"/><g transform="translate(252 118) rotate(-7)"><rect x="-28" y="-22" width="56" height="44" rx="4" fill="#fffaf0"/><g transform="scale(1.600)">${PIC.pizza}</g></g></svg>`;
 const tourPages = () => [
   ['#bfe6fb', '<div class="rh"></div>', 'ככה זה עובד', 'בית אחד לכולם. בכל חדר רואים מה מחכה בו.'],
-  ['#ffe9dd', tourRow('kitchen', [['כלים', 'כל יום'], ['ניקיון מטבח', 'כל שבוע']], 't-tap'), 'עשיתם? לוחצים על הבועה', 'בוחרים מי עשה, וזה נרשם. על כל מטלה כתוב כל כמה זמן היא חוזרת.'],
+  ['#ffe9dd', tourRow('kitchen', [['כלים', 'כל יום'], ['ניקיון מטבח', 'כל שבוע']], 't-tap'), 'עשיתם? לוחצים על הבועה', 'לחיצה אחת, וזה נרשם. על כל מטלה כתוב כל כמה זמן היא חוזרת.'],
   ['#d9f3e6', tourRoom, 'הבלגן נעלם', 'החדר בבית מסתדר מול העיניים.'],
-  ['#fff0b8', tourJar(), 'הבועות נאספות יחד', 'כשהצנצנת מתמלאת, פותחים פרס שבחרתם. ובדרך נפתחים פריטים מיוחדים לדמויות.'],
-  ['#e4defd', `<div class="t-vw">${mineSeg(1, '')}</div>${tourRow('bath', [['ניקוי מקלחת', 'כל שבוע, שלך']], '')}`, 'מה שלי?', 'לוחצים על שם של מטלה כדי לקבוע של מי היא. בלחיצה על ״שלי״ רואים רק את מה שעליך.'],
+  ['#fff0b8', tourJar(), 'הבועות נאספות יחד', 'כשהצנצנת מתמלאת, פותחים פרס שבחרתם. ובדרך עולים דרגה, ונפתחים עיצובים לדמויות.'],
+  ['#e4defd', `<div class="t-vw"><div class="fw">${['כולם', 'שלי', 'נועם'].map((n, i) => `<button aria-pressed="${i === 1}">${i ? face(CAST[i === 1 ? 0 : 2]) : ''}${n}</button>`).join('')}</div></div>${tourRow('bath', [['ניקוי מקלחת', 'כל שבוע, שלך']], '')}`, 'מה שלי?', 'לוחצים על שם, ורואים רק את המטלות שלו, להיום או לכל השבוע.'],
   ['#ffd9e4', familySvg(true, CAST, 60), 'ועכשיו כולם', 'שולחים קישור לכל מי שגר בבית, וכל אחד מעצב לעצמו דמות.']
 ];
 const tour = () => { LS.set('habayit.tour', '1'); stories(tourPages(), 'איך זה עובד', {auto: 6500, last: 'הבנתי, מתחילים'}); };
@@ -67,8 +67,6 @@ const ABOUT_ACT = {
   'not-now': v => { LS.set(`habayit.${v}.${home.id}`, '1'); render(); }, 'my-look': () => { const m = me(); ACT.member('', m.id); $('#dlg [data-studio]')?.click(); }
 };
 /* the first days: what is worth doing next, one line each, and it goes away */
-const startHtml = () => { const m = me(), out = [], off = k => LS.get(`habayit.${k}.${home.id}`), alone = adult() && people().some(x => !x.userId && x.kind === 'adult');
-  if (m && !m.look?.top && !off('look')) out.push(`<div class="nt">${portrait(m)}<span><b>הדמות שלך מחכה לעיצוב</b><small>שיער, בגדים, ריקוד ניצחון</small></span><button class="btn" data-act="my-look" data-k="my-look">יאללה</button><button class="ib" data-act="not-now" data-v="look" aria-label="לא עכשיו">${ic('x')}</button></div>`);
-  if (alone && !api.demo && !off('ask')) { const w = people().filter(x => !x.userId && x.kind === 'adult'); out.push(`<div class="nt">${ic('invite')}<span><b>${w.length === 1 ? `${esc(w[0].name)} עוד לא כאן` : 'יש מי שעוד לא כאן'}</b><small>שולחים קישור, והבית משותף</small></span><button class="btn" data-act="${w.length === 1 ? 'invite' : 'invites'}" data-id="${w[0].id}" data-k="ask">להזמין</button><button class="ib" data-act="not-now" data-v="ask" aria-label="לא עכשיו">${ic('x')}</button></div>`); }
+const startHtml = () => { const out = [nextStep()];
   if (freshMail().length) { const f = freshMail(); out.unshift(`<div class="nt">${ic('mail')}<span><b>${f.length === 1 ? `פנייה חדשה: ${TOPICS[f[0].kind][0]}` : `${f.length} פניות חדשות`}</b><small>מ״צרו קשר״, רק אצלך</small></span><button class="btn" data-act="inbox" data-k="inbox">לקרוא</button></div>`); }
   return out.join(''); };

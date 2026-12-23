@@ -16,7 +16,7 @@ const ago = n => n <= 0 ? 'היום' : n === 1 ? 'אתמול' : `לפני ${days
 const freq = n => ({1:'כל יום',2:'כל יומיים',7:'כל שבוע',14:'כל שבועיים',30:'כל חודש'})[n] || `כל ${n} ימים`;
 const timesW = n => n === 1 ? 'פעם אחת' : n === 2 ? 'פעמיים' : `${n} פעמים`;
 /* how often, in words: also for things that come up again during the same day */
-const oftenW = c => c.times > 1 ? `${timesW(c.times)} ביום` : freq(c.everyDays);
+const oftenW = c => c.times > 1 ? `${timesW(c.times)} ביום` : c.onDay != null && weekly(c.everyDays) ? `${Number(c.everyDays) === 7 ? 'בכל' : `${freq(c.everyDays)}, ב`}${Number(c.everyDays) === 7 ? ' ' : ''}${dayW(c.onDay)}` : freq(c.everyDays);
 const ptsW = n => n === 1 ? 'בועה אחת' : n === 2 ? 'שתי בועות' : `${n} בועות`;
 const greet = () => { const h = new Date().getHours(); return h < 5 ? 'לילה טוב' : h < 12 ? 'בוקר טוב' : h < 17 ? 'צהריים טובים' : h < 21 ? 'ערב טוב' : 'לילה טוב'; };
 

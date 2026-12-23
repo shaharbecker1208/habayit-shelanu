@@ -1,15 +1,30 @@
 /* ---------- small joys: the wheel, "no energy", the lost sock, things that open up, and a rare surprise ---------- */
 /* items for the characters that open up with the bubbles a person earned. Everything else is always open */
-const PRIZED = [['glasses', 'stars', 10], ['hat', 'wizard', 25], ['acc', 'wings', 45], ['bottom', 'tutu', 70], ['hat', 'unicorn', 100], ['tool', 'wand', 140], ['acc', 'medal', 190], ['hat', 'astro', 250], ['dance', 'float', 320]];
+const LEVELS = [
+  [10, 'טיפת סבון', [['glasses', 'stars'], ['glasses', 'hearts'], ['hat', 'party']]],
+  [25, 'קצף', [['hat', 'wizard'], ['hat', 'chef'], ['tool', 'lolly']]],
+  [45, 'בועה צפה', [['acc', 'wings'], ['hat', 'kitty'], ['shoes', 'skates']]],
+  [70, 'בועה נוצצת', [['bottom', 'tutu'], ['acc', 'cape'], ['hat', 'wreath']]],
+  [100, 'ענן בועות', [['hat', 'unicorn'], ['dance', 'robot'], ['acc', 'balloon']]],
+  [140, 'קשת בבועה', [['tool', 'wand'], ['hat', 'pirate'], ['acc', 'parrot']]],
+  [190, 'מערבולת', [['acc', 'medal'], ['dance', 'flip'], ['top', 'galaxy']]],
+  [250, 'בועה בחלל', [['hat', 'astro'], ['hat', 'crown']]],
+  [320, 'בועת זהב', [['dance', 'float'], ['hat', 'halo']]],
+  [450, 'אגדת הבועות', [['acc', 'sparkle']]]
+];
+const PRIZED = LEVELS.flatMap(([n, , l]) => l.map(x => [...x, n]));
+const levelAt = n => LEVELS.filter(l => l[0] <= n).length, levelName = n => LEVELS[levelAt(n) - 1]?.[1] || 'בועה ראשונה';
+/* somebody with one more thing on */
+const wearing = (m, f, k) => { const l = lookOf(m); return {...m, look: {...l, [f]: MULTI[f] ? [...l[f], k] : k, ...(f === 'bottom' && ['overalls', 'pajama', ...DRESS].includes(l.top) ? {top: 'tee'} : {})}}; };
 const earned = id => id ? logs.reduce((n, l) => n + (l.who.includes(id) ? worthTo(l, id) : 0), 0) : 0;
 const priceOf = (f, k) => PRIZED.find(p => p[0] === f && p[1] === k)?.[2] || 0;
 const prizedName = ([f, k]) => (LOOKS[f]?.[k] || MULTI[f]?.[k]);
 
 /* ---------- the two buttons above the list ---------- */
 const openNow = () => [...active(chores).filter(c => stat(c).due && isMine(c)).map(c => ({id: c.id, n: c.name, p: c.points, r: roomOf(c)})), ...active(tasks).filter(t => !t.eventId && !t.done && t.date <= today() && isMine(t)).map(t => ({id: t.id, n: t.title, p: taskPts(), r: 'note'}))];
-const funBar = () => openNow().length > 1 ? `<div class="fun"><button data-act="wheel" data-k="wheel">${ic('wheel')}גלגל מזל</button><button data-act="tired" data-k="tired">${ic('sofa')}אין לי כוח</button></div>` : '';
+const funBar = () => openNow().length > 1 && logs.length > 2 ? `<div class="fun"><button data-act="wheel" data-k="wheel">${ic('wheel')}גלגל מזל</button><button data-act="tired" data-k="tired">${ic('sofa')}אין לי כוח</button></div>` : '';
 const mixUp = l => l.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
-function goTo(id) { draft = null; paintSheet(); tab = 'home'; room = null; onlyMine = false; pick = {id, when: '0', date: today(), who: []}; render(); document.querySelector(`#list [data-id="${CSS.escape(id)}"]`)?.closest('.row').scrollIntoView({behavior: calmMotion() ? 'auto' : 'smooth', block: 'center'}); }
+function goTo(id) { draft = null; paintSheet(); tab = 'home'; room = null; onlyMine = ''; span = 'day'; pick = {id, when: '0', date: today(), who: []}; render(); document.querySelector(`#list [data-id="${CSS.escape(id)}"]`)?.closest('.row').scrollIntoView({behavior: calmMotion() ? 'auto' : 'smooth', block: 'center'}); }
 const WHEEL_C = ['#ffd23f', '#8fd8f7', '#ff9db5', '#a8e0b8', '#c9bffa', '#ffb98a', '#7fd6c8', '#f4a6e0'];
 function wheelSvg(l, rot) {
   const n = l.length, a = 2 * Math.PI / n, at = (r, t) => `${(r * Math.sin(t)).toFixed(1)} ${(-r * Math.cos(t)).toFixed(1)}`, cut = s => s.length > 13 ? s.slice(0, 12).trim() + '…' : s;
@@ -43,10 +58,10 @@ const FUN_ACT = {
 
 /* ---------- after a chore: something opened up, or once in a while a surprise ---------- */
 function funAfter(who, before, ms) {
-  const hit = who.map((id, i) => ({m: memberOf(id), p: PRIZED.filter(p => p[2] > before[i] && p[2] <= earned(id)).pop()})).find(x => x.m && x.p);
+  const hit = who.map((id, i) => ({m: memberOf(id), n: levelAt(earned(id)), was: levelAt(before[i])})).find(x => x.m && x.n > x.was);
   /* only once the undo button is gone and nothing is open, and not if it was undone */
   const calmly = (f, n = 40) => setTimeout(() => $('.back') || draft || pick || $('#recap') || $('#yay') ? n && calmly(f, n - 1) : f(), 700);
-  if (hit) return void setTimeout(() => calmly(() => { if (earned(hit.m.id) < hit.p[2]) return; const {m, p: [f, k]} = hit, l = lookOf(m); party(`<svg class="won" viewBox="-26 -56 52 60" aria-hidden="true"><g class="pn ${f === 'tool' ? 'work' : 'jump d-' + (f === 'dance' ? k : 'hop')}">${figure({...m, look: {...l, [f]: MULTI[f] ? [...l[f], k] : k, ...(f === 'bottom' && ['overalls', 'pajama', ...DRESS].includes(l.top) ? {top: 'tee'} : {})}})}</g></svg>`, `נפתח: ${f === 'glasses' ? 'משקפי כוכבים' : prizedName([f, k])}`, `פריט מיוחד ל${m.name}. אפשר ללבוש אותו בעיצוב הדמות.`, true); }), ms + 900);
+  if (hit) return void setTimeout(() => calmly(() => { const {m, n} = hit; if (levelAt(earned(m.id)) < n) return; const [, name, items] = LEVELS[n - 1], [f, k] = items[0]; party(`<svg class="won" viewBox="-26 -56 52 60" aria-hidden="true"><g class="pn ${f === 'tool' ? 'work' : 'jump d-' + (f === 'dance' ? k : 'hop')}">${figure(wearing(m, f, k))}</g></svg>`, `דרגה חדשה: ${name}`, `נפתחו ל${m.name}: ${items.map(prizedName).join(', ')}.`, true); }), ms + 900);
   if (openCount() && Math.random() < .1) setTimeout(() => surprise(), ms + 1700);
 }
 const SURPRISES = {
