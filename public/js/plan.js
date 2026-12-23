@@ -55,7 +55,7 @@ document.addEventListener('input', e => { if (e.target.dataset?.k === 'qa') quic
 document.addEventListener('submit', async e => { if (!e.target.matches?.('.qa')) return; e.preventDefault(); const t = clean(quickText), n = e.target.querySelector('input'); if (!t || busy) return; busy = true; quickText = n.value = ''; try { if (!await run(() => write(['tasks'], () => api.insert('tasks', {homeId: home.id, title: t, date: today(), forWho: onlyMine && memberOf(onlyMine) ? [onlyMine] : []})))) quickText = t; } finally { busy = false; } cache.delete('#list'); render(); $('.qa input')?.focus({preventScroll: true}); });
 
 /* ---------- starting small: the usual chores, the weekly ones spread over the coming days ---------- */
-function firstChores(l, often) { let j = 0; return l.map(s => ({name: s[0], everyDays: s[1], points: s[2], room: s[3], icon: s[4], ...(s[1] >= 7 ? {baseDone: shift(today(), 1 + j++ * 2 % 6 - s[1])} : {}), ...(often && s[6] ? {times: s[6]} : {})})); }
+function firstChores(l, often) { let j = 0; return l.map(s => ({name: s[0], everyDays: s[1], points: s[2], room: s[3], icon: s[4], ...(s[1] >= 7 ? {baseDone: shift(today(), 1 + j++ * 2 % 6 - s[1])} : {}), ...(often ? {times: s[6] || 1} : {})})); }
 /* one suggestion at a time, each when it starts to matter */
 const nextStep = () => {
   const off = k => LS.get(`habayit.${k}.${home.id}`), fresh = off('quick'), n = logs.length, m = me(), w = people().filter(x => !x.userId && x.kind === 'adult');

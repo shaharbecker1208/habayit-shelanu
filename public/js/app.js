@@ -50,7 +50,7 @@ function paintHouse() {
   if (lite()) return;
   const due = {}, late = {};
   for (const k in ROOMS) due[k] = late[k] = 0;
-  for (const c of chores) { const s = stat(c); if (s.due) { due[roomOf(c)]++; if (s.cls === 'late') late[roomOf(c)]++; } }
+  for (const c of active(chores)) { const s = stat(c); if (s.due) { due[roomOf(c)]++; if (s.cls === 'late') late[roomOf(c)]++; } }
   const h = $('#house');
   if (h.dataset.key !== houseKey) {
     h.dataset.key = houseKey; prevDue = null; for (const k of ['#suds', '#attic', '#yard', '#sock']) cache.delete(k);
@@ -146,7 +146,7 @@ function paintHome() {
   const soon = all.filter(r => !r.s.due && !didToday(r.c) && r.s.left <= 3), later = all.filter(r => !didToday(r.c) && r.s.left > 3);
   const sec = (h, l, cls) => l ? `<section class="sec ${cls}"><h2>${h}</h2><ul>${l}</ul></section>` : '';
   const pickers = `${room ? `<button aria-pressed="true" data-act="room" data-v="${room}">${ic('back')}חזרה לכל הבית</button>` : ''}`;
-  let html = !C.length && !K.length ? `<div class="calm"><b>עוד אין מטלות</b><p>לוחצים על הפלוס ומוסיפים את הראשונה, למשל ״להשקות עציצים, כל 3 ימים״.</p></div>`
+  let html = !C.length && !K.length ? `<div class="calm"><b>עוד אין מטלות</b><p>לוחצים על הפלוס ומוסיפים את הראשונה, למשל ״להשקות עציצים, כל 3 ימים״.</p>${adult() ? '<button class="btn" style="margin-top:16px" data-act="starters" data-k="starters0">לבחור מטלות מוכנות</button>' : ''}</div>`
     : `<div class="lh">${spanSeg()}${pickers && span === 'day' ? `<div class="txt" role="group">${pickers}</div>` : ''}${liteBtn()}</div>${whoBar()}` + (span === 'week' ? weekHtml(onlyMine) : (now || `<div class="calm sec"><b>${room ? 'החדר הזה מסודר' : onlyMine ? named1 ? `אין כרגע מטלות על השם של ${esc(named1)}` : 'אין כרגע מטלות על שמך' : 'הכול נעשה להיום'}</b><p>${onlyMine && !room ? 'כדי לקבוע של מי מטלה, לוחצים על השם שלה ובוחרים.' : soon.length ? 'הבא בתור מחכה למטה.' : 'אין כאן מה לעשות עכשיו.'}</p></div>`)
     + (free ? `<div class="lh fr0"><h2>פתוח לכולם</h2></div>${free}` : '') + (lite() ? '' : funBar()) + sec('נעשה היום', did, 'did') + sec('בימים הקרובים', soon.map(r => choreRow(r.c, 1)).join(''), 'nx') + sec('בהמשך', later.map(r => choreRow(r.c, 1)).join(''), 'nx'));
   if (lite()) return set('#list', (api?.demo ? `<p class="trial">זאת גרסת ניסיון. <button class="link" data-act="leavedemo" data-k="leavedemo">כניסה או הרשמה</button></p>` : '') + notesHtml() + waitingHtml() + quickAdd() + html);

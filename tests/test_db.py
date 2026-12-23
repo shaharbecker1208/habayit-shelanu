@@ -186,6 +186,11 @@ for x in ('mom', None): no('nobody reads messages', x, 'select * from messages')
 for _ in range(9): as_('kid', "select send_message('hi')")
 no('ten messages a day', 'kid', "select send_message('hi')")
 no('helpers are closed', 'mom', 'select chore_waits(c, current_date) from chores c')
+# first chores of a home with a dog: one batch, where only some rows say how many times a day (an empty value is refused, the usual one is not)
+batch = "insert into chores(home_id,name,every_days,times) select %s, x.name, x.every_days, x.times from json_to_recordset(%s) x(name text, every_days int, times int) returning times"
+try: as_('mom', batch, [h, json.dumps([{'name': 'Floor', 'every_days': 7}, {'name': 'Dog walk', 'every_days': 1, 'times': 3}])]); ok('a batch with an empty "times" is refused', False)
+except psycopg.errors.NotNullViolation: ok('a batch with an empty "times" is refused', True)
+ok('first chores with a dog', as_('mom', batch, [h, json.dumps([{'name': 'Floor', 'every_days': 7, 'times': 1}, {'name': 'Dog walk', 'every_days': 1, 'times': 3}])]) == [(1,), (3,)]); q.execute("delete from chores where home_id=%s and name in ('Floor','Dog walk')", [h])
 # part 9: a day of its own
 nd = lambda last, every, day: str(q.execute('select next_due(%s,%s,%s)', [last, every, day]).fetchone()[0])
 ok('no day: as before', nd('2026-12-20', 7, None) == '2026-12-27' and nd('2026-12-20', 3, 5) == '2026-12-23')

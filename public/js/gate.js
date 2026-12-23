@@ -73,8 +73,10 @@ const G = {
     try {
       const id = g.made ||= await api.createHome('הבית שלנו', g.kind, g.members.map(({name, kind, color, look}) => ({name, kind, color, look})), 0);
       const l = [...g.picks].map(i => STARTERS[i]).filter(s => suits(s)); const often = await api.load('events', id).then(() => true, () => false);
-      if (l.length) await api.insert('chores', firstChores(l, often).map(x => ({...x, homeId: id})));
+      /* the home is already open: if only the first chores fail, go in anyway, they can be added from inside */
+      let empty = false; if (l.length) try { await api.insert('chores', firstChores(l, often).map(x => ({...x, homeId: id}))); } catch (e) { console.error(e); empty = true; }
       LS.set('habayit.home', id); tab = 'home'; if (g.fast) LS.set('habayit.quick.' + id, '1'); await boot();
+      if (empty) { notice('הבית נפתח, אבל המטלות הראשונות לא נוספו. אפשר לבחור אותן בהגדרות, ב״הבית והמטלות״.'); setTimeout(() => notice(''), 12000); }
     } catch (e) { console.error(e); gate.err('משהו השתבש. נסו שוב.'); }
   },
   join: async () => { g.wait = true; gate.paint(); try { LS.set('habayit.home', await api.join(inviteCode())); dropInvite(); await boot(); } catch { gate.show({view: 'gone', wait: false}); } },

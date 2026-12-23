@@ -24,7 +24,8 @@ function supabaseApi({url, key}) {
         out.push(...r); if (r.length < 1000) return out.map(camel);
       }
     },
-    async insert(t, rows) { rows = [rows].flat(); for (let i = 0; i < rows.length; i += 500) must(await sb.from(t).insert(rows.slice(i, i + 500).map(snake))); },
+    /* rows of one batch may differ in what they say: what a row leaves out gets the usual value, not an empty one */
+    async insert(t, rows) { rows = [rows].flat(); for (let i = 0; i < rows.length; i += 500) must(await sb.from(t).insert(rows.slice(i, i + 500).map(snake), {defaultToNull: false})); },
     async update(t, id, x) { if (!must(await sb.from(t).update(snake(x)).eq('id', id).select('id')).length) throw new Error('not allowed'); },
     async remove(t, ids) { must(await sb.from(t).delete().in('id', [ids].flat())); },
     async setUsuals(home, counts) { const rows = Object.entries(counts).map(([name, count]) => ({home_id: home, name, count})); if (rows.length) must(await sb.from('usuals').upsert(rows)); },
