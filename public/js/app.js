@@ -61,7 +61,7 @@ function paintHouse() {
     const g = $('#room-' + k);
     g.classList.toggle('due', due[k] > 0);
     g.setAttribute('aria-pressed', room === k);
-    g.setAttribute('aria-label', `${ROOMS[k]}: ${due[k] ? `${due[k]} לעשות` : 'מסודר'}`);
+    g.setAttribute('aria-label', `${ROOMS[k]}: ${due[k] ? `${due[k]} לעשות${late[k] ? `, ${late[k]} באיחור` : ''}` : 'מסודר'}`);
     const b = g.querySelector('.bdg'); b.style.display = due[k] ? '' : 'none';
     b.firstChild.setAttribute('fill', late[k] ? '#c9301a' : '#1f1726'); b.lastChild.textContent = due[k];
     if (prevDue && prevDue[k] && !due[k]) { g.classList.add('just'); setTimeout(() => g.classList.remove('just'), 600); }
@@ -101,14 +101,15 @@ function tray(id) {
 const whoseW = x => x.rotate?.length ? `התור של ${esc(nameOf(x.forWho))}` : x.forWho.length > 2 ? `של ${x.forWho.length} מכם` : x.forWho.length && people().length > 1 ? `של ${esc(nameOf(x.forWho) === 'ביחד' ? 'שניכם' : nameOf(x.forWho))}` : '';
 const SOAP = '<svg viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="21"/><path d="M10 20a14 14 0 0 1 9-9"/></svg>';
 const ckBtn = (x, done, undo, l) => `<button class="ck${done ? ' on' : pick?.id === x.id ? ' open' : ''}" ${done ? `style="${bg((sorted(logs).find(l => l.date === today() && (l.choreId || l.taskId) === x.id)?.who || x.lastWho || x.who || []).slice(0, 1))}"` : ''} data-act="${done ? undo : pick?.id === x.id || asks() ? 'pick' : 'tick'}" data-id="${esc(x.id)}" data-k="p${esc(x.id)}" aria-label="${done ? 'ביטול הסימון' : 'סימון כבוצע'}: ${esc(l)}">${done || pick?.id === x.id ? ic(done ? 'check' : 'x') : SOAP}</button>`;
-/* a line says only what helps now: how long it has waited, whose it is, when it is next */
+/* a line says only what helps now: whether it is late, whose it is, when it is next */
+const lateTag = n => `<span class="lt8">${ic('clock')}באיחור של ${days(n)}</span>`;
 function choreRow(c, next) {
-  const s = stat(c), id = esc(c.id), w = whoseW(c), sub = next ? [s.label, oftenW(c), w] : [s.part ? s.label : s.left < -1 ? `מחכה כבר ${days(-s.left)}` : '', s.part ? '' : oftenW(c), w];
-  return `<li class="row"><div class="rl"><button class="rm" data-act="chore" data-id="${id}" data-k="c${id}"><span class="nm">${esc(c.name)}</span>${sub.some(Boolean) ? `<span class="sub">${sub.filter(Boolean).join(', ')}</span>` : ''}</button>${c.forWho.length && people().length > 1 ? faces(c.forWho) : ''}${ckBtn(c, false, '', c.name)}</div>${tray(c.id)}</li>`;
+  const s = stat(c), id = esc(c.id), w = whoseW(c), sub = next ? [s.label, oftenW(c), w] : [s.part ? s.label : oftenW(c), w], late = !next && !s.part && s.cls === 'late' ? lateTag(-s.left) : '';
+  return `<li class="row"><div class="rl"><button class="rm" data-act="chore" data-id="${id}" data-k="c${id}"><span class="nm">${esc(c.name)}</span>${late}${sub.some(Boolean) ? `<span class="sub">${sub.filter(Boolean).join(', ')}</span>` : ''}</button>${c.forWho.length && people().length > 1 ? faces(c.forWho) : ''}${ckBtn(c, false, '', c.name)}</div>${tray(c.id)}</li>`;
 }
 function taskRow(t) {
   const id = esc(t.id), w = whoseW(t);
-  return `<li class="row"><div class="rl"><button class="rm" data-act="task" data-id="${id}" data-k="c${id}"><span class="nm">${esc(t.title)}</span>${w ? `<span class="sub">${w}</span>` : ''}</button>${t.forWho.length && people().length > 1 ? faces(t.forWho) : ''}${ckBtn(t, false, '', t.title)}</div>${tray(t.id)}</li>`;
+  return `<li class="row"><div class="rl"><button class="rm" data-act="task" data-id="${id}" data-k="c${id}"><span class="nm">${esc(t.title)}</span>${!t.eventId && !t.done && t.date < today() ? lateTag(since(t.date)) : ''}${w ? `<span class="sub">${w}</span>` : ''}</button>${t.forWho.length && people().length > 1 ? faces(t.forWho) : ''}${ckBtn(t, false, '', t.title)}</div>${tray(t.id)}</li>`;
 }
 function doneRow(x, chore) {
   const l = sorted(logs).find(y => y.date === today() && (chore ? y.choreId : y.taskId) === x.id), who = l ? l.who : chore ? x.lastWho : x.who, id = esc(x.id);
@@ -122,8 +123,10 @@ function paintHome() {
   const who = me()?.name || '';
   $('#hi').textContent = greet() + (who ? `, ${who}` : '');
   $('#hi2').textContent = !ready ? 'טוען את המטלות…' : !active(chores).length && !active(tasks).length ? 'הבית מוכן למטלה הראשונה' : n === 0 ? 'הבית מבריק. אפשר לנוח.' : n === 1 ? 'דבר אחד מחכה להיום' : `${n} דברים מחכים להיום`;
+  const lateN = active(chores).filter(c => stat(c).cls === 'late').length + active(tasks).filter(t => !t.eventId && !t.done && t.date < T).length;
   const dn = active(chores).some(didToday) || active(tasks).some(t => !t.eventId && t.done && t.doneDate === T);
   if (ready && n && dn) $('#hi2').textContent = n === 1 ? 'עוד דבר אחד והבית מבריק' : `עוד ${n} והבית מבריק`;
+  if (ready && lateN) $('#hi2').textContent += lateN === 1 ? ', אחד באיחור' : `, ${lateN} באיחור`;
   const C = active(chores), K = active(tasks).filter(t => !t.eventId), solo = people().length < 2; if (solo || onlyMine && !people().some(m => m.id === onlyMine)) onlyMine = ''; const isFor = x => !x.forWho.length || x.forWho.includes(onlyMine), named1 = onlyMine && onlyMine !== me()?.id && memberOf(onlyMine).name;
   paintHouse();
   if (!ready) return;
@@ -302,7 +305,7 @@ function paintHist() {
 }
 function paintSheet() {
   const d = $('#dlg');
-  if (!draft) { if (d.open) d.close(); return; }
+  if (!draft) { if (d.open) { putDown(d); d.close(); } return; }
   const top0 = d.querySelector('.db')?.scrollTop || 0, [title, body, save] = SHEETS[draft.type](), key = draft.type + (draft.id || ''), same = d.dataset.t === key;
   d.dataset.t = key;
   const own = draft.type === 'member' && memberOf(draft.id)?.userId, del = draft.id && ['chore', 'task', 'log', 'item', 'member', 'remind', 'event'].includes(draft.type) && !(draft.type === 'member' && (!adult() || draft.id === me()?.id));

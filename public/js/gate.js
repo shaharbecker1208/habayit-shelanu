@@ -10,7 +10,7 @@ const STARTERS = [['שטיפת רצפה', 7, 3, 'living', '🧹'], ['זריקת 
 let g = null;
 const gate = {
   show(x) { g = {...g, ...x}; this.paint(); $('#gate').classList.add('on'); document.documentElement.style.overflow = 'hidden'; $('#gate').scrollTop = 0; },
-  hide() { $('#gate').classList.remove('on'); document.documentElement.style.overflow = ''; g = null; },
+  hide() { putDown($('#gate')); $('#gate').classList.remove('on'); document.documentElement.style.overflow = ''; g = null; },
   paint() {
     const n = $('#gate'), y = n.scrollTop, k = document.activeElement?.dataset?.k;
     n.innerHTML = `<div class="box">${VIEWS[g.view]()}${/^(home|quick)/.test(g.view) && !homes.length ? wayOut() : ''}</div>`; const s = n.querySelector('.hero'); if (s) { const h = tidyHouse(); s.prepend(h); }

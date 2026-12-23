@@ -61,7 +61,7 @@ const studio = {
   /* leaving with changes asks first; saving is possible from every step */
   leave() { if (!this.hist.length) return this.close(); this.ask = true; this.foot(); },
   foot() { const nx = this.steps[this.step + 1]; $('#studio .st-foot').innerHTML = this.ask ? '<b role="alert">לשמור את השינויים?</b><button class="btn" data-st="save">שמירה</button><button class="btn q" data-st="no">לא לשמור</button><button class="link" data-st="stay">להמשיך לעצב</button>' : `<button class="btn" data-st="save">שמירה</button>${nx ? `<button class="btn q" data-st="next">הלאה: ${nx.t}</button>` : ''}`; },
-  close() { clearTimeout(this.mt); $('#studio').close(); this.shut = Date.now(); },
+  close() { clearTimeout(this.mt); putDown($('#studio')); $('#studio').close(); this.shut = Date.now(); },
   finish() { this.close(); this.done({color: this.m.color, look: this.m.look}); },
   go(i) { this.aim = i; this.step = i; this.at(); this.pages.scrollTo({left: -i * this.pages.clientWidth, behavior: calmMotion() ? 'auto' : 'smooth'}); setTimeout(() => this.aim = -1, 700); },
   at() {

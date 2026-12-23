@@ -25,3 +25,22 @@ const inkOn = h => { const v = [1, 3, 5].map(i => { const x = parseInt(h.slice(i
 const calmMotion = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 const clean = s => String(s || '').trim().replace(/\s+/g, ' ');
 const rnd = (a, b) => a + Math.random() * (b - a), many = (n, f) => Array.from({length: n}, (_, i) => f(i)), one = l => l[Math.floor(Math.random() * l.length)];
+
+/* ---------- iPhone keyboard ----------
+   After typing, an iPhone sometimes keeps the page at its "keyboard is open" size, and the bar at the bottom floats in the middle of the screen.
+   So: let go of the field before its window closes, and if the page is still short once the keyboard is gone, have it measured again. */
+const typing = () => document.activeElement?.matches?.('input:not([type=checkbox],[type=radio],[type=range],[type=button]),textarea,select,[contenteditable=true]') || false;
+const settle = (() => {
+  const ios = 'standalone' in navigator, tall = {}, note = () => tall[innerWidth] = Math.max(tall[innerWidth] || 0, innerHeight); let ts = [];
+  const short = () => { const v = visualViewport; note(); return tall[innerWidth] - innerHeight > 40 || !!v && v.scale < 1.01 && (v.offsetTop > 2 || innerHeight - v.height > 40); };
+  const fix = () => {
+    if (typing() || !short()) return;
+    const m = $('main'), n = $('nav'), y = scrollY, ds = [m, n].map(x => x.style.display);
+    m.style.display = n.style.display = 'none'; void document.body.offsetHeight; [m, n].forEach((x, i) => x.style.display = ds[i]);
+    scrollTo(0, y + 1); scrollTo(0, y);
+  };
+  const go = () => { if (!ios) return; ts.forEach(clearTimeout); ts = [150, 450, 1000].map(t => setTimeout(fix, t)); };
+  note(); addEventListener('resize', note); addEventListener('focusout', go); addEventListener('pageshow', go); document.addEventListener('visibilitychange', () => document.hidden || go());
+  return go;
+})();
+const putDown = box => { if (box.contains(document.activeElement)) document.activeElement.blur(); settle(); };
