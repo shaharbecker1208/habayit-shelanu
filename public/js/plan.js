@@ -24,7 +24,7 @@ let span = 'day';
 const dueFor = id => [...active(chores).filter(c => stat(c).due), ...active(tasks).filter(t => !t.eventId && !t.done && t.date <= today())].filter(x => x.forWho.includes(id)).length;
 const whoBar = () => people().length < 2 ? '' : `<div class="fw" role="group" aria-label="של מי המטלות"><button data-act="mine" data-v="" data-k="mine" aria-pressed="${!onlyMine}">כולם</button>${order().map(m => { const n = dueFor(m.id); return `<button data-act="mine" data-v="${esc(m.id)}" data-k="mine${esc(m.id)}" aria-pressed="${onlyMine === m.id}">${face(m)}${m.id === me()?.id ? 'שלי' : esc(m.name)}${n ? `<b>${n}</b>` : ''}</button>`; }).join('')}</div>`;
 const spanSeg = () => `<div class="vw" role="group" aria-label="לכמה זמן">${[['day', 'היום'], ['week', 'השבוע']].map(([v, l]) => `<button data-act="span" data-v="${v}" data-k="sp${v}" aria-pressed="${span === v}">${l}</button>`).join('')}</div>`;
-const liteBtn = () => `<button class="ib ltb" data-act="pref" data-f="lite" data-v="${lite() ? '' : '1'}" data-k="ltb" aria-label="${lite() ? 'לתצוגת הבית' : 'לרשימה פשוטה'}" title="${lite() ? 'לתצוגת הבית' : 'לרשימה פשוטה'}">${ic(lite() ? 'home' : 'list')}</button>`;
+const liteBtn = () => `<button class="ib ltb" data-act="pref" data-f="lite" data-v="${lite() ? '' : '1'}" data-k="ltb" aria-label="${lite() ? 'לתצוגת הבית' : 'לרשימה פשוטה'}" title="${lite() ? 'לתצוגת הבית' : 'לרשימה פשוטה'}">${ic(lite() ? 'home' : 'list')}<span>${lite() ? 'בית' : 'רשימה'}</span></button>`;
 /* a child who signs in sees their own first; whatever was chosen here last is remembered */
 function firstView() { const v = LS.get('habayit.view.' + home.id); onlyMine = v === 'all' ? '' : memberOf(v) ? v : me()?.kind === 'child' ? me().id : ''; }
 
@@ -64,15 +64,18 @@ const nextStep = () => {
   if (adult() && fresh && !off('crew') && people().length > 1) return card('crew', ic('invite'), 'מי עוד גר בבית?', 'שמות, ילדים וחיות', 'crew', 'להשלים');
   if (adult() && fresh && !off('starters')) return card('starters', ic('broom'), 'התחלנו עם כמה מטלות', 'לבחור מה מתאים לבית שלך', 'starters', 'לבחור');
   if (adult() && w.length && n && !api.demo && !off('ask')) return card('ask', ic('invite'), w.length === 1 ? `${esc(w[0].name)} עוד לא כאן` : 'יש מי שעוד לא כאן', 'שולחים קישור, והבית משותף', w.length === 1 ? 'invite' : 'invites', 'להזמין', w[0].id);
-  if (!m.look?.top && earned(m.id) >= 10 && !off('look')) return card('look', portrait(m), 'נפתחו לך עיצובים לדמות', `${ptsW(earned(m.id))} כבר נאספו`, 'my-look', 'יאללה');
+  if (!m.look?.top && earned(m.id) >= LEVELS[0][0] && !off('look')) return card('look', portrait(m), 'נפתחו לך עיצובים לדמות', `${ptsW(earned(m.id))} כבר נאספו`, 'my-look', 'יאללה');
   if (canArrange() && !home.rooms && n >= 15 && !off('rooms')) return card('rooms', ic('home'), 'הבית שלך נראה אחרת?', 'אפשר להזיז חדרים ולתת להם שמות', 'rooms', 'לסדר');
   return '';
 };
+const lvHead = (i, at) => `<h3>${LEVELS[i][1]}<small>${i < at ? ic('check') : `${LEVELS[i][0]} ${ic('bub')}`}</small></h3>`;
+const lvItems = (m, i) => `<div>${LEVELS[i][2].map(([f, k]) => `<span><svg viewBox="-24 -64 48 68" aria-hidden="true"><g class="${f === 'dance' ? `pn jump d-${k}` : ''}">${figure(wearing(m, f, k))}</g></svg>${prizedName([f, k])}</span>`).join('')}</div>`;
+const lvRow = (m, i, at) => lvHead(i, at) + lvItems(m, i);
 const PLAN_SHEETS = {
   crew: () => ['מי גר בבית?', `<p class="note">אפשר להשאיר ריק ולהשלים אחר כך.</p>${living().map(m => `<div class="nmr">${portrait(m)}<input data-f="cr_${esc(m.id)}" data-k="cr${esc(m.id)}" maxlength="20" aria-label="שם: ${esc(m.name)}" placeholder="${esc(m.name)}" value="${esc(draft['cr_' + m.id] ?? '')}" autocomplete="off"></div>`).join('')}<button class="btn q" style="width:100%;margin-top:14px" data-act="member" data-k="crew-add">+ עוד מישהו, או חיית מחמד</button>`, 1],
   starters: () => ['אילו מטלות יש אצלכם?', `<p class="note">מה שמסומן נמצא ברשימה. אפשר גם להוסיף מטלות משלכם, עם הפלוס.</p><div class="chks">${STARTERS.map((s, i) => suits(s, living()) ? `<button class="chk" data-act="st-pick" data-v="${i}" data-k="st${i}" aria-pressed="${draft.picks.includes(i)}"><i>${ic('check')}</i><span>${s[0]}<small>${oftenW({everyDays: s[1], times: s[6]})}, ${ptsW(s[2])}</small></span></button>` : '').join('')}</div>`, 1],
   ladder: () => { const m = memberOf(draft.id), n = earned(m.id), at = levelAt(n), nx = LEVELS[at]; return [`הדרגות של ${esc(m.name)}`, `<div class="ldh">${portrait(m)}<div><b>${levelName(n)}</b><p>${ptsW(n)} עד היום</p>${nx ? `<div class="ldb" role="img" aria-label="עוד ${ptsW(nx[0] - n)} לדרגה הבאה"><i style="width:${Math.round((n - (LEVELS[at - 1]?.[0] || 0)) / (nx[0] - (LEVELS[at - 1]?.[0] || 0)) * 100)}%"></i></div><p>עוד ${ptsW(nx[0] - n)} ל״${nx[1]}״</p>` : '<p>כל העיצובים פתוחים!</p>'}</div></div>
-    <ol class="lds">${LEVELS.map(([need, name, items], i) => `<li class="${i < at ? 'on' : ''}"><h3>${name}<small>${i < at ? ic('check') : `${need} ${ic('bub')}`}</small></h3><div>${items.map(([f, k]) => `<span><svg viewBox="-24 -64 48 68" aria-hidden="true"><g class="${f === 'dance' ? `pn jump d-${k}` : ''}">${figure(wearing(m, f, k))}</g></svg>${prizedName([f, k])}</span>`).join('')}</div></li>`).join('')}</ol>${adult() || m.id === me()?.id ? `<button class="btn" style="width:100%;margin-top:18px" data-act="dress" data-id="${esc(m.id)}">לעיצוב הדמות</button>` : ''}`]; }
+    ${nx ? `<h3 class="f3">הבא בתור</h3><div class="lds"><div class="li">${lvRow(m, at, at)}</div></div>` : ''}<h3 class="f3">כל הדרגות</h3><ol class="lds">${LEVELS.map((x, i) => i === at ? '' : `<li class="${i < at ? 'on' : ''}"><details><summary>${lvHead(i, at)}</summary>${lvItems(m, i)}</details></li>`).join('')}</ol>${adult() || m.id === me()?.id ? `<button class="btn" style="width:100%;margin-top:18px" data-act="dress" data-id="${esc(m.id)}">לעיצוב הדמות</button>` : ''}`]; }
 };
 const PLAN_SAVE = {crew: 'שמירה', starters: 'שמירה'};
 async function savePlan(d) {

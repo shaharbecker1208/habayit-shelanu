@@ -19,29 +19,29 @@ const STEPS = {
 const STAGE_SAY = {hair: ['איזה שיער!', 'רוח בשיער', 'יום של שיער טוב'], eyes: ['אני רואה אותך', 'קריצה'], face: ['זה כל כך אני', 'חיוך!'], wear: ['לזה קוראים סטייל', 'מוכנים ליציאה', 'גם לשטוף רצפה בזה?'], extra: ['וואו, איזה פריט', 'זה הולך עם הכול'], soul: ['תנו לי משימה!', 'הרחבה שלי'], base: ['נעים מאוד', 'זה אני!'], pet: ['אני בפנים!', 'יש חטיף?'], fur: ['מי ליטף אותי?', 'רך ונעים'], petx: ['מי הכי יפה בבית?', 'מוכנים לתצוגה']};
 const studio = {
   open(m, others, title, done) {
-    this.m = {...m, look: lookOf(m)}; this.was = this.m.look; this.done = done; this.step = 0; this.hist = []; this.title = title; this.steps = STEPS[m.kind === 'pet' ? 'pet' : 'person'];
+    this.m = {...m, look: lookOf(m)}; this.was = this.m.look; this.done = done; this.step = 0; this.hist = []; this.ask = false; this.title = title; this.steps = STEPS[m.kind === 'pet' ? 'pet' : 'person'];
     this.taken = new Map(m.kind === 'pet' ? [] : others.filter(o => o.kind !== 'pet').map(o => [String(o.color).toLowerCase(), o]));
     let d = $('#studio'); if (!d) { d = document.createElement('dialog'); d.id = 'studio'; document.body.append(d); this.wire(d); }
     d.setAttribute('aria-label', 'עיצוב הדמות');
-    d.innerHTML = `<div class="st-top"><button class="ib" data-st="x" aria-label="סגירה בלי לשמור"><svg class="i" viewBox="0 0 24 24"><path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/></svg></button><b>${esc(title)}</b><button class="ib" data-st="back" aria-label="צעד אחורה" disabled><svg class="i" viewBox="0 0 24 24"><path d="M15 6l5 5-5 5M20 11H9a5 5 0 0 0 0 10h2"/></svg></button><button class="ib" data-st="dice" aria-label="הפתעה"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4.500"/><g fill="currentColor" stroke="none"><circle cx="8.500" cy="8.500" r="1.500"/><circle cx="15.500" cy="8.500" r="1.500"/><circle cx="12" cy="12" r="1.500"/><circle cx="8.500" cy="15.500" r="1.500"/><circle cx="15.500" cy="15.500" r="1.500"/></g></svg></button></div>
+    d.innerHTML = `<div class="st-top"><button class="wd" data-st="x">ביטול</button><b>${esc(title)}</b><button class="ib" data-st="back" aria-label="צעד אחורה" disabled><svg class="i" viewBox="0 0 24 24"><path d="M15 6l5 5-5 5M20 11H9a5 5 0 0 0 0 10h2"/></svg></button><button class="ib" data-st="dice" aria-label="הפתעה"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4.500"/><g fill="currentColor" stroke="none"><circle cx="8.500" cy="8.500" r="1.500"/><circle cx="15.500" cy="8.500" r="1.500"/><circle cx="12" cy="12" r="1.500"/><circle cx="8.500" cy="15.500" r="1.500"/><circle cx="15.500" cy="15.500" r="1.500"/></g></svg></button></div>
       <div class="st-stage" data-st="poke"><i class="st-b" style="--x:12%;--s:46px;--d:0s"></i><i class="st-b" style="--x:80%;--s:62px;--d:-3s"></i><i class="st-b" style="--x:64%;--s:24px;--d:-5s"></i><i class="st-b" style="--x:26%;--s:20px;--d:-7s"></i><div class="st-who"></div><p class="st-say" aria-hidden="true"></p></div>
       <div class="st-sheet"><div class="st-tabs" role="tablist">${this.steps.map((s, i) => `<button role="tab" id="stt${i}" aria-controls="stp${i}" data-st="go" data-v="${i}">${s.t}</button>`).join('')}</div>
       <div class="st-pages">${this.steps.map((s, i) => `<div class="st-page" role="tabpanel" id="stp${i}" aria-labelledby="stt${i}"></div>`).join('')}</div>
-      <div class="st-foot"><button class="btn" data-st="next"></button></div></div>`;
+      <div class="st-foot"></div></div>`;
     this.pages = d.querySelector('.st-pages'); this.dirty = new Set(this.steps.keys());
     this.pages.addEventListener('scroll', () => { const i = Math.round(Math.abs(this.pages.scrollLeft) / (this.pages.clientWidth || 1)); if (i !== this.step && this.steps[i] && !(this.aim >= 0 && i !== this.aim)) { this.step = i; this.at(); } if (i === this.aim) this.aim = -1; }, {passive: true});
     d.showModal(); this.aim = -1; this.at(); this.mood('wave', 1500);
   },
   /* one listener for the whole dialog */
   wire(d) {
-    d.addEventListener('cancel', e => { e.preventDefault(); this.close(); });
+    d.addEventListener('cancel', e => { e.preventDefault(); this.leave(); });
     d.addEventListener('click', e => {
       const n = e.target.closest('[data-st]'); if (!n || n.disabled) return; e.stopPropagation(); const {st, f, v} = n.dataset;
-      if (st === 'x') return this.close(); if (st === 'go') return this.go(+v);
-      if (st === 'next') return this.step < this.steps.length - 1 ? this.go(this.step + 1) : this.finish();
+      if (st === 'x') return this.leave(); if (st === 'no') return this.close(); if (st === 'save') return this.finish(); if (st === 'stay') { this.ask = false; return this.foot(); } if (st === 'go') return this.go(+v);
+      if (st === 'next') return this.go(this.step + 1);
       if (st === 'poke') { this.say(); return this.mood('jump d-' + danceOf(this.m), 1900); }
       if (st === 'back') { const last = this.hist.pop(); if (last) { this.m = last; this.changed(); } return; }
-      if (st === 'lock') return this.say([`עוד ${ptsW(+v)} וזה נפתח`]);
+      if (st === 'lock') return this.say([`עוד ${ptsW(+v)}${this.m.kind === 'pet' ? ' של כל הבית' : ''} וזה נפתח`]);
       this.hist.push(this.m); if (this.hist.length > 40) this.hist.shift();
       if (st === 'dice') { this.m = this.shuffle(); this.changed(); this.say(['טה־דה!', 'מי זה?!', 'אהבתי', 'עוד פעם!']); return this.mood('jump d-spin', 900); }
       const l = this.m.look; if (st === 'many') this.m = {...this.m, look: {...l, [f]: l[f].includes(v) ? l[f].filter(x => x !== v) : [...l[f], v]}}; else this.m = setLook(this.m, f, v);
@@ -57,15 +57,17 @@ const studio = {
     if (kid) o.marks = o.marks.filter(x => x !== 'lines'); if (pet) o.pet = this.m.look.pet; return {...this.m, look: o};
   },
   /* how many bubbles are missing. What somebody already wears stays theirs */
-  locked(f, k) { const p = this.m.kind === 'pet' ? 0 : priceOf(f, k), had = [this.m.look[f], this.was[f]].flat(); return !p || had.includes(k) ? 0 : Math.max(0, p - earned(this.m.id)); },
+  locked(f, k) { const pet = this.m.kind === 'pet', p = pet ? PET_PRIZED[f]?.[k] : priceOf(f, k), had = [this.m.look[f], this.was[f]].flat(); return !p || had.includes(k) ? 0 : Math.max(0, p - (pet ? earnedAll() : earned(this.m.id))); },
+  /* leaving with changes asks first; saving is possible from every step */
+  leave() { if (!this.hist.length) return this.close(); this.ask = true; this.foot(); },
+  foot() { const nx = this.steps[this.step + 1]; $('#studio .st-foot').innerHTML = this.ask ? '<b role="alert">לשמור את השינויים?</b><button class="btn" data-st="save">שמירה</button><button class="btn q" data-st="no">לא לשמור</button><button class="link" data-st="stay">להמשיך לעצב</button>' : `<button class="btn" data-st="save">שמירה</button>${nx ? `<button class="btn q" data-st="next">הלאה: ${nx.t}</button>` : ''}`; },
   close() { clearTimeout(this.mt); $('#studio').close(); this.shut = Date.now(); },
   finish() { this.close(); this.done({color: this.m.color, look: this.m.look}); },
   go(i) { this.aim = i; this.step = i; this.at(); this.pages.scrollTo({left: -i * this.pages.clientWidth, behavior: calmMotion() ? 'auto' : 'smooth'}); setTimeout(() => this.aim = -1, 700); },
   at() {
     const d = $('#studio'), s = this.steps[this.step]; d.querySelectorAll('[role=tab]').forEach((n, i) => { n.setAttribute('aria-selected', i === this.step); n.tabIndex = i === this.step ? 0 : -1; if (i === this.step) n.parentNode.scrollTo({left: n.offsetLeft - (n.parentNode.clientWidth - n.offsetWidth) / 2, behavior: calmMotion() ? 'auto' : 'smooth'}); });
     d.querySelectorAll('.st-page').forEach((n, i) => n.inert = i !== this.step);
-    d.querySelector('.st-who').dataset.zoom = this.m.kind === 'pet' ? 'pet' : s.zoom + (this.m.kind === 'child' ? ' kid' : ''); d.querySelector('[data-st=next]').textContent = this.step < this.steps.length - 1 ? `הלאה: ${this.steps[this.step + 1].t}` : 'זה אני, שמירה';
-    if (this.m.kind === 'pet' && this.step === this.steps.length - 1) d.querySelector('[data-st=next]').textContent = 'מושלם, שמירה';
+    d.querySelector('.st-who').dataset.zoom = this.m.kind === 'pet' ? 'pet' : s.zoom + (this.m.kind === 'child' ? ' kid' : ''); this.foot();
     for (const i of [this.step, this.step + 1, this.step - 1]) this.fill(i);
     this.stage();
   },

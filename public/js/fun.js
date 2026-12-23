@@ -1,22 +1,35 @@
 /* ---------- small joys: the wheel, "no energy", the lost sock, things that open up, and a rare surprise ---------- */
 /* items for the characters that open up with the bubbles a person earned. Everything else is always open */
+/* everyday things come first, the wild ones late. What stays open from the start: skin, hair, glasses to see with, a kippa or scarf, a hearing aid, and long and short clothes */
 const LEVELS = [
-  [10, 'טיפת סבון', [['glasses', 'stars'], ['glasses', 'hearts'], ['hat', 'party']]],
-  [25, 'קצף', [['hat', 'wizard'], ['hat', 'chef'], ['tool', 'lolly']]],
-  [45, 'בועה צפה', [['acc', 'wings'], ['hat', 'kitty'], ['shoes', 'skates']]],
-  [70, 'בועה נוצצת', [['bottom', 'tutu'], ['acc', 'cape'], ['hat', 'wreath']]],
-  [100, 'ענן בועות', [['hat', 'unicorn'], ['dance', 'robot'], ['acc', 'balloon']]],
-  [140, 'קשת בבועה', [['tool', 'wand'], ['hat', 'pirate'], ['acc', 'parrot']]],
-  [190, 'מערבולת', [['acc', 'medal'], ['dance', 'flip'], ['top', 'galaxy']]],
-  [250, 'בועה בחלל', [['hat', 'astro'], ['hat', 'crown']]],
-  [320, 'בועת זהב', [['dance', 'float'], ['hat', 'halo']]],
-  [450, 'אגדת הבועות', [['acc', 'sparkle']]]
+  [15, 'טיפה', [['glasses', 'sun'], ['hat', 'bow'], ['shoes', 'socks']]],
+  [40, 'סבון', [['top', 'heart'], ['hat', 'beanie'], ['tool', 'duster']]],
+  [70, 'קצף', [['glasses', 'stars'], ['dance', 'spin'], ['acc', 'belt']]],
+  [100, 'ענן קצף', [['hat', 'party'], ['shoes', 'slippers'], ['top', 'star']]],
+  [150, 'בועה קטנה', [['hat', 'sunhat'], ['acc', 'watch'], ['tool', 'spray']]],
+  [210, 'בועה צפה', [['top', 'jersey'], ['acc', 'bag'], ['glasses', 'hexa']]],
+  [280, 'בועה נוצצת', [['glasses', 'hearts'], ['hat', 'flower'], ['shoes', 'flats']]],
+  [360, 'בועה מרחפת', [['top', 'pajama'], ['dance', 'disco'], ['acc', 'bowtie'], ['marks', 'plaster']]],
+  [430, 'גל בועות', [['hat', 'chef'], ['acc', 'gloves'], ['top', 'knit']]],
+  [500, 'חצי אלף', [['acc', 'cape'], ['hat', 'wizard'], ['bottom', 'tutu']]],
+  [600, 'מזרקת בועות', [['hat', 'phones'], ['top', 'jacket'], ['acc', 'necklace']]],
+  [720, 'שובל נוצץ', [['shoes', 'skates'], ['top', 'overalls'], ['acc', 'hoops']]],
+  [850, 'קשת בבועה', [['hat', 'kitty'], ['tool', 'vacuum'], ['bottom', 'flare'], ['glasses', 'aviator']]],
+  [1000, 'אלף בועות', [['acc', 'wings'], ['hat', 'crown'], ['dance', 'robot']]],
+  [1250, 'סופת בועות', [['hat', 'pirate'], ['acc', 'parrot'], ['top', 'cardigan']]],
+  [1500, 'גן בועות', [['hat', 'wreath'], ['top', 'sundress'], ['glasses', 'sunbig'], ['acc', 'balloon']]],
+  [2000, 'בועת קריסטל', [['hat', 'unicorn'], ['dance', 'flip'], ['shoes', 'heels'], ['top', 'blazer']]],
+  [2500, 'מערבולת', [['top', 'galaxy'], ['tool', 'lolly'], ['acc', 'handbag'], ['bottom', 'pencil']]],
+  [3500, 'בועה בחלל', [['hat', 'astro'], ['tool', 'wand'], ['top', 'wrap'], ['acc', 'pearls']]],
+  [5000, 'אגדת הבועות', [['dance', 'float'], ['hat', 'halo'], ['acc', 'sparkle'], ['acc', 'medal'], ['top', 'gown']]]
 ];
 const PRIZED = LEVELS.flatMap(([n, , l]) => l.map(x => [...x, n]));
 const levelAt = n => LEVELS.filter(l => l[0] <= n).length, levelName = n => LEVELS[levelAt(n) - 1]?.[1] || 'בועה ראשונה';
 /* somebody with one more thing on */
 const wearing = (m, f, k) => { const l = lookOf(m); return {...m, look: {...l, [f]: MULTI[f] ? [...l[f], k] : k, ...(f === 'bottom' && ['overalls', 'pajama', ...DRESS].includes(l.top) ? {top: 'tee'} : {})}}; };
 const earned = id => id ? logs.reduce((n, l) => n + (l.who.includes(id) ? worthTo(l, id) : 0), 0) : 0;
+/* the animals earn nothing themselves: theirs open with the bubbles of the whole home */
+const PET_PRIZED = {wear: {glasses: 100, party: 250, cape: 500, crown: 1000}}, earnedAll = () => people().reduce((n, m) => n + earned(m.id), 0);
 const priceOf = (f, k) => PRIZED.find(p => p[0] === f && p[1] === k)?.[2] || 0;
 const prizedName = ([f, k]) => (LOOKS[f]?.[k] || MULTI[f]?.[k]);
 

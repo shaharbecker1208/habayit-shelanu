@@ -93,6 +93,7 @@ The sign-in page also offers a trial mode that keeps everything in the browser.
 - `public/js/events.js`: getting ready for birthdays, guests and holidays
 - `public/js/fun.js`: the wheel, "no energy", the lost sock, items that open up, rare surprises
 - `public/js/about.js`: the "how it works" tour, inviting, the signature and contact form
+- `public/js/forms.js`: the add and edit forms, the settings, and one way back out of everything
 - `public/js/plan.js`: whose chores and for how long, the plain list, one-tap marking, the first days in a new home
 - `public/js/rooms.js`: the shape of the house, and the screen for arranging it
 - `public/js/moments.js`: what just happened, said by a bubble or across a scene, and the undo bubble

@@ -1,5 +1,6 @@
 /* ---------- icons: stored as emoji (same as the old app), drawn as line icons ---------- */
 const P = {
+back:'<path d="M9 5l7 7-7 7"/>',next:'<path d="M15 5l-7 7 7 7"/>',down:'<path d="M5.500 9l6.500 6.500L18.500 9"/>',
 list:'<path d="M9 6.500h11M9 12h11M9 17.500h11"/><path d="M4.500 6.500h.01M4.500 12h.01M4.500 17.500h.01" stroke-width="3"/>',
 undo:'<path d="M8.500 5L4 9.500 8.500 14M4.500 9.500H14a5.500 5.500 0 0 1 0 11h-3"/>',
 heart:'<path d="M12 20C3 13.500 4 6 8.500 6 10.500 6 12 7.500 12 9c0-1.500 1.500-3 3.500-3C20 6 21 13.500 12 20z"/>',
