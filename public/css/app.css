@@ -80,7 +80,7 @@ main{padding-bottom:calc(116px + var(--safe-b))}
 .whos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .whos button{border-radius:18px;padding:14px 6px;text-align:center;font:600 17px/1.1 var(--h);min-height:60px;transition:transform .12s;overflow-wrap:anywhere}
 .whos button:active{transform:scale(.95)}
-.whos.sel button{opacity:.4}.whos.sel button[aria-pressed=true]{opacity:1;box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--ink)}
+.whos.sel button[aria-pressed=true]{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--ink)}
 .seg{display:flex;flex-wrap:wrap;gap:8px}
 .seg button{border-radius:99px;padding:8px 16px;min-height:44px;font-weight:500;background:var(--card);display:flex;align-items:center;gap:8px}
 .tray .seg{margin-top:12px}.tray .seg button{background:var(--card)}
@@ -470,14 +470,14 @@ textarea{width:100%;border-radius:16px;border:1.5px solid var(--line);background
 .lite .qa input{border-bottom:1px solid var(--line)}
 
 /* ---------- folded questions, words on the way out ---------- */
-.opts{margin-top:22px;border-radius:18px;overflow:hidden;background:var(--card)}.opts:empty{display:none}.opt+.opt{border-top:1px solid var(--line)}
+.fold{margin-top:22px;border-radius:18px;overflow:hidden;background:var(--card)}.fold:empty{display:none}.opt+.opt{border-top:1px solid var(--line)}
 .opt>button{display:flex;align-items:center;gap:10px;width:100%;min-height:60px;padding:8px 16px}.opt>button b{margin-inline-start:auto;font-weight:500;color:var(--mute);text-align:end;overflow-wrap:anywhere}.opt>button svg.i{width:20px;height:20px;transition:transform .2s}.opt>button>svg.i{color:var(--mute)}.opt.on>button>svg.i{transform:rotate(180deg)}
 .opb{padding:2px 16px 18px}.opb>.f{margin-top:14px}.opb>.f:first-child{margin-top:0}.opb>.f:only-child>h3{display:none}.opb .seg button,.opb .icons button{background:var(--soft)}.opb .seg button[aria-pressed=true],.opb .icons button[aria-pressed=true]{background:var(--ink)}
 .moreb{display:block;margin:14px 0 0}
-.wd{display:flex;align-items:center;gap:4px;min-height:44px;padding:0 14px;border-radius:99px;background:var(--soft);font-weight:500;flex:none}.wd svg.i{width:20px;height:20px}.dh .wd:first-child{margin-inline-start:-6px}
+.wayb{display:flex;align-items:center;gap:4px;min-height:44px;padding:0 14px;border-radius:99px;background:var(--soft);font-weight:500;flex:none}.wayb svg.i{width:20px;height:20px}.dh .wayb:first-child{margin-inline-start:-6px}
 .df .btn{flex:1}.df.ask{flex-wrap:wrap}.df.ask b,.st-foot b{flex:1 0 100%;text-align:center;font:600 19px/1.2 var(--h);margin-bottom:4px}.df.ask .link,.st-foot .link{flex:1 0 100%;text-align:center}
 .db>.btn.del{display:block;width:100%;margin-top:22px}
-.st-foot{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.st-foot .btn{flex:1;margin:0;max-width:300px;width:auto}.st-top .wd{background:#ffffffa8}
+.st-foot{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.st-foot .btn{flex:1;margin:0;max-width:300px;width:auto}.st-top .wayb{background:#ffffffa8}
 .mns{margin-top:18px}.menu small{display:block;color:var(--mute);font-size:15px;font-weight:400}.mns .menu:last-child{border:0}
 .top .ib{width:auto;min-width:56px;height:52px;border-radius:14px;align-content:center;gap:1px;font-size:13px;font-weight:500}.top .ib svg.i{margin:auto}
 .lh .ltb{display:flex;width:auto;padding:0 14px;gap:6px;border-radius:99px;background:var(--soft);font-weight:500}.lh .ltb svg.i{width:20px;height:20px}
@@ -485,3 +485,6 @@ textarea{width:100%;border-radius:16px;border:1.5px solid var(--line);background
 .lds .li{background:#dff1fb;border-radius:18px;padding:12px 14px}.lds .li>div,.lds details>div{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px;text-align:center;font-size:14px;line-height:1.2}.lds .li span svg:not(.i){background:#fff}.lds summary{cursor:pointer;min-height:36px;display:grid;align-content:center;list-style:none}.lds summary::-webkit-details-marker{display:none}
 .st-tiles .lk svg:not(.i){opacity:.62;filter:none}
 .mem>svg.i:last-child{width:20px;height:20px;color:var(--mute)}
+.whos.sel button[aria-pressed=true]::before{content:"✓ "}
+.opb{padding-top:8px}.opb .whos button[data-v=""]{background:var(--soft)!important}
+.opt>button:focus-visible{outline-offset:-4px;border-radius:18px}

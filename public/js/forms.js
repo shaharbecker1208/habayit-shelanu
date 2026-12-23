@@ -13,9 +13,9 @@ const optText = {
 const whoRow = () => people().length < 2 ? '' : optRow('who', 'של מי?', optText.who(), () => draft.type === 'chore' && more() ? turnFld() : forFld());
 const menuRow = (act, i, l, x = '', sub = '') => `<button class="menu" data-act="${act}" ${x}>${ic(i)}<span>${l}${sub ? `<small>${sub}</small>` : ''}</span></button>`;
 const FORM_SHEETS = {
-  task: () => [draft.id ? 'עריכת משימה' : 'מה להוסיף?', inp('name', 'מה צריך לעשות?', 'maxlength="80" placeholder="למשל: לאסוף חבילה"') + (draft.id ? '' : freqFld()) + `<div class="opts">${whoRow()}</div>` + pastBtn(), 1],
+  task: () => [draft.id ? 'עריכת משימה' : 'מה להוסיף?', inp('name', 'מה צריך לעשות?', 'maxlength="80" placeholder="למשל: לאסוף חבילה"') + (draft.id ? '' : freqFld()) + `<div class="fold">${whoRow()}</div>` + pastBtn(), 1],
   chore: () => { const id = draft.id, n = id ? logs.filter(l => l.choreId === id).length : 0, x = `data-id="${esc(id || '')}" data-v="${esc(id || '')}"`;
-    return [id ? 'עריכת מטלה' : 'מה להוסיף?', inp('name', 'מה צריך לעשות?', 'maxlength="60" placeholder="למשל: להשקות עציצים"') + freqFld() + `<div class="opts">${whoRow()}`
+    return [id ? 'עריכת מטלה' : 'מה להוסיף?', inp('name', 'מה צריך לעשות?', 'maxlength="60" placeholder="למשל: להשקות עציצים"') + freqFld() + `<div class="fold">${whoRow()}`
       + optRow('when', 'מתי?', optText.when(), () => (Number(draft.every) === 1 && six() ? `<h3 class="f3">כמה פעמים ביום?</h3>${seg('times', [[1, 'פעם אחת'], [2, 'פעמיים'], [3, '3'], [4, '4']])}` : '') + dayFld() + startFld())
       + (draft.all ? optRow('room', 'איפה בבית?', optText.room(), roomFld) + optRow('points', 'כמה זה שווה?', optText.points(), () => seg('points', LEVEL)) + optRow('icon', 'סמל', optText.icon(), () => seg('icon', Object.keys(EMO).map((e, i) => [e, emo(e), `aria-label="${EMO_HE[i]}"`]), 'icons')) : '') + '</div>'
       + `<button class="link moreb" data-act="all" data-k="all" aria-expanded="${!!draft.all}">${draft.all ? 'פחות אפשרויות' : 'עוד אפשרויות'}</button>`
@@ -36,7 +36,7 @@ const pastBtn = () => draft.id ? '' : '<button class="link moreb" data-act="kind
 const LOOSE = ['back', 'err', 'sure', 'ask', 'open', 'all', 'far', 'snap', 'sel', 'swap', 'fresh'];
 const shot = d => JSON.stringify(d, (k, v) => LOOSE.includes(k) ? undefined : v);
 const dirty = d => !d.hasSave ? false : !d.id && ['task', 'chore'].includes(d.type) ? !!clean(d.name) : shot(d) !== d.snap;
-const sheetHead = title => `<div class="dh">${draft.back ? `<button class="wd" data-act="close" data-k="hback">${ic('back')}חזרה</button>` : ''}<h2>${title}</h2>${draft.back ? '' : `<button class="wd x" data-act="close" data-k="hx">סגירה${ic('x')}</button>`}</div>`;
+const sheetHead = title => `<div class="dh">${draft.back ? `<button class="wayb" data-act="close" data-k="hback">${ic('back')}חזרה</button>` : ''}<h2>${title}</h2>${draft.back ? '' : `<button class="wayb x" data-act="close" data-k="hx">סגירה${ic('x')}</button>`}</div>`;
 const sheetFoot = (d, save) => d.ask ? `<div class="df ask" role="alert"><b>לשמור את השינויים?</b><button class="btn" data-act="save" data-k="fsave">שמירה</button><button class="btn q" data-act="cancel" data-k="fno">לא לשמור</button><button class="link" data-act="stay" data-k="fstay">להמשיך לערוך</button></div>`
   : save ? `<div class="df"><button class="btn" data-act="save" data-k="fsave">${save}</button><button class="btn q" data-act="cancel" data-k="fno">ביטול</button></div>`
   : `<div class="df"><button class="btn q" data-act="cancel" data-k="fno">${d.back ? 'חזרה' : 'סגירה'}</button></div>`;
