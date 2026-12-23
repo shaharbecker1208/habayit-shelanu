@@ -63,9 +63,9 @@ Nobody ever woke up excited to take out the trash. We can't fix that, but we can
 
 </div>
 
-## 🚀 Try it in ten seconds
+## 🚀 Try it
 
-Open [the app](https://habayit-shelanu-wine.vercel.app) and tap **לנסות בלי להירשם**. Nothing to install and no account needed; the trial stays in your own browser. Liked it? Sign up, then add it to your phone's home screen.
+Open [the app](https://habayit-shelanu-wine.vercel.app) and sign up with an email and a password: a name, who lives at home, and you're in. Nothing to install; add it to your phone's home screen to use it like an app.
 
 ## 🧱 How it's built
 
@@ -80,7 +80,7 @@ Plain HTML, CSS and JavaScript with no build step. Every person, pet and room is
 2. Put the project URL and the **publishable** key in `public/js/config.js`. That key is meant to be public; the database rules protect the data. Never put a secret or service key in this repository.
 3. **Vercel**: import this repository. `vercel.json` already holds the settings.
 
-The sign-in page also offers a trial mode that keeps everything in the browser.
+For development there is a trial mode that keeps everything in the browser: run `localStorage.setItem('habayit.mode', 'demo')` in the console and reload.
 
 ## 🗂️ What lives where
 

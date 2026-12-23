@@ -489,3 +489,4 @@ textarea{width:100%;border-radius:16px;border:1.5px solid var(--line);background
 .opb{padding-top:8px}.opb .whos button[data-v=""]{background:var(--soft)!important}
 .opt>button:focus-visible{outline-offset:-4px;border-radius:18px}
 .lt8{display:flex;width:max-content;max-width:100%;align-items:center;gap:4px;margin:3px 0 2px;padding:2px 9px 2px 10px;border-radius:99px;background:#ffe4de;color:#b92a16;font-size:15px;font-weight:500;line-height:1.35}.lt8 svg.i{width:15px;height:15px;flex:none}.rb .lt8{background:#fff}
+.pwf>label{display:block;font:600 17px/1.2 var(--h);margin-bottom:9px}.pwb{position:relative;direction:ltr}.pwb input{width:100%;padding-right:56px}.pwb button{position:absolute;inset:0 4px 0 auto;width:50px;display:grid;place-items:center;color:var(--mute);border-radius:14px}.pwb button[aria-pressed=true]{color:var(--ink)}

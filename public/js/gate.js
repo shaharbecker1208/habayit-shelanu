@@ -32,10 +32,9 @@ const leaveDemo = () => { LS.set('habayit.mode', null); LS.set('habayit.home', n
 const spare = m => { const l = m.kind === 'pet' ? [PETS[m.look.pet]] : m.kind === 'child' ? ['ילד/ה'] : g.kind === 'couple' ? ['החצי השני'] : g.kind === 'roommates' ? ['שותף/ה'] : ['עוד מבוגר/ת'], used = g.members.filter(x => x !== m && x.kind === m.kind).map(x => clean(x.name)), before = g.members.slice(0, g.members.indexOf(m)).filter(x => x.kind === m.kind && (m.kind !== 'pet' || x.look.pet === m.look.pet) && g.members.indexOf(x)).length; let n = before + 1, t = l[0] + (n > 1 ? ` ${n}` : ''); while (used.includes(t)) t = `${l[0]} ${++n}`; return t; };
 const VIEWS = {
   auth: () => `<div class="hero"><h1><img class="mark" src="/icon.svg" alt="">הבית שלנו</h1><p>${g.invite ? `${esc(g.invite.member)}, מחכים לך ב״${esc(g.invite.home)}״` : g.friend ? `״${esc(g.friend)}״ רוצים להיות בית חבר שלכם. נכנסים או נרשמים, ומאשרים` : 'מטלות הבית, אבל בכיף'}</p></div><form class="panel" data-gs="${g.up ? 'up' : 'in'}">
-    <h2>${g.up ? 'נעים להכיר' : 'טוב שחזרת'}</h2>${gIn('email', 'אימייל', 'type="email" dir="ltr" autocomplete="email" required')}${gIn('pw', 'סיסמה', `type="${g.show ? 'text' : 'password'}" dir="ltr" autocapitalize="none" autocorrect="off" spellcheck="false" minlength="8" autocomplete="${g.up ? 'new-password' : 'current-password'}" required`)}
-    <button type="button" class="link" data-g="show" data-k="show" aria-pressed="${!!g.show}">${g.show ? 'הסתרת הסיסמה' : 'הצגת הסיסמה'}</button>
+    <h2>${g.up ? 'נעים להכיר' : 'טוב שחזרת'}</h2>${gIn('email', 'אימייל', 'type="email" dir="ltr" autocomplete="email" required')}<div class="f pwf"><label for="gpw">סיסמה</label><div class="pwb"><input id="gpw" data-gf="pw" data-k="gfpw" value="${esc(g.pw || '')}" type="${g.show ? 'text' : 'password'}" dir="ltr" autocapitalize="none" autocorrect="off" spellcheck="false" minlength="8" autocomplete="${g.up ? 'new-password' : 'current-password'}" required><button type="button" data-g="show" data-k="show" aria-pressed="${!!g.show}" aria-label="הצגת הסיסמה">${ic(g.show ? 'eyeoff' : 'eye')}</button></div></div>
     ${g.up ? '<p class="note">לפחות 8 תווים.</p>' : ''}${gErr()}<button class="btn" ${g.wait ? 'disabled' : ''}>${g.wait ? 'רגע…' : g.up ? 'הרשמה' : 'כניסה'}</button>
-    <button type="button" class="link" data-g="flip">${g.up ? 'כבר יש לי חשבון' : 'עוד אין לי חשבון'}</button></form>${g.invite ? '' : '<button class="btn q" data-g="demo">לנסות בלי להירשם</button>'}<button class="link" data-g="tour">איך זה עובד?</button>${sign()}`,
+    <button type="button" class="link" data-g="flip">${g.up ? 'כבר יש לי חשבון' : 'עוד אין לי חשבון'}</button></form><button class="link" data-g="tour">איך זה עובד?</button>${sign()}`,
   setup: () => `<div class="hero"><h1>הבית שלנו</h1><p>האתר כמעט מוכן. נשאר לחבר אותו למאגר הנתונים.</p></div><div class="panel"><h2>בינתיים אפשר לשחק</h2><p class="note">מה שעושים בגרסת הניסיון נשמר רק בדפדפן הזה.</p>${gBtn('demo', 'לנסות את האפליקציה')}</div>`,
   mail: () => `<div class="hero"><h1>בדקו את המייל</h1><p>שלחנו קישור אישור אל <bdi>${esc(g.email)}</bdi></p></div><div class="panel">${gBtn('back', 'אישרתי, אפשר להיכנס')}</div>`,
   join: () => `<div class="hero"><h1>${esc(g.invite.home)}</h1><p>${esc(g.invite.member)}, מחכים לך בפנים</p></div><div class="panel">${gErr()}${gBtn('join', 'כניסה הביתה')}${gBtn('nojoin', 'לא עכשיו', 'q')}</div>`,
@@ -55,8 +54,9 @@ const gRead = () => document.querySelectorAll('#gate [data-gf]').forEach(n => g[
 const HEB = /[\u0590-\u05ff]/;
 const usualPicks = () => new Set([...STARTERS.keys()].filter(i => STARTERS[i][5] || i < 7 && i !== 2 && i !== 4));
 const G = {
-  show: () => { gRead(); gate.show({show: !g.show}); },
-  flip: () => gate.show({up: !g.up, err: ''}), back: () => gate.show({view: 'auth', up: false, err: ''}), cancel: () => gate.hide(),
+  /* in place, so the keyboard and the cursor stay where they are */
+  show: () => { const n = $('#gpw'), b = $('[data-g=show]'); g.show = !g.show; n.type = g.show ? 'text' : 'password'; b.setAttribute('aria-pressed', g.show); b.innerHTML = ic(g.show ? 'eyeoff' : 'eye'); },
+  flip: () => { gRead(); gate.show({up: !g.up, err: ''}); }, back: () => gate.show({view: 'auth', up: false, err: ''}), cancel: () => gate.hide(),
   tour: () => tour(), leave: () => api.demo ? leaveDemo() : ACT.signout(),
   demo: () => { LS.set('habayit.mode', 'demo'); location.href = location.pathname; },
   kind: v => { gRead(); g.err = ''; g.kind = v; g.members = HOME_KINDS[v][1].map((k, i) => ({...newMember(k, i), name: g.members?.[i]?.kind === k ? g.members[i].name : ''})); gate.paint(); },
@@ -86,10 +86,11 @@ $('#gate').addEventListener('click', e => {
   const n = e.target.closest('[data-g]'); if (!n || n.disabled) return;
   e.preventDefault(); G[n.dataset.g](n.dataset.v);
 });
+$('#gate').addEventListener('pointerdown', e => { if (e.target.closest('[data-g=show]')) e.preventDefault(); });
 $('#gate').addEventListener('input', e => { const d = e.target.dataset; if (d.gf) g[d.gf] = e.target.value; if (d.gn) g.members.find(x => x.key === d.gn).name = e.target.value; if (d.gp) { const m = g.members.find(x => x.key === d.gp); m.look = {...m.look, pet: e.target.value}; gate.paint(); } });
 $('#gate').addEventListener('submit', async e => {
   e.preventDefault(); if (g.wait) return; gRead(); const up = g.up;
   if (up && HEB.test(g.pw)) { g.show = true; return gate.err('בסיסמה יש אותיות בעברית. כדאי לעבור למקלדת באנגלית.'); } g.wait = true; g.err = ''; gate.paint();
   try { if (up) { if (!await api.signUp(g.email.trim(), g.pw)) return gate.show({view: 'mail', wait: false, pw: ''}); } else await api.signIn(g.email.trim(), g.pw); g.pw = ''; await boot(); }
-  catch (x) { gate.err(authErr(x) + (x?.code === 'invalid_credentials' ? HEB.test(g.pw) ? ' בסיסמה יש אותיות בעברית, אולי המקלדת בשפה הלא נכונה.' : ' אפשר ללחוץ על ״הצגת הסיסמה״ ולבדוק.' : '')); }
+  catch (x) { gate.err(authErr(x) + (x?.code === 'invalid_credentials' ? HEB.test(g.pw) ? ' בסיסמה יש אותיות בעברית, אולי המקלדת בשפה הלא נכונה.' : ' אפשר ללחוץ על העין ולבדוק מה הוקלד.' : '')); }
 });
