@@ -274,9 +274,10 @@ const whos = (f, all) => `<div class="whos many sel" role="group">${all ? `<butt
 const forFld = () => people().length > 1 ? fld('של מי זה?', whos('forWho', 'של כולם')) : '';
 /* whose chore: everyone's, somebody's, or taking turns in the order people were picked */
 const turnFld = () => people().length < 2 ? '' : fld('של מי המטלה?', seg('own', [['all', 'של כולם'], ['some', 'של מישהו מסוים'], ['turn', 'בתורות']]) + (draft.own === 'all' ? '' : `<div class="whos many sel" style="margin-top:12px" role="group">${order().map(m => { const f = draft.own === 'turn' ? 'rotate' : 'forWho', i = draft[f].indexOf(m.id); return `<button style="${bg([m.id])}" data-act="toggle" data-f="${f}" data-v="${m.id}" data-k="${f}${m.id}" aria-pressed="${i >= 0}">${draft.own === 'turn' && i >= 0 ? `${i + 1}. ` : ''}${esc(m.name)}</button>`; }).join('')}</div>`) + (draft.own === 'turn' ? '<p class="note">בוחרים לפי הסדר. אחרי שמישהו מסיים, התור עובר לבא אחריו.</p>' : ''));
-/* when it comes up first, or next */
-const startFld = () => { if (weekly(draft.every) && draft.day !== '') return dayStart(); const d = draft, soonDay = [[today(), 'היום'], [shift(today(), 1), 'מחר']], e = Number(d.every); return fld(d.id && d.hasLog ? 'מתי הפעם הבאה?' : 'מתי מתחילים?', seg('start', soonDay) + `<input type="date" id="d-start" data-f="start" data-k="start" aria-label="תאריך אחר" style="margin-top:10px" min="${today()}" value="${esc(d.start)}"><p class="note" id="start-n">${startSay(d.start, e)}</p>`); };
-const startSay = (s, e, day = '') => s ? `${s < today() ? 'מחכה מאז ' : ''}${fmt(s)}, ואחר כך ${oftenW({everyDays: e, onDay: day === '' ? null : Number(day)})}.` : 'כבר מחכה ברשימה. אפשר לבחור יום אחר.';
+/* when it comes up first, or next. A day that already passed is the last time it was done, and the next time is counted from it */
+const wasDone = d => !!d.start && d.start < today() && d.start !== d.start0, nextAt = d => wasDone(d) ? dueOf(d.start, d.every, d.day) : d.start;
+const startFld = () => { if (weekly(draft.every) && draft.day !== '') return dayStart(); const d = draft, soonDay = [[today(), 'היום'], [shift(today(), 1), 'מחר']]; return fld(d.id && d.hasLog ? 'מתי הפעם הבאה?' : 'החל ממתי?', seg('start', soonDay) + `<input type="date" id="d-start" data-f="start" data-k="start" aria-label="תאריך אחר" style="margin-top:10px" value="${esc(d.start)}"><p class="note" id="start-n">${startSay(d)}</p>`); };
+const startSay = d => { const n = nextAt(d), day = weekly(d.every) ? d.day ?? '' : ''; return n ? `<b>${n < today() ? 'מחכה מאז ' : 'הפעם הבאה: '}${fmt(n)}</b>${wasDone(d) ? `נעשה לאחרונה ב${fmt(d.start)}, וחוזר ` : 'ואחר כך '}${oftenW({everyDays: Number(d.every), onDay: day === '' ? null : Number(day)})}.` : 'כבר מחכה ברשימה. אפשר לבחור יום אחר.'; };
 /* one place, or one chore for each area: washing the floor can be the kitchen today and the bedroom tomorrow */
 const AREAS = {living: ['סלון', 'living'], kitchen: ['מטבח', 'kitchen'], bed: ['חדר שינה', 'bed'], kids: ['חדר ילדים', 'bed'], bath: ['מקלחת ושירותים', 'bath'], hall: ['מסדרון', 'living'], balcony: ['מרפסת', 'balcony']};
 /* a room that is hidden here is not offered; one with a name of its own goes by it */
@@ -346,7 +347,7 @@ async function save() {
   if (d.type === 'chore' && more() && d.own === 'turn' && d.rotate.length < 2) { d.open = 'who'; return bad('לתורות צריך לפחות שניים.'); }
   if (d.type === 'chore' && d.split && d.areas.length < 2) { d.all = 1; d.open = 'room'; return bad('לפיצול בוחרים לפחות שני אזורים.'); }
   const lastLog = d.type === 'chore' && d.id && sorted(logs).find(l => l.choreId === d.id)?.date, onDay = d.type === 'chore' && weekly(d.every) && d.day !== '' ? Number(d.day) : null, first = lastLog && dueOf(lastLog, d.every, onDay), moved = d.type === 'chore' && (!d.id || String(d.day) !== String(d.day0) || d.start !== d.start0 || (d.planned && Number(d.every) !== d.every0));
-  if (moved && d.id && d.start && first && d.start < first) return d.open = 'when', bad(`המטלה נעשתה ${ago(since(lastLog))}, אז הפעם הבאה היא ${fmt(first)} או אחר כך. אפשר להקדים אם משנים כל כמה זמן.`);
+  if (moved && d.id && d.start && first && (wasDone(d) ? d.start <= lastLog : d.start < first)) return d.open = 'when', bad(`המטלה נעשתה ${ago(since(lastLog))}, אז הפעם הבאה היא ${fmt(first)} או אחר כך. אפשר להקדים אם משנים כל כמה זמן.`);
   if (d.type === 'log' && (!d.date || d.date > today())) return bad('צריך תאריך שכבר היה.');
   if (d.type === 'log' && !d.who.length) return bad('בוחרים מי עשה את זה.');
   const ok = await run(async () => {
@@ -355,7 +356,7 @@ async function save() {
     if (d.type === 'member') { const x = {name: nm, color: d.color, look: d.look, ...(more() && adult() && d.kind !== 'pet' ? {parent: d.role === 'parent', ...(d.id && memberOf(d.id).kind !== d.kind ? {kind: d.kind} : {})} : {})}; await write(['members'], () => d.id ? api.update('members', d.id, x) : api.insert('members', {...x, homeId: H, kind: d.kind, sort: members.length})); }
     if (d.type === 'chore') {
       const x = {name: nm, icon: d.icon || guessIcon(nm), everyDays: Number(d.every), ...(six() ? {times: Number(d.every) === 1 ? Number(d.times) || 1 : 1} : {}), ...(nine() ? {onDay} : {}), points: Number(d.points), room: d.room || roomFor(nm), forWho: more() && d.own !== 'some' ? [] : d.forWho, ...(more() ? {rotate: d.own === 'turn' ? d.rotate : []} : {})};
-      if (moved && d.start) x.baseDone = onDay != null && first === d.start ? null : shift(d.start, -x.everyDays);
+      if (moved && d.start) x.baseDone = wasDone(d) ? d.start : onDay != null && first === d.start ? null : shift(d.start, -x.everyDays);
       const parts = d.split ? d.areas.map(k => ({...x, name: `${nm.slice(0, 40)}, ${areas()[k][0]}`, room: areas()[k][1]})) : [x];
       await write(['chores'], async () => { const rest = d.id ? parts.slice(1) : parts; if (d.id) await api.update('chores', d.id, parts[0]); if (rest.length) await api.insert('chores', rest.map(p => ({...p, homeId: H, ...(d.split && d.id && !p.baseDone && first ? {baseDone: lastLog} : {})}))); });
     }
@@ -438,7 +439,7 @@ document.addEventListener('input', e => {
   if (!f || !draft) return;
   if (f === 'every') return typeDays(e.target);
   draft[f] = e.target.value;
-  if (f === 'start') { $('#start-n').textContent = startSay(draft.start, Number(draft.every)); for (const b of document.querySelectorAll('#dlg button[data-f=start]')) b.setAttribute('aria-pressed', b.dataset.v === draft.start); }
+  if (f === 'start') { $('#start-n').innerHTML = startSay(draft); const w = $('#dlg [data-ov=when]'); if (w) w.innerHTML = optText.when(); for (const b of document.querySelectorAll('#dlg button[data-f=start]')) b.setAttribute('aria-pressed', b.dataset.v === draft.start); }
   if (f === 'fr') paintHist();
   if (f === 'ref') { const c = chores.find(x => x.id === draft.ref); if (c) draft.points = c.points; paintSheet(); }
   if (f === 'name' && draft.type === 'chore' && !draft.id) {

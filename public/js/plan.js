@@ -10,7 +10,7 @@ const naturalStart = d => { const day = weekly(d.every) ? d.day : '', last = d.i
 /* the day needs part 9 of the database; until it has run, the question is not shown */
 const nine = () => !!api.demo || chores.some(c => c.onDay !== undefined);
 const dayFld = () => nine() && weekly(draft.every) ? `<h3 class="f3">באיזה יום?</h3>${seg('day', [['', 'לא משנה'], ...DAY_NAMES.map((n, i) => [i, n])])}` : '';
-const dayStart = () => { const d = draft, n = naturalStart(d), k = Number(d.every) / 7; return fld('הפעם הבאה', (k > 1 ? seg('start', many(Math.min(4, k), i => shift(n, i * 7)).map(x => [x, `${parse(x).getDate()}.${parse(x).getMonth() + 1}`])) : '') + `<p class="note" id="start-n">${startSay(d.start, Number(d.every), d.day)}</p>`); };
+const dayStart = () => { const d = draft, n = naturalStart(d), k = Number(d.every) / 7; return fld('הפעם הבאה', (k > 1 ? seg('start', many(Math.min(4, k), i => shift(n, i * 7)).map(x => [x, `${parse(x).getDate()}.${parse(x).getMonth() + 1}`])) : '') + `<p class="note" id="start-n">${startSay(d)}</p>`); };
 
 /* ---------- this device's own way of working ---------- */
 const lite = () => LS.get('habayit.lite') === '1', asks = () => LS.get('habayit.ask') === '1';
