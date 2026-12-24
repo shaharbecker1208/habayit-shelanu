@@ -409,7 +409,7 @@ const ACT = {
   scene: () => { const d = draft, row = document.querySelector(`#list [data-act=chore][data-id="${CSS.escape(d.id)}"]`)?.closest('.row'); draft = null; paintSheet(); setTimeout(() => play(sceneOf(d), row), 220); },
   toggle: (v, id, n) => { const f = n.dataset.f; draft[f] = !v ? [] : draft[f].includes(v) ? draft[f].filter(x => x !== v) : [...draft[f], v]; paintSheet(); },
   split: () => { draft.split = !draft.split; if (draft.split && !draft.areas.length) draft.areas = [areas()[draft.room] ? draft.room : Object.keys(areas())[0]]; paintSheet(); },
-  step: v => { draft.every = Math.min(365, Math.max(1, Number(draft.every) + Number(v))); if (draft.day !== '') draft.start = naturalStart(draft); paintSheet(); },
+  step: v => { setDays(Number(draft.every) + Number(v)); paintSheet(); },
   settings: () => { if (ready) open_({type: 'settings'}); },
   switch: v => { LS.set('habayit.home', v); location.reload(); }, newhome: () => { draft = null; paintSheet(); gate.show({view: 'quick', members: null, kind: '', title: '', made: null, picks: null}); },
   leavedemo: () => leaveDemo(),
@@ -436,6 +436,7 @@ document.addEventListener('input', e => {
   const f = e.target.dataset.f;
   if (e.target.id === 'pick-date') { pick.date = e.target.value; return; }
   if (!f || !draft) return;
+  if (f === 'every') return typeDays(e.target);
   draft[f] = e.target.value;
   if (f === 'start') { $('#start-n').textContent = startSay(draft.start, Number(draft.every)); for (const b of document.querySelectorAll('#dlg button[data-f=start]')) b.setAttribute('aria-pressed', b.dataset.v === draft.start); }
   if (f === 'fr') paintHist();

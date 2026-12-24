@@ -8,7 +8,8 @@
 --ok:light-dark(#0b7060,#6fd9c2);--ok-s:light-dark(#d3f1e9,#173b38);
 --n:Fredoka,"Arial Hebrew",Arial,sans-serif;--h:Fredoka,"Arial Hebrew",Arial,sans-serif;--t:Fredoka,"Arial Hebrew",Arial,sans-serif;
 --safe-b:env(safe-area-inset-bottom,0px)}
-*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+/* manipulation: quick taps must not zoom the page; pinching still does */
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 var(--t);overflow-x:clip;-webkit-font-smoothing:antialiased}
 h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}
@@ -158,7 +159,7 @@ dialog::backdrop{background:#0d0a1470;backdrop-filter:blur(6px);-webkit-backdrop
 .icons button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .step{display:flex;align-items:center;gap:10px;margin-bottom:12px}
 .step button{width:52px;height:52px;border-radius:50%;background:var(--card);font:600 30px/1 var(--h);display:grid;place-items:center}
-.step b{flex:1;text-align:center;font:600 20px/1 var(--h)}
+.step label{flex:1;display:flex;align-items:center;justify-content:center;gap:10px;font:600 20px/1 var(--h)}.step input:not([type=color]){width:84px;padding:6px 8px;text-align:center;font:600 24px/1 var(--h)}
 .cols{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px}
 .cols button,.cols label{width:44px;height:44px;border-radius:50%;border:7px solid var(--bg);cursor:pointer}
 .cols button[aria-pressed=true]{border-width:3px;box-shadow:0 0 0 3px var(--ink)}
