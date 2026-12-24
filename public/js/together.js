@@ -15,7 +15,9 @@ const faces = w => `<span class="faces">${w.map(memberOf).filter(Boolean).slice(
 const prizeNow = () => (prizes || []).find(p => p.startedAt && !p.openedAt);
 const jarLogs = p => logs.filter(l => p ? new Date(l.createdAt) >= new Date(p.startedAt) : l.date >= weekStart());
 const JAR = 'M116 72V92q-22 10-22 38V232q0 24 24 24H242q24 0 24-24V130q0-28-22-38V72z';
-const JAR_FULL = 67;
+const JAR_FULL = 67; /* how many are drawn in a full jar */
+/* how many it holds: what was chosen for the prize, or 30 a week for each person at home */
+const jarUsual = () => 30 * Math.max(1, people().length), jarSize = p => p ? p.goal : jarUsual();
 /* the bubbles inside: they float, bump and dance. The fuller the jar, the closer and calmer they are */
 const jarFoam = {
   b: [], t: 0, last: 0, on: false,
@@ -61,7 +63,7 @@ const jarFoam = {
   }
 };
 function jarSvg(p, plain) {
-  const t = tally(jarLogs(p)), P = people(), n = t.sum ? Math.max(1, Math.round(JAR_FULL * Math.min(1, t.sum / (p ? p.goal : JAR_FULL)))) : 0;
+  const t = tally(jarLogs(p)), P = people(), n = t.sum ? Math.max(1, Math.round(JAR_FULL * Math.min(1, t.sum / jarSize(p)))) : 0;
   /* everyone's colours, mixed, each in proportion to what they brought */
   const at = jarFoam.fill(n), left = P.map(m => (t.by[m.id] || 0) / (t.sum || 1) * n), balls = many(n, i => { const k = left.map((x, j) => x + ((i * 7 + j * 5) % 11) / 40).reduce((a, x, j, l) => x > l[a] ? j : a, 0); left[k]--; const c = colorOf(P[k]?.id); return `<g class="jb"${plain ? ` transform="${jarFoam.at(at[i])}"` : ''}><circle r="${at[i].r.toFixed(1)}" fill="${c}" opacity=".82"/><path d="M-5-1.500a5.500 5.500 0 0 1 4-4" fill="none" stroke="#fff" stroke-width="1.700" stroke-linecap="round"/></g>`; }).join('');
   const side = P.slice(0, 10), half = Math.ceil(side.length / 2), fig = (l, x0, dir) => { const s = Math.min(1.75, 92 / (l.length * 27)); return l.map((m, i) => `<g class="pn" style="transform:translate(${x0 + dir * (i + .5) * Math.min(48, 92 / l.length)}px,268px)"><g transform="scale(${s})">${figure(m)}</g></g>`).join(''); };
@@ -71,7 +73,7 @@ function jarSvg(p, plain) {
 function paintJar() {
   const all = people().length > 1, us = all ? ', כולם ביחד' : ''; const p = prizeNow(), sum = tally(jarLogs(p)).sum, full = p && sum >= p.goal;
   set('#jar', `${jarSvg(p)}`); jarFoam.play();
-  set('#jar-words', `<h1>${p ? esc(p.title) : all ? 'הצנצנת שלנו' : 'הצנצנת שלך'}</h1><p>${full ? 'הצנצנת מלאה!' : p ? `${sum} בועות מתוך ${p.goal}${us}` : sum ? `${ptsW(sum)} השבוע${us}` : all ? 'כל בועה של כל אחד נכנסת לכאן' : 'כל בועה נכנסת לכאן'}</p>${!more() ? '' : full ? `<button class="btn" data-act="open-prize" data-id="${esc(p.id)}">פותחים את הצנצנת</button>` : `<button class="link" data-act="prize">${p ? 'הפרס והרעיונות' : !all ? 'לבחור פרס לעצמי' : adult() ? 'לבחור פרס משותף' : 'להציע פרס משותף'}</button>`}`);
+  set('#jar-words', `<h1>${p ? esc(p.title) : all ? 'הצנצנת שלנו' : 'הצנצנת שלך'}</h1><p>${full ? 'הצנצנת מלאה!' : p ? `${sum} בועות מתוך ${p.goal}${us}` : sum ? `${sum >= jarSize() ? 'הצנצנת מלאה! ' : ''}${sum} מתוך ${jarSize()} בועות השבוע${us}` : all ? 'כל בועה של כל אחד נכנסת לכאן' : 'כל בועה נכנסת לכאן'}</p>${!more() ? '' : full ? `<button class="btn" data-act="open-prize" data-id="${esc(p.id)}">פותחים את הצנצנת</button>` : `<button class="link" data-act="prize">${p ? 'הפרס והרעיונות' : !all ? 'לבחור פרס לעצמי' : adult() ? 'לבחור פרס משותף' : 'להציע פרס משותף'}</button>`}`);
 }
 const PRIZE_PICS = ['gift', 'pizza', 'cake', 'star', 'ball', 'sun', 'heart', 'coffee'], PRIZE_HE = {gift: 'מתנה', pizza: 'פיצה', cake: 'עוגה', star: 'כוכב', ball: 'כדור', sun: 'שמש', heart: 'לב', coffee: 'קפה'};
 const pace = () => { const f = shift(weekStart(), -28); return tally(logs.filter(l => l.date >= f && l.date < weekStart())).sum / 4; };
@@ -90,7 +92,7 @@ const TOGETHER_SHEETS = {
     return [people().length > 1 ? 'הפרס המשותף' : 'הפרס שלי', (p ? fld('אוספים עכשיו', row(p, `${p.goal} בועות`, adult() ? `<button class="link" data-act="drop-prize" data-id="${esc(p.id)}">${draft.sure === p.id ? 'בטוח? להוריד' : 'להוריד'}</button>` : '')) : `<p class="note">${people().length > 1 ? 'בוחרים משהו שכולם רוצים. כל הבועות של כולם נאספות יחד עד שהצנצנת מתמלאת.' : 'בוחרים משהו שכיף לחכות לו. הבועות נאספות עד שהצנצנת מתמלאת.'}</p>`)
       + (ideas.length ? fld('רעיונות', ideas.map(x => row(x, `${by(x)}${x.goal} בועות`, adult() && !p ? `<button class="btn q" data-act="start-prize" data-id="${esc(x.id)}">מתחילים</button>` : adult() || x.byMember === me()?.id ? `<button class="ib" data-act="drop-prize" data-id="${esc(x.id)}" aria-label="הסרת הרעיון">${ic('x')}</button>` : '')).join('')) : '')
       + inp('title', p ? 'רעיון לפעם הבאה' : 'מה יהיה הפרס?', 'maxlength="40" placeholder="למשל: ערב סרט עם פופקורן"') + `<div class="ppick" role="group" aria-label="ציור">${PRIZE_PICS.map(k => `<button data-act="set" data-f="pic" data-v="${k}" data-k="pp${k}" aria-label="${PRIZE_HE[k]}" aria-pressed="${draft.pic === k}">${pic(k)}</button>`).join('')}</div>`
-      + fld('כמה בועות ממלאות את הצנצנת?', seg('goal', [30, 60, 100, 200].map(v => [v, v])) + `<p class="note">${howLong(g)}</p>`)
+      + fld('כמה בועות ממלאות את הצנצנת?', seg('goal', [.5, 1, 2, 4].map(k => k * jarUsual()).map(v => [v, v])) + `<p class="note">${jarUsual()} זה 30 בועות${people().length > 1 ? ' לכל אחד' : ''} בשבוע. ${howLong(g)}</p>`)
       + (old.length ? fld('כבר פתחתם', old.slice(0, 6).map(x => row(x, fmt(key(new Date(x.openedAt))), '')).join('')) : ''), 1]; },
   say: () => { const l = logs.find(x => x.id === draft.id); return l ? ['כל הכבוד!', `<p class="note">${esc(choreName(l))}, ${esc(nameOf(l.who))}. בוחרים ציור והוא נשלח.</p>` + sayRow(l)] : ['כל הכבוד!', '']; },
   almost: () => ['כמעט!', '<p class="note">המטלה תחזור לרשימה עם המילים שלכם, בלי שאף בועה הלכה לאיבוד.</p>' + inp('text', 'מה נשאר?', 'maxlength="80" placeholder="עוד נגיעה קטנה וזה מושלם"'), 1],
@@ -104,7 +106,7 @@ async function saveTogether(d) {
   await run(async () => { const start = adult() && !prizeNow(), id = await api.suggestPrize(home.id, t, d.pic, Number(d.goal)); if (start) await api.startPrize(id, Number(d.goal)); await loadTogether(); close_(); start ? toast(t, null, {scene: 'bubbles', sub: people().length > 1 ? 'אוספים לזה ביחד' : 'מתחילים לאסוף'}) : toast('הרעיון נוסף'); });
 }
 const TOGETHER_ACT = {
-  prize: () => open_({type: 'prize', title: '', pic: 'gift', goal: 60, back: draft}), words: () => open_({type: 'words', mode: home.kudosFirst ? '1' : '0', back: draft}),
+  prize: () => open_({type: 'prize', title: '', pic: 'gift', goal: jarUsual(), back: draft}), words: () => open_({type: 'words', mode: home.kudosFirst ? '1' : '0', back: draft}),
   'start-prize': (v, id) => run(async () => { const p = prizes.find(x => x.id === id); await api.startPrize(id, p.goal); await loadTogether(); close_(); toast(p.title, null, {scene: 'bubbles', sub: people().length > 1 ? 'אוספים לזה ביחד' : 'מתחילים לאסוף'}); }),
   'drop-prize': (v, id) => { const p = prizes.find(x => x.id === id); if (p.startedAt && draft.sure !== id) { draft.sure = id; return paintSheet(); } return run(async () => { await api.dropPrize(id); draft.sure = null; await loadTogether(); }); },
   'open-prize': (v, id) => run(async () => { const p = prizes.find(x => x.id === id), art = jarSvg(p, true); await api.openPrize(id); party(art, p.title, people().length > 1 ? 'מילאתם את הצנצנת ביחד. מגיע לכם!' : 'הצנצנת מלאה. מגיע לך!'); await loadTogether(); }),
