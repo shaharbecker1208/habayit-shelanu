@@ -453,7 +453,7 @@ $('#dlg').addEventListener('cancel', e => { e.preventDefault(); if (Date.now() -
 $('#g-form').addEventListener('submit', async e => { e.preventDefault(); const n = $('#g-name'), q = $('#g-qty'), a = n.value, b = q.value; if (!clean(a) || !ready) return; n.value = q.value = ''; n.focus(); if (!await run(() => addItem(a, b)) && !n.value) { n.value = a; q.value = b; } });
 
 /* ---------- start ---------- */
-for (const b of document.querySelectorAll('.top .ib')) { const [i, l] = b.classList.contains('bell') ? ['bell', 'הודעות'] : ['gear', 'הגדרות']; b.innerHTML = `${ic(i)}<span>${l}</span>`; }
+for (const b of document.querySelectorAll('.top .ib')) b.innerHTML = ic(b.classList.contains('bell') ? 'bell' : 'gear');
 $('#g-form .btn').innerHTML = ic('plus');
 
 let dayWas = today();
