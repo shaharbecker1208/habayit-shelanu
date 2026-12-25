@@ -24,8 +24,8 @@ function eventBlock(e) {
 }
 function paintEvents() {
   const l = evLive(), old = active(events || []).filter(e => !l.includes(e)).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
-  $('#events-n').textContent = l.length ? `${l[0].title}, ${evWhen(l[0])}` : 'יום הולדת? אורחים? טיול?';
-  set('#events-list', (l.map(eventBlock).join('') || `<div class="calm sec"><b>מה מתקרב אצלכם?</b><p>בוחרים אירוע ותאריך, ומחלקים מי עושה מה. על כל הכנה מקבלים בועות, כמו על כל מטלה.</p></div>`)
+  $('#events-n').textContent = l.length ? `${l[0].title}, ${evWhen(l[0])}` : 'מה מתקרב אצלכם?';
+  set('#events-list', l.map(eventBlock).join('')
     + (adult() ? `<div class="evk">${Object.entries(EVENT_KINDS).map(([k, [n, p]]) => `<button data-act="new-event" data-v="${k}" data-k="ek${k}">${pic(p)}${n}</button>`).join('')}</div>` : '')
     + (old.length ? `<section class="sec evold"><h2>כבר היו</h2>${old.map(e => `<button class="menu" data-act="event" data-id="${esc(e.id)}">${pic(PIC[e.pic] ? e.pic : 'gift')}<span class="rt"><b>${esc(e.title)}</b><small>${fmt(e.date)}</small></span></button>`).join('')}</section>` : ''));
 }

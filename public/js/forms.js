@@ -31,7 +31,7 @@ const FORM_SHEETS = {
       + optRow('when', 'מתי?', optText.when(), whenFld)
       + (draft.all ? optRow('room', 'איפה בבית?', optText.room(), roomFld) + optRow('points', 'כמה זה שווה?', optText.points(), () => seg('points', LEVEL)) + optRow('icon', 'סמל', optText.icon(), () => seg('icon', Object.keys(EMO).map((e, i) => [e, emo(e), `aria-label="${EMO_HE[i]}"`]), 'icons')) : '') + '</div>'
       + `<button class="link moreb" data-act="all" data-k="all" aria-expanded="${!!draft.all}">${draft.all ? 'פחות אפשרויות' : 'עוד אפשרויות'}</button>`
-      + (id ? `<div class="mns">${reminders ? menuRow('remind', 'bell', 'תזכורת למטלה', x) : ''}${reminders && adult() && reachable().length > 1 ? menuRow('nudge', 'mail', 'להזכיר למישהו עכשיו', x) : ''}${n ? menuRow('history', 'cal', 'מתי עשינו את זה', x, n > 1 ? `${n} פעמים עד היום` : '') : ''}${menuRow('add-log', 'check', 'לרשום שכבר נעשה', x)}</div>` : pastBtn()), 1]; },
+      + (id ? !draft.all ? '' : `<div class="mns">${reminders ? menuRow('remind', 'bell', 'תזכורת למטלה', x) : ''}${reminders && adult() && reachable().length > 1 ? menuRow('nudge', 'mail', 'להזכיר למישהו עכשיו', x) : ''}${n ? menuRow('history', 'cal', 'מתי עשינו את זה', x, n > 1 ? `${n} פעמים עד היום` : '') : ''}${menuRow('add-log', 'check', 'לרשום שכבר נעשה', x)}</div>` : pastBtn()), 1]; },
   /* the settings: who lives here, and five doors instead of one long page */
   settings: () => ['הגדרות', fld('מי גר כאן?', living().map(m => { const can = adult() || m.id === me()?.id; return `<button class="mem" data-act="member" data-id="${m.id}" data-k="mm${m.id}" ${can ? '' : 'disabled style="opacity:1"'}>${portrait(m)}<span>${esc(m.name)}${m.id === me()?.id ? ' (זה אני)' : ''}<small>${m.kind === 'pet' ? PETS[lookOf(m).pet] : roleOf(m) + (m.userId ? '' : ', בלי חשבון')}</small></span>${can ? ic('next') : ''}</button>`; }).join('')
       + (adult() ? `<div class="two"><button class="btn q" data-act="member">+ להוסיף</button>${people().some(m => !m.userId) ? '<button class="btn" data-act="invites">להזמין</button>' : ''}</div>` : ''))
@@ -50,8 +50,7 @@ const shot = d => JSON.stringify(d, (k, v) => LOOSE.includes(k) ? undefined : v)
 const dirty = d => !d.hasSave ? false : !d.id && ['task', 'chore'].includes(d.type) ? !!clean(d.name) : shot(d) !== d.snap;
 const sheetHead = title => `<div class="dh">${draft.back ? `<button class="wayb" data-act="close" data-k="hback">${ic('back')}חזרה</button>` : ''}<h2>${title}</h2>${draft.back ? '' : `<button class="wayb x" data-act="close" data-k="hx">סגירה${ic('x')}</button>`}</div>`;
 const sheetFoot = (d, save) => d.ask ? `<div class="df ask" role="alert"><b>לשמור את השינויים?</b><button class="btn" data-act="save" data-k="fsave">שמירה</button><button class="btn q" data-act="cancel" data-k="fno">לא לשמור</button><button class="link" data-act="stay" data-k="fstay">להמשיך לערוך</button></div>`
-  : save ? `<div class="df"><button class="btn" data-act="save" data-k="fsave">${save}</button><button class="btn q" data-act="cancel" data-k="fno">ביטול</button></div>`
-  : `<div class="df"><button class="btn q" data-act="cancel" data-k="fno">${d.back ? 'חזרה' : 'סגירה'}</button></div>`;
+  : save ? `<div class="df"><button class="btn" data-act="save" data-k="fsave">${save}</button></div>` : '';
 function leave_() { if (draft && dirty(draft)) { draft.ask = 1; return paintSheet(); } close_(); }
 
 /* the phone's own back button, or a swipe, closes what is open instead of leaving the site */

@@ -49,7 +49,7 @@ const FRIEND_ACT = {
   friend: (v, id) => { if (adult()) open_({type: 'friend', id, name: friends.find(f => f.id === id).name}); },
   unfriend: () => { if (!draft.sure) { draft.sure = true; return paintSheet(); } const d = draft; return run(async () => { await api.unfriend(home.id, d.id); close_(); toast(`${d.name}: הבתים כבר לא מחוברים`); await loadFriends(); }); },
   cheer: (v, id, n) => run(async () => { const f = friends.find(x => x.id === id), was = f.sent; if (was === v) return; f.sent = v; render(); if (!calmMotion()) n.querySelector('.pic')?.animate([{transform: 'none'}, {transform: 'translateY(-26px) scale(1.7) rotate(-12deg)'}, {transform: 'none'}], {duration: 620, easing: 'cubic-bezier(.3,1.45,.5,1)'}); try { await api.cheer(home.id, id, v); toast(`נשלח אל ״${f.name}״`); } catch (e) { f.sent = was; render(); throw e; } }),
-  tofriends: () => { if (draft?.type === 'bell') close_(); if (tab !== 'score') ACT.tab('score'); setTimeout(() => $('#friends')?.scrollIntoView({behavior: calmMotion() ? 'auto' : 'smooth', block: 'center'}), 60); }
+  tofriends: () => { if (draft?.type === 'bell') close_(); scoreOn = 'friends'; if (tab !== 'score') ACT.tab('score'); else render(); setTimeout(() => $('#sc-friends')?.scrollIntoView({block: 'start'}), 60); }
 };
 /* arriving from a friend's link, signed in and with a home */
 async function askFriend() {

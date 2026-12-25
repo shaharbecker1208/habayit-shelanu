@@ -102,14 +102,14 @@ const whoseW = x => x.rotate?.length ? `התור של ${esc(nameOf(x.forWho))}` 
 const SOAP = '<svg viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="21"/><path d="M10 20a14 14 0 0 1 9-9"/></svg>';
 const ckBtn = (x, done, undo, l) => `<button class="ck${done ? ' on' : pick?.id === x.id ? ' open' : ''}" ${done ? `style="${bg((sorted(logs).find(l => l.date === today() && (l.choreId || l.taskId) === x.id)?.who || x.lastWho || x.who || []).slice(0, 1))}"` : ''} data-act="${done ? undo : pick?.id === x.id || asks() ? 'pick' : 'tick'}" data-id="${esc(x.id)}" data-k="p${esc(x.id)}" aria-label="${done ? 'ביטול הסימון' : 'סימון כבוצע'}: ${esc(l)}">${done || pick?.id === x.id ? ic(done ? 'check' : 'x') : SOAP}</button>`;
 /* a line says only what helps now: whether it is late, whose it is, when it is next */
-const lateTag = n => `<span class="lt8">${ic('clock')}באיחור של ${days(n)}</span>`;
+const lateTag = n => `<span class="lt8" role="img" aria-label="באיחור של ${days(n)}">${ic('clock')}${days(n)}</span>`, subLine = (late, sub) => late || sub ? `<span class="lsub">${late}${sub ? `<span class="sub">${sub}</span>` : ''}</span>` : '';
 function choreRow(c, next) {
   const s = stat(c), id = esc(c.id), w = whoseW(c), sub = next ? [s.label, oftenW(c), w] : [s.part ? s.label : oftenW(c), w], late = !next && !s.part && s.cls === 'late' ? lateTag(-s.left) : '';
-  return `<li class="row"><div class="rl"><button class="rm" data-act="chore" data-id="${id}" data-k="c${id}"><span class="nm">${esc(c.name)}</span>${late}${sub.some(Boolean) ? `<span class="sub">${sub.filter(Boolean).join(', ')}</span>` : ''}</button>${c.forWho.length && people().length > 1 ? faces(c.forWho) : ''}${ckBtn(c, false, '', c.name)}</div>${tray(c.id)}</li>`;
+  return `<li class="row"><div class="rl"><button class="rm" data-act="chore" data-id="${id}" data-k="c${id}"><span class="nm">${esc(c.name)}</span>${subLine(late, sub.filter(Boolean).join(', '))}</button>${c.forWho.length && people().length > 1 ? faces(c.forWho) : ''}${ckBtn(c, false, '', c.name)}</div>${tray(c.id)}</li>`;
 }
 function taskRow(t) {
   const id = esc(t.id), w = whoseW(t);
-  return `<li class="row"><div class="rl"><button class="rm" data-act="task" data-id="${id}" data-k="c${id}"><span class="nm">${esc(t.title)}</span>${!t.eventId && !t.done && t.date < today() ? lateTag(since(t.date)) : ''}${w ? `<span class="sub">${w}</span>` : ''}</button>${t.forWho.length && people().length > 1 ? faces(t.forWho) : ''}${ckBtn(t, false, '', t.title)}</div>${tray(t.id)}</li>`;
+  return `<li class="row"><div class="rl"><button class="rm" data-act="task" data-id="${id}" data-k="c${id}"><span class="nm">${esc(t.title)}</span>${subLine(!t.eventId && !t.done && t.date < today() ? lateTag(since(t.date)) : '', w)}</button>${t.forWho.length && people().length > 1 ? faces(t.forWho) : ''}${ckBtn(t, false, '', t.title)}</div>${tray(t.id)}</li>`;
 }
 function doneRow(x, chore) {
   const l = sorted(logs).find(y => y.date === today() && (chore ? y.choreId : y.taskId) === x.id), who = l ? l.who : chore ? x.lastWho : x.who, id = esc(x.id);
@@ -190,20 +190,23 @@ function score(p) { const from = p === 'week' ? weekStart() : p === 'month' ? to
 const choreName = l => chores.find(c => c.id === l.choreId)?.name || l.title;
 const canFix = l => adult();
 const logRow = l => `<div class="lgr"><button class="lg" data-act="log" data-id="${esc(l.id)}" data-k="l${esc(l.id)}" ${canFix(l) ? '' : 'disabled style="opacity:1"'}>${faces(l.who)}<span>${esc(choreName(l))}<small>${esc(nameOf(l.who))}, ${ago(since(l.date))}${l.bonus > 0 ? `, ועוד ${l.bonus} על עבודת צוות` : waiting(l) ? ', הבועות בדרך' : ''}</small></span></button>${words(l)}</div>`;
+/* under the jar and the people, three lines that open one at a time */
+let scoreOn = '';
+const scoreRow = (k, i, l, sub, body) => { const on = scoreOn === k; return `<section class="ltr scr${on ? ' on' : ''}" id="sc-${k}"><button data-act="unfold" data-v="${k}" data-k="sc${k}" aria-expanded="${on}"><span class="ltp" aria-hidden="true"><i>${ic(i)}</i></span><span class="ltt"><b>${l}</b>${sub ? `<small>${sub}</small>` : ''}</span>${ic('down')}</button>${on ? `<div class="scb">${body()}</div>` : ''}</section>`; };
 function paintScore() {
   paintJar();
   const s = score(period), P = people();
   const by = new Map();
   for (const l of s.list) { const k = l.kind === 'chore' ? l.choreId || l.title : 'one', o = by.get(k) || {n: l.kind === 'chore' ? choreName(l) : 'משימות חד-פעמיות', t: 0, w: {}}; for (const w of l.who) { o.w[w] = (o.w[w] || 0) + 1; o.t++; } by.set(k, o); }
-  const list = [...by.values()].sort((x, y) => y.t - x.t).slice(0, 6), rec = sorted(logs).slice(0, 6);
+  const list = [...by.values()].sort((x, y) => y.t - x.t).slice(0, 6), rec = sorted(logs).slice(0, 6), cheer = (friends || []).find(f => f.got);
   const wk = many(8, i => { const f = shift(weekStart(), (i - 7) * 7), t = shift(f, 7); return {f, ...tally(logs.filter(l => l.date >= f && l.date < t))}; }), max = Math.max(1, ...wk.map(w => w.sum));
   const per = `<div class="txt" role="group" aria-label="תקופה">${[['week', 'השבוע'], ['month', 'החודש'], ['all', 'מההתחלה']].map(([k, l]) => `<button data-act="per" data-v="${k}" data-k="${k}" aria-pressed="${period === k}">${l}</button>`).join('')}</div>`;
   set('#score-list', `${P.length < 2 ? '' : `<section class="sec"><div class="lh"><h2>כולנו</h2>${per}</div><div class="who n${Math.min(P.length, 5)}">${P.map(m => `<button data-act="ladder" data-id="${esc(m.id)}" data-k="ld${esc(m.id)}">${face(m)}<b>${s.by[m.id] || 0}</b><span>${esc(m.name)}</span></button>`).join('')}</div></section>`}
-  ${logs.length ? `<button class="wkb" data-act="recap"><svg viewBox="0 0 106 60" aria-hidden="true"><path d="M53 4L98 30H8z" fill="#e5432a"/><rect x="16" y="30" width="74" height="30" fill="#fff"/><rect x="24" y="38" width="16" height="14" fill="#ffd23f"/><rect x="66" y="38" width="16" height="14" fill="#ffd23f"/><rect x="46" y="38" width="13" height="22" fill="#d9965b"/></svg><span><b>איך היה השבוע?</b>${P.length > 1 ? 'רגע טוב על כל אחד' : 'כל מה שעשית לבית שלך'}</span></button>` : ''}
-  ${teamSection()}${friends?.length ? friendsSection() : ''}
-  <section class="sec"><h2>שבוע אחרי שבוע</h2><div class="weeks">${wk.map((w, i) => `<div class="wk"><div><em>${w.sum || ''}</em><i style="height:${w.sum / max * 78}%">${P.map(m => w.by[m.id] ? `<b style="flex:${w.by[m.id]};${bg([m.id])}"></b>` : '').join('')}</i></div>${i === 7 ? 'השבוע' : `${parse(w.f).getDate()}.${parse(w.f).getMonth() + 1}`}</div>`).join('')}</div></section>
-  ${list.length && P.length > 1 ? `<section class="sec"><h2>מי עושה מה</h2>${list.map(o => `<div class="wd"><b>${esc(o.n)}</b><span>${members.filter(m => o.w[m.id]).sort(bySort).map(m => `<span title="${esc(m.name)}" aria-label="${esc(m.name)} ${o.w[m.id]}">${face(m)}${o.w[m.id]}</span>`).join('')}</span></div>`).join('')}</section>` : ''}
-  <section class="sec"><h2>לאחרונה בבית</h2><div id="recent">${rec.map(logRow).join('') || '<p class="note">כשמסמנים מטלה, היא מופיעה כאן.</p>'}</div><div class="links"><button class="link" data-act="history">כל ההיסטוריה</button>${adult() ? '<button class="link" data-act="add-log">להוסיף משהו מהעבר</button>' : ''}</div></section>${friends?.length ? '' : friendsSection()}${allowSection()}`);
+  ${scoreRow('week', 'cal', 'איך היה השבוע', '', () => `${logs.length ? `<button class="wkb" data-act="recap"><svg viewBox="0 0 106 60" aria-hidden="true"><path d="M53 4L98 30H8z" fill="#e5432a"/><rect x="16" y="30" width="74" height="30" fill="#fff"/><rect x="24" y="38" width="16" height="14" fill="#ffd23f"/><rect x="66" y="38" width="16" height="14" fill="#ffd23f"/><rect x="46" y="38" width="13" height="22" fill="#d9965b"/></svg><span><b>הסיכום של השבוע</b>${P.length > 1 ? 'רגע טוב על כל אחד' : 'כל מה שעשית לבית שלך'}</span></button>` : ''}
+  ${teamSection()}<section class="sec"><h2>שבוע אחרי שבוע</h2><div class="weeks">${wk.map((w, i) => `<div class="wk"><div><em>${w.sum || ''}</em><i style="height:${w.sum / max * 78}%">${P.map(m => w.by[m.id] ? `<b style="flex:${w.by[m.id]};${bg([m.id])}"></b>` : '').join('')}</i></div>${i === 7 ? 'השבוע' : `${parse(w.f).getDate()}.${parse(w.f).getMonth() + 1}`}</div>`).join('')}</div></section>`)}
+  ${friends ? scoreRow('friends', 'home', 'בתים חברים', cheer ? `ציור חדש מ״${esc(cheer.name)}״` : '', friendsSection) : ''}
+  ${scoreRow('did', 'check', 'מה עשינו', rec[0] ? `לאחרונה: ${esc(choreName(rec[0]))}` : '', () => `${list.length && P.length > 1 ? `<section class="sec"><h2>מי עושה מה</h2>${list.map(o => `<div class="wd"><b>${esc(o.n)}</b><span>${members.filter(m => o.w[m.id]).sort(bySort).map(m => `<span title="${esc(m.name)}" aria-label="${esc(m.name)} ${o.w[m.id]}">${face(m)}${o.w[m.id]}</span>`).join('')}</span></div>`).join('')}</section>` : ''}
+  <section class="sec"><h2>לאחרונה בבית</h2><div id="recent">${rec.map(logRow).join('') || '<p class="note">כשמסמנים מטלה, היא מופיעה כאן.</p>'}</div><div class="links"><button class="link" data-act="history">כל ההיסטוריה</button>${adult() ? '<button class="link" data-act="add-log">להוסיף משהו מהעבר</button>' : ''}</div></section>`)}${allowSection()}`);
 }
 
 /* ---------- shell ---------- */
@@ -214,8 +217,8 @@ function render() {
   for (const t in TABS) $('#' + t).hidden = t !== tab;
   if (draft?.type === 'bell') bellRead(); const news = ready && bellNew(); for (const b of document.querySelectorAll('.bell')) { b.hidden = !ready; b.classList.toggle('new', news); b.setAttribute('aria-label', news ? 'הודעות, יש חדש' : 'הודעות'); }
   if (tab === 'events' && !events && ready) tab = 'home'; $('nav').style.setProperty('--n', tabs().length); $('.foot').hidden = !ready;
-  const n = openCount(), g = groc.filter(x => !x.got).length;
-  set('#nav', tabs().map(k => { const l = TABS[k], c = k === 'home' ? n : k === 'shop' ? g : 0; return `<button data-act="tab" data-v="${k}" data-k="${k}" ${tab === k ? 'aria-current="page"' : ''}>${ic({home: 'home', shop: 'cart', events: 'cal', score: 'bub'}[k])}${l}${c ? `<u>${c}</u>` : ''}</button>`; }).join('') + `<button class="plus" data-act="plus" aria-label="הוספה" ${ready ? '' : 'disabled'}>${ic('plus')}</button>`);
+  const g = groc.filter(x => !x.got).length;
+  set('#nav', tabs().map(k => { const l = TABS[k], c = k === 'shop' ? g : 0; return `<button data-act="tab" data-v="${k}" data-k="${k}" ${tab === k ? 'aria-current="page"' : ''}>${ic({home: 'home', shop: 'cart', events: 'cal', score: 'bub'}[k])}${l}${c ? `<u>${c}</u>` : ''}</button>`; }).join('') + `<button class="plus" data-act="plus" aria-label="הוספה" ${ready ? '' : 'disabled'}>${ic('plus')}</button>`);
   $('#ind').style.transform = `translateX(calc(${-tabs().indexOf(tab)} * (100% + 6px)))`;
   if (['bell', 'filter'].includes(draft?.type)) paintSheet();
   ({home: paintHome, shop: paintShop, events: paintEvents, score: paintScore})[tab]();
@@ -410,6 +413,7 @@ const ACT = {
   scene: () => { const d = draft, row = document.querySelector(`#list [data-act=chore][data-id="${CSS.escape(d.id)}"]`)?.closest('.row'); draft = null; paintSheet(); setTimeout(() => play(sceneOf(d), row), 220); },
   toggle: (v, id, n) => { const f = n.dataset.f; draft[f] = !v ? [] : draft[f].includes(v) ? draft[f].filter(x => x !== v) : [...draft[f], v]; paintSheet(); },
   split: () => { draft.split = !draft.split; if (draft.split && !draft.areas.length) draft.areas = [areas()[draft.room] ? draft.room : Object.keys(areas())[0]]; paintSheet(); },
+  unfold: v => { scoreOn = scoreOn === v ? '' : v; render(); if (scoreOn) $('#sc-' + v)?.scrollIntoView({block: 'nearest', behavior: calmMotion() ? 'auto' : 'smooth'}); },
   step: v => { setDays(Number(draft.every) + Number(v)); paintSheet(); },
   settings: () => { if (ready) open_({type: 'settings'}); },
   switch: v => { LS.set('habayit.home', v); location.reload(); }, newhome: () => { draft = null; paintSheet(); gate.show({view: 'quick', members: null, kind: '', title: '', made: null, picks: null}); },
