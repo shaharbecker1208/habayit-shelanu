@@ -86,7 +86,7 @@ function funAfter(who, before, ms) {
   const hit = who.map((id, i) => ({m: memberOf(id), n: levelAt(earned(id)), was: levelAt(before[i])})).find(x => x.m && x.n > x.was);
   /* only once the undo button is gone and nothing is open, and not if it was undone */
   const calmly = (f, n = 40) => setTimeout(() => $('.back') || draft || pick || $('#recap') || $('#yay') ? n && calmly(f, n - 1) : f(), 700);
-  if (hit) return void setTimeout(() => calmly(() => { const {m, n} = hit; if (levelAt(earned(m.id)) < n) return; const [, name, items] = LEVELS[n - 1], [f, k] = items[0]; party(`<svg class="won" viewBox="-26 -56 52 60" aria-hidden="true"><g class="pn ${f === 'tool' ? 'work' : 'jump d-' + (f === 'dance' ? k : 'hop')}">${figure(wearing(m, f, k))}</g></svg>`, `דרגה חדשה: ${name}`, `נפתחו ל${m.name}: ${items.map(prizedName).join(', ')}.`, true); }), ms + 900);
+  if (hit) return void setTimeout(() => calmly(() => { const {m, n} = hit; if (levelAt(earned(m.id)) < n) return; const [, , items] = LEVELS[n - 1], [f, k] = items[0]; party(`<svg class="won" viewBox="-26 -56 52 60" aria-hidden="true"><g class="pn ${f === 'tool' ? 'work' : 'jump d-' + (f === 'dance' ? k : 'hop')}">${figure(wearing(m, f, k))}</g></svg>`, 'נפתחו עיצובים חדשים!', `${m.name}: ${items.map(prizedName).join(', ')}.`, true); }), ms + 900);
   if (openCount() && Math.random() < .1) setTimeout(() => surprise(), ms + 1700);
 }
 const SURPRISES = {
