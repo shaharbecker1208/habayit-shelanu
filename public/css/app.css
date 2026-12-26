@@ -557,4 +557,4 @@ img.house{height:auto}
 .d3 #home .body{margin-top:0;border-radius:0;padding-top:44px;box-shadow:none}.d3[data-tab=home] #skyart{left:50%;width:50%}
 }
 /* while the family celebrates, "undo" waits lower down so it never covers the words */
-body:has(#yay) .back{bottom:calc(28px + var(--safe-b))}body:has(#yay) .back2{bottom:calc(132px + var(--safe-b))}
+#yay{transition:padding .4s}body:has(#yay) .back{bottom:calc(28px + var(--safe-b))}body:has(#yay) .back2{bottom:calc(132px + var(--safe-b))}body:has(.back) #yay{padding-bottom:calc(192px + var(--safe-b))}#yay .house{max-height:34vh;object-fit:contain}
