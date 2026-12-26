@@ -12,7 +12,7 @@ q.execute(pathlib.Path(__file__).parent.parent.joinpath('supabase/schema.sql').r
 q.execute("drop schema if exists cron cascade; create schema cron; create table cron.job_run_details(end_time timestamptz); create function cron.schedule(text,text,text) returns bigint language sql as 'select 1::bigint'")
 q.execute("drop schema if exists net cascade; create schema net; create table net.sent(id bigserial, url text, body jsonb); create table net._http_response(id bigint, status_code int, content text)")
 q.execute("create function net.http_post(url text, body jsonb default '{}', params jsonb default '{}', headers jsonb default '{}', timeout_milliseconds int default 1) returns bigint language sql as 'insert into net.sent(url, body) values($1, $2) returning id'")
-for f in ('2-friends', '3-reminders-team', '4-allowance', '5-together', '6-events-times', '7-inbox', '8-rooms', '9-weekday') * 2:  # twice: they must be safe to run again. pgserver has no time zone files
+for f in ('2-friends', '3-reminders-team', '4-allowance', '5-together', '6-events-times', '7-inbox', '8-rooms', '9-weekday', '10-own-look') * 2:  # twice: they must be safe to run again. pgserver has no time zone files
     q.execute(pathlib.Path(__file__).parent.parent.joinpath(f'supabase/{f}.sql').read_text(encoding='utf8').replace('Asia/Jerusalem', 'UTC').replace('create extension', '-- '))
 U = {n: f'00000000-0000-0000-0000-00000000000{i}' for i, n in enumerate(['mom', 'dad', 'kid', 'stranger'], 1)}
 for u in U.values(): q.execute('insert into auth.users values(%s)', [u])
@@ -38,6 +38,10 @@ ok('invite preview works before sign in', as_(None, 'select peek_invite(%s)', [c
 as_('dad', 'select join_home(%s)', [code]); ok('dad joined', len(as_('dad', 'select * from members')) == 4)
 no('invite works once', 'stranger', 'select join_home(%s)', [code])
 as_('kid', 'select join_home(%s)', [as_('dad', 'select create_invite(%s)', [m['Kid']])[0][0]])
+# everyone chooses only their own look
+L = lambda who, x: as_(who, "update members set look='{\"hair\":\"bob\"}', color='#123456' where id=%s", [m[x]])
+ok('own look', L('dad', 'Dad') == 1); no("not another adult's look", 'mom', "update members set look='{\"hair\":\"afro\"}' where id=%s", [m['Dad']]); no("not a joined child's color", 'mom', "update members set color='#654321' where id=%s", [m['Kid']])
+ok('adults dress the pet', L('mom', 'Rex') == 1); ok("saving someone's name with the same look works", as_('mom', 'update members set name=name, look=look, color=color where id=%s', [m['Dad']]) == 1)
 no('stranger cannot invite', 'stranger', 'select create_invite(%s)', [m['Rex']]); no('no invite for a pet', 'mom', 'select create_invite(%s)', [m['Rex']])
 no('kid cannot invite', 'kid', 'select create_invite(%s)', [m['Rex']])
 c = as_('mom', "insert into chores(home_id,name,points,for_who,base_done) values(%s,'Floor',2,%s,'2026-01-01') returning id", [h, [m['Kid']]])[0][0]

@@ -521,7 +521,7 @@ textarea{width:100%;border-radius:16px;border:1.5px solid var(--line);background
 .d3 :is(#home,#score,#events){flex:1;display:flex;flex-direction:column}
 .d3 :is(#home,#score,#events) .sky{background:none;height:max(380px,58vh);height:max(380px,58svh);padding-bottom:0}
 .d3 #events .sky{height:max(330px,48vh);height:max(330px,48svh)}
-.d3 .sky:not(#shop .sky),.d3 .sky:not(#shop .sky) *{touch-action:pan-y pinch-zoom}
+.d3 .sky:not(#shop .sky),.d3 .sky:not(#shop .sky) *{touch-action:pan-y}
 .d3 .sky :is(button,a){touch-action:manipulation}
 .d3 :is(#home,#score,#events) .body{position:relative;flex:1;background:#fff;border-radius:30px 30px 0 0;margin-top:-22px;padding-top:24px;box-shadow:0 -10px 34px #1b3a5a22}
 .d3 main{padding-bottom:0}.d3 .foot{position:relative;background:#fff;padding-bottom:calc(116px + var(--safe-b))}
@@ -533,9 +533,9 @@ textarea{width:100%;border-radius:16px;border:1.5px solid var(--line);background
 .d3 #home .stick{position:relative;height:100%}.d3 #home .sky #house{position:absolute;inset:auto 0 24px;margin:auto;width:70%;max-height:60%;opacity:0;pointer-events:none}.d3 #house *{animation:none!important;transition:none!important}
 .d3 #home .stick:has(#house :focus-visible)::after{content:"";position:absolute;inset:auto 8% 30px;height:60%;border-radius:26px;box-shadow:0 0 0 3px var(--on-sky);pointer-events:none}
 .d3[data-tab=home] .cloud,.opn .cloud{display:none}
-.say3{position:absolute;left:0;top:0;max-width:min(260px,84vw);padding:7px 14px;border-radius:20px;background:#fff;box-shadow:0 0 0 2px var(--c),0 6px 16px #1b3a5a33;font:500 16px/1.25 var(--h);color:#1d1d1f;direction:rtl;text-align:center;text-wrap:balance}
-.say3::after{content:"";position:absolute;left:var(--x,50%);bottom:-7px;width:12px;height:12px;margin-left:-6px;background:#fff;box-shadow:2px 2px 0 var(--c);transform:rotate(45deg);clip-path:polygon(110% -10%,110% 110%,-10% 110%)}
-.say3.pc{padding:7px 12px}.say3 svg{display:block;width:30px;height:30px}
+.say3{position:absolute;left:0;top:0;max-width:min(170px,50vw);padding:4px 10px;border-radius:14px;background:#fff;box-shadow:0 0 0 2px var(--c),0 6px 16px #1b3a5a33;font:500 13px/1.2 var(--h);color:#1d1d1f;direction:rtl;text-align:center;text-wrap:balance}
+.say3::after{content:"";position:absolute;left:var(--x,50%);bottom:-5px;width:9px;height:9px;margin-left:-4.5px;background:#fff;box-shadow:2px 2px 0 var(--c);transform:rotate(45deg);clip-path:polygon(110% -10%,110% 110%,-10% 110%)}
+.say3.pc{padding:4px 8px}.say3 svg{display:block;width:20px;height:20px}
 /* the opening is this same canvas, over everything; at the end the page rises over it */
 .opn{overflow:hidden}.opn #stage{z-index:11}.opn main,.opn nav{visibility:hidden}
 #splash.d3s{align-content:start;padding-top:9vh}#splash.d3s::before{display:none}#splash.d3s .mark,#splash.d3s p{display:none}
@@ -552,9 +552,17 @@ img.rpic{width:120px;aspect-ratio:330/276;object-fit:contain;bottom:auto;top:50%
 .d3 .ck:not(.on,.open)::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 40deg,#ff9fd0,#ffe39a,#a5f0cf,#8fd0ff,#c9b0ff,#ff9fd0);-webkit-mask:radial-gradient(circle,#0000 57%,#000 70%);mask:radial-gradient(circle,#0000 57%,#000 70%);opacity:.75}
 .d3 .ck:not(.on,.open)::after{content:"";position:absolute;left:20%;top:15%;width:27%;height:18%;border-radius:50% 45% 40% 55%;background:#fff;transform:rotate(-38deg);box-shadow:1px 23px 0 -3px #ffffffb0}
 img.house{height:auto}
+/* the greeting stays put with the scene and the sheet slides over both, so no words climb up behind the phone's clock */
+@media(max-width:899px){.d3 :is(#home,#score,#events) .sky{position:sticky;top:0}}
+.d3 :is(#score,#events) .sky{position:sticky;top:0}
+html.d3,html.d3 body{background-color:var(--s1)}.d3 #shop{background:#fff;flex:1}
+#studio .st-who:has(canvas){transform:none}#studio .st-who canvas{position:absolute;inset:0;width:100%;height:100%;display:block}#studio .st-stage{touch-action:none}
+.st-tiles .th{border-radius:14px;display:block;width:100%;height:76px;object-fit:contain;margin-bottom:5px;pointer-events:none}.st-tiles.wide .th{height:52px}.st-tiles.high .th{height:98px}
 @media(min-width:900px){
 .d3 #home{display:grid;min-height:100vh}.d3 #home .sky{height:auto}.d3 #home .stick{position:sticky;top:14px;height:calc(100vh - 28px)}
 .d3 #home .body{margin-top:0;border-radius:0;padding-top:44px;box-shadow:none}.d3[data-tab=home] #skyart{left:50%;width:50%}
 }
 /* while the family celebrates, "undo" waits lower down so it never covers the words */
 #yay{transition:padding .4s}body:has(#yay) .back{bottom:calc(28px + var(--safe-b))}body:has(#yay) .back2{bottom:calc(132px + var(--safe-b))}body:has(.back) #yay{padding-bottom:calc(192px + var(--safe-b))}#yay .house{max-height:34vh;object-fit:contain}
+/* no rubber band behind the 3D scene: the page and the scene would drift apart */
+html.d3{overscroll-behavior-y:none}

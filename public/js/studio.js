@@ -19,7 +19,7 @@ const STEPS = {
 const STAGE_SAY = {hair: ['איזה שיער!', 'רוח בשיער', 'יום של שיער טוב'], eyes: ['אני רואה אותך', 'קריצה'], face: ['זה כל כך אני', 'חיוך!'], wear: ['לזה קוראים סטייל', 'מוכנים ליציאה', 'גם לשטוף רצפה בזה?'], extra: ['וואו, איזה פריט', 'זה הולך עם הכול'], soul: ['תנו לי משימה!', 'הרחבה שלי'], base: ['נעים מאוד', 'זה אני!'], pet: ['אני בפנים!', 'יש חטיף?'], fur: ['מי ליטף אותי?', 'רך ונעים'], petx: ['מי הכי יפה בבית?', 'מוכנים לתצוגה']};
 const studio = {
   open(m, others, title, done) {
-    this.m = {...m, look: lookOf(m)}; this.was = this.m.look; this.done = done; this.step = 0; this.hist = []; this.ask = false; this.title = title; this.steps = STEPS[m.kind === 'pet' ? 'pet' : 'person'];
+    this.last = {}; this.q = []; this.m = {...m, look: lookOf(m)}; this.was = this.m.look; this.done = done; this.step = 0; this.hist = []; this.ask = false; this.title = title; this.steps = STEPS[m.kind === 'pet' ? 'pet' : 'person'];
     this.taken = new Map(m.kind === 'pet' ? [] : others.filter(o => o.kind !== 'pet').map(o => [String(o.color).toLowerCase(), o]));
     let d = $('#studio'); if (!d) { d = document.createElement('dialog'); d.id = 'studio'; document.body.append(d); this.wire(d); }
     d.setAttribute('aria-label', 'עיצוב הדמות');
@@ -30,10 +30,14 @@ const studio = {
       <div class="st-foot"></div></div>`;
     this.pages = d.querySelector('.st-pages'); this.dirty = new Set(this.steps.keys());
     this.pages.addEventListener('scroll', () => { const i = Math.round(Math.abs(this.pages.scrollLeft) / (this.pages.clientWidth || 1)); if (i !== this.step && this.steps[i] && !(this.aim >= 0 && i !== this.aim)) { this.step = i; this.at(); } if (i === this.aim) this.aim = -1; }, {passive: true});
-    d.showModal(); this.aim = -1; this.at(); this.mood('wave', 1500);
+    d.showModal(); this.aim = -1; if (clayOn()) D3.stage(d.querySelector('.st-who')); this.at(); this.mood('wave', 1500);
   },
   /* one listener for the whole dialog */
   wire(d) {
+    /* a finger on the stage turns the figure around; a tap still makes it dance */
+    let x = null, far = 0; d.addEventListener('pointerdown', e => { far = 0; if (clayOn() && e.target.closest('.st-stage')) x = e.clientX; }); d.addEventListener('pointermove', e => { if (x === null) return; const k = e.clientX - x; x = e.clientX; far += Math.abs(k); if (far > 6) D3.turn(k * .012); });
+    for (const t of ['pointerup', 'pointercancel']) d.addEventListener(t, () => x = null);
+    d.addEventListener('click', e => { if (far > 8 && e.target.closest('.st-stage')) e.stopImmediatePropagation(); far = 0; }, true);
     d.addEventListener('cancel', e => { e.preventDefault(); this.leave(); });
     d.addEventListener('click', e => {
       const n = e.target.closest('[data-st]'); if (!n || n.disabled) return; e.stopPropagation(); const {st, f, v} = n.dataset;
@@ -61,7 +65,7 @@ const studio = {
   /* leaving with changes asks first; saving is possible from every step */
   leave() { if (!this.hist.length) return this.close(); this.ask = true; this.foot(); },
   foot() { const nx = this.steps[this.step + 1]; $('#studio .st-foot').innerHTML = this.ask ? '<b role="alert">לשמור את השינויים?</b><button class="btn" data-st="save">שמירה</button><button class="btn q" data-st="no">לא לשמור</button><button class="link" data-st="stay">להמשיך לעצב</button>' : `<button class="btn" data-st="save">שמירה</button>${nx ? `<button class="btn q" data-st="next">הלאה: ${nx.t}</button>` : ''}`; },
-  close() { clearTimeout(this.mt); putDown($('#studio')); $('#studio').close(); this.shut = Date.now(); },
+  close() { clearTimeout(this.mt); this.q = []; D3.stage?.(null); putDown($('#studio')); $('#studio').close(); this.shut = Date.now(); },
   finish() { this.close(); this.done({color: this.m.color, look: this.m.look}); },
   go(i) { this.aim = i; this.step = i; this.at(); this.pages.scrollTo({left: -i * this.pages.clientWidth, behavior: calmMotion() ? 'auto' : 'smooth'}); setTimeout(() => this.aim = -1, 700); },
   at() {
@@ -74,11 +78,12 @@ const studio = {
   changed() { this.dirty = new Set(this.steps.keys()); $('#studio [data-st=back]').disabled = !this.hist.length; this.stage(true); this.fill(this.step); clearTimeout(this.ft); this.ft = setTimeout(() => { this.fill(this.step + 1); this.fill(this.step - 1); }, 250); },
   stage(pop) {
     /* a hat would hide the very hair being chosen */
+    if (clayOn()) return D3.dress(this.steps[this.step].k === 'hair' ? {...this.m, look: {...this.m.look, hat: 'none'}} : this.m, this.steps[this.step].zoom), $('#studio').style.setProperty('--c', safe(this.m.color, '#0ea5e9'));
     const bare = this.steps[this.step].k === 'hair', w = $('#studio .st-who'), c = safe(this.m.color, '#0ea5e9'); $('#studio').style.setProperty('--c', c);
     w.innerHTML = `<svg viewBox="${this.m.kind === 'pet' ? '-24 -36 52 40' : '-30 -57 60 61'}" aria-hidden="true"><g class="pn ${this.pose || ''}">${figure(bare ? {...this.m, look: {...this.m.look, hat: 'none'}} : this.m)}</g></svg>`;
     if (pop && !calmMotion()) w.firstChild.animate([{transform: 'scale(.97,1.02)'}, {transform: 'scale(1.025,.985)'}, {transform: 'none'}], {duration: 260, easing: 'ease-out'});
   },
-  mood(k, ms) { const set = x => { this.pose = x; $('#studio .st-who .pn')?.setAttribute('class', 'pn ' + x); }; set(k); clearTimeout(this.mt); this.mt = setTimeout(() => set(''), ms); },
+  mood(k, ms) { const set = x => { this.pose = x; D3.pose?.(x); $('#studio .st-who .pn')?.setAttribute('class', 'pn ' + x); }; set(k); clearTimeout(this.mt); this.mt = setTimeout(() => set(''), ms); },
   say(l = STAGE_SAY[this.steps[this.step].k]) { const p = $('#studio .st-say'); p.textContent = one(l); p.classList.remove('on'); void p.offsetWidth; p.classList.add('on'); },
   fill(i) {
     const s = this.steps[i], n = $('#stp' + i); if (!s || !this.dirty.has(i)) return; this.dirty.delete(i); const k = n.contains(document.activeElement) && document.activeElement.dataset.k;
@@ -97,8 +102,20 @@ const studio = {
     const l = this.m.look, L = (many_ ? MULTI : LOOKS)[f], kid = this.m.kind === 'child';
     return `<div class="st-tiles ${['eyes', 'lashes', 'brows', 'glasses'].includes(f) ? 'wide' : ['hair', 'hat', 'acc', 'dance', 'build', 'tall', 'wear', 'pet'].includes(f) ? 'high' : ''}" role="group">${Object.entries(L).filter(([k]) => !(kid && (k === 'lines' || k === 'receding')) && !(f === 'wear' && l.pet === 'fish' && ['kerchief', 'glasses', 'cape'].includes(k))).map(([k, t]) => { const on = many_ ? l[f].includes(k) : l[f] === k, miss = this.locked(f, k); if (miss) return `<button class="lk" data-st="lock" data-v="${miss}" data-k="${f + k}" aria-label="${t}, נפתח אחרי עוד ${ptsW(miss)}">${this.thumb(f, k, many_)}<span>${t}<small>עוד ${miss} ${ic('bub')}</small></span></button>`; return `<button data-st="${many_ ? 'many' : 'set'}" data-f="${f}" data-v="${k}" data-k="${f + k}" aria-pressed="${on}">${this.thumb(f, k, many_)}<span>${t}</span></button>`; }).join('')}</div>`;
   },
+  /* the clay pictures arrive one by one, so choosing never waits for them; until then the previous picture stays */
+  clay(m, f, k, l) {
+    if (f === 'bottom' && l.top !== 'tee') l.top = 'tee'; if (['top', 'bottom', 'shoes', 'build', 'tall'].includes(f)) l.acc = []; if (!['hat', 'acc', 'build', 'tall', 'dance', 'tool'].includes(f)) l.hat = 'none'; if (!['glasses', 'acc', 'build', 'tall', 'dance', 'tool'].includes(f)) l.glasses = 'none'; if (f === 'face' || f === 'mouth') l.beard = 'none'; if (f === 'mouth' || f === 'marks') l.acc = [];
+    const id = f + k, wide = ['eyes', 'lashes', 'brows', 'glasses'].includes(f), high = ['hair', 'hat', 'acc', 'dance', 'build', 'tall', 'wear', 'pet'].includes(f); this.last ||= {}; this.q ||= [];
+    this.q = this.q.filter(x => x.id !== id); this.q.push({id, m, f, w: wide ? 300 : 270, h: wide ? 150 : high ? 294 : 228}); clearTimeout(this.qt); this.qt = setTimeout(() => this.draw(), 30);
+    return `<img class="th" alt="" data-th="${id}" ${this.last[id] ? `src="${this.last[id]}"` : ''}>`;
+  },
+  draw() {
+    const t = performance.now(), on = $('#stp' + this.step), at = x => $(`#studio [data-th="${x.id}"]`); this.q.sort((a, b) => !!on?.contains(at(b)) - !!on?.contains(at(a)));
+    while (this.q.length && performance.now() - t < 14) { const x = this.q.shift(), n = at(x); if (n && D3.on) n.src = this.last[x.id] = D3.part(x.m, x.f, x.w, x.h); }
+    if (this.q.length) this.qt = setTimeout(() => this.draw(), 12);
+  },
   thumb(f, k, many_) {
-    const m = {...this.m, look: {...this.m.look, [f]: many_ ? [k] : k}}, svg = (box, x) => `<svg viewBox="${box}" aria-hidden="true">${x}</svg>`, l = m.look;
+    const m = {...this.m, look: {...this.m.look, [f]: many_ ? [k] : k}}; if (clayOn()) return this.clay(m, f, k, m.look); const svg = (box, x) => `<svg viewBox="${box}" aria-hidden="true">${x}</svg>`, l = m.look;
     if (m.kind === 'pet') return svg('-20 -34 44 37', petArt(m)); if (f === 'dance') return svg('-17 -54 34 57', `<g class="pn jump d-${k}">${figure(m)}</g>`); if (f === 'bottom' && l.top !== 'tee') l.top = 'tee'; if (f === 'tool') return svg({broom: '-14 -1 28 34', mop: '-14 -1 28 34', vacuum: '-9 9 22 23'}[k] || '-8 7 19 23', TOOL[k]);
     if (['build', 'tall', 'acc'].includes(f)) return svg(m.kind === 'child' ? '-14 -41 28 44' : '-17 -57 34 60', figure(m)); if (['top', 'bottom', 'shoes'].includes(f)) return svg(SPOT[f], personArt({...m, look: {...l, acc: [], hair: f === 'top' ? 'buzz' : l.hair}}));
     /* things a hat or glasses would hide are shown without them */
@@ -106,6 +123,8 @@ const studio = {
     return svg(f === 'hair' && !['afro', 'locs', 'long', 'bangs', 'wavy', 'curlylong', 'pony', 'braids', 'tails', 'scarf', 'mohawk', 'bun'].includes(k) ? '-74 -100 148 164' : SPOT[f] || HEAD_BOX, headArt(l, m.color).join(''));
   }
 };
+/* a person who has an account is dressed only by themselves. Children, pets and whoever hasn't joined yet are dressed by the adults */
+const mayDress = m => !m?.id || !home || m.id === me()?.id || !memberOf(m.id)?.userId && adult();
 /* the way in, from the set-up and from the settings */
 function lookEditor(m, attr) { return `<button type="button" class="lkb" data-studio="${attr}" data-k="studio" style="--c:${safe(m.color, '#0ea5e9')}">${portrait(m)}<span class="btn">${m.kind === 'pet' ? 'לעצב את החיה' : 'לעצב את הדמות'}</span></button>`; }
 document.addEventListener('click', e => {

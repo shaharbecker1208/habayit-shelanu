@@ -26,6 +26,10 @@ const calmMotion = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 const clean = s => String(s || '').trim().replace(/\s+/g, ' ');
 const rnd = (a, b) => a + Math.random() * (b - a), many = (n, f) => Array.from({length: n}, (_, i) => f(i)), one = l => l[Math.floor(Math.random() * l.length)];
 
+/* the page always fits the phone: an accidental pinch used to leave everything slightly too wide and sliding sideways.
+   Larger text still works through the phone's own settings */
+if (navigator.maxTouchPoints) { for (const t of ['gesturestart', 'gesturechange']) document.addEventListener(t, e => e.preventDefault(), {passive: false}); document.addEventListener('touchmove', e => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, {passive: false}); }
+
 /* ---------- iPhone keyboard ----------
    After typing, an iPhone sometimes keeps the page at its "keyboard is open" size, and the bar at the bottom floats in the middle of the screen.
    So: let go of the field before its window closes, and if the page is still short once the keyboard is gone, have it measured again. */
