@@ -147,8 +147,8 @@ function paintHome() {
   const soon = all.filter(r => !r.s.due && !didToday(r.c) && r.s.left <= 3), later = all.filter(r => !didToday(r.c) && r.s.left > 3);
   const sec = (h, l, cls) => l ? `<section class="sec ${cls}"><h2>${h}</h2><ul>${l}</ul></section>` : '';
   const pickers = `${room ? `<button aria-pressed="true" data-act="room" data-v="${room}">${ic('back')}חזרה לכל הבית</button>` : ''}`;
-  let html = !C.length && !K.length ? `<div class="calm"><b>עוד אין מטלות</b><p>לוחצים על הפלוס ומוסיפים את הראשונה, למשל ״להשקות עציצים, כל 3 ימים״.</p>${adult() ? '<button class="btn" style="margin-top:16px" data-act="starters" data-k="starters0">לבחור מטלות מוכנות</button>' : ''}</div>`
-    : `<div class="lh lf"><h2>${viewW()}</h2>${pickers && span === 'day' ? `<div class="txt" role="group">${pickers}</div>` : ''}<div class="lfb">${lite() ? '' : funBar()}${filterBtn()}</div></div>` + (span === 'week' ? weekHtml(onlyMine) : (now || `<div class="calm sec"><b>${room ? 'החדר הזה מסודר' : onlyMine ? named1 ? `אין כרגע מטלות על השם של ${esc(named1)}` : 'אין כרגע מטלות על שמך' : 'הכול נעשה להיום'}</b><p>${onlyMine && !room ? 'כדי לקבוע של מי מטלה, לוחצים על השם שלה ובוחרים.' : soon.length ? 'הבא בתור מחכה למטה.' : 'אין כאן מה לעשות עכשיו.'}</p></div>`)
+  let html = !C.length && !K.length ? `<div class="calm"><b>עוד אין מטלות</b><p>מוסיפים את הראשונה, למשל ״להשקות עציצים, כל 3 ימים״.</p>${adult() ? '<button class="btn" style="margin-top:16px" data-act="starters" data-k="starters0">לבחור מטלות מוכנות</button><p><button class="link" data-act="kind" data-v="task" data-k="add0">להוסיף מטלה משלכם</button></p>' : ''}</div>`
+    : `<div class="lh lf"><h2>${viewW()}</h2>${pickers && span === 'day' ? `<div class="txt" role="group">${pickers}</div>` : ''}<div class="lfb">${lite() ? '' : funBar()}${filterBtn()}${addBtn()}</div></div>` + (span === 'week' ? weekHtml(onlyMine) : (now || `<div class="calm sec"><b>${room ? 'החדר הזה מסודר' : onlyMine ? named1 ? `אין כרגע מטלות על השם של ${esc(named1)}` : 'אין כרגע מטלות על שמך' : 'הכול נעשה להיום'}</b><p>${onlyMine && !room ? 'כדי לקבוע של מי מטלה, לוחצים על השם שלה ובוחרים.' : soon.length ? 'הבא בתור מחכה למטה.' : 'אין כאן מה לעשות עכשיו.'}</p></div>`)
     + (free ? `<div class="lh fr0"><h2>פתוח לכולם</h2></div>${free}` : '') + doneBox(did) + sec('בימים הקרובים', soon.map(r => choreRow(r.c, 1)).join(''), 'nx') + laterBox(later));
   if (lite()) return set('#list', (api?.demo ? `<p class="trial">זאת גרסת ניסיון. <button class="link" data-act="leavedemo" data-k="leavedemo">כניסה או הרשמה</button></p>` : '') + quickAdd() + html);
   html = (events ? eventHome() : '') + html;
@@ -220,7 +220,7 @@ function render() {
   if (draft?.type === 'bell') bellRead(); const news = ready && bellNew(); for (const b of document.querySelectorAll('.bell')) { b.hidden = !ready; b.classList.toggle('new', news); b.setAttribute('aria-label', news ? 'הודעות, יש חדש' : 'הודעות'); }
   if (tab === 'events' && !events && ready) tab = 'home'; $('nav').style.setProperty('--n', tabs().length); $('.foot').hidden = !ready;
   const g = groc.filter(x => !x.got).length;
-  set('#nav', tabs().map(k => { const l = TABS[k], c = k === 'shop' ? g : 0; return `<button data-act="tab" data-v="${k}" data-k="${k}" ${tab === k ? 'aria-current="page"' : ''}>${ic({home: 'home', shop: 'cart', events: 'cal', score: 'bub'}[k])}${l}${c ? `<u>${c}</u>` : ''}</button>`; }).join('') + `<button class="plus" data-act="plus" ${ready ? '' : 'disabled'}>${ic('plus')}הוספה</button>`);
+  set('#nav', tabs().map(k => { const l = TABS[k], c = k === 'shop' ? g : 0; return `<button data-act="tab" data-v="${k}" data-k="${k}" ${tab === k ? 'aria-current="page"' : ''}>${ic({home: 'home', shop: 'cart', events: 'cal', score: 'bub'}[k])}${l}${c ? `<u>${c}</u>` : ''}</button>`; }).join(''));
   $('#ind').style.transform = `translateX(calc(${-tabs().indexOf(tab)} * (100% + 6px)))`;
   if (['bell', 'filter'].includes(draft?.type)) paintSheet();
   ({home: paintHome, shop: paintShop, events: paintEvents, score: paintScore})[tab]();
@@ -413,7 +413,6 @@ const ACT = {
   invite: (v, id) => run(() => inviteLink(id)),
   copy: async () => { try { await navigator.clipboard.writeText(draft.url); close_(); toast('הקישור הועתק'); } catch { $('#dlg input[readonly]').select(); } },
   'add-log': (v, id) => open_(newLog(id, draft)), history: (v, id) => open_({type: 'history', fw: '', fr: id || '', max: 60, back: draft}), more: () => { draft.max += 60; paintHist(); },
-  plus: () => tab === 'shop' ? $('#g-name').focus() : tab === 'events' ? ACT['new-event']('birthday') : ACT.kind('task'),
   kind: grown(v => { const name = draft?.name || '', forWho = draft?.forWho || []; open_(v === 'log' ? {...newLog('', draft?.type === 'log' ? null : draft), name, fresh: 1} : v === 'chore' ? {type: 'chore', name, forWho, rotate: [], own: forWho.length ? 'some' : 'all', every: 7, points: 1, room: name ? roomFor(name) : '', icon: name ? guessIcon(name) : '', times: 1, day: '', start: today(), areas: []} : {type: 'task', name, forWho}); }),
   scene: () => { const d = draft, row = document.querySelector(`#list [data-act=chore][data-id="${CSS.escape(d.id)}"]`)?.closest('.row'); draft = null; paintSheet(); setTimeout(() => play(sceneOf(d), row), 220); },
   toggle: (v, id, n) => { const f = n.dataset.f; draft[f] = !v ? [] : draft[f].includes(v) ? draft[f].filter(x => x !== v) : [...draft[f], v]; paintSheet(); },

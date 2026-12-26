@@ -74,7 +74,17 @@ const folk = {
       s.t = setTimeout(() => { s.room = room; s.x = x; this.place(id, 0); n.style.opacity = 1; this.mode(id, ''); this.dim(); then?.(); }, 380);
     }
   },
-  work(id, ms = 3400) { const s = this.at.get(id); this.mode(id, 'work'); clearTimeout(s.t); s.t = setTimeout(() => this.mode(id, ''), ms); },
+  /* what they do fits the room they are in (acts.js). Nobody does what somebody else there is already doing */
+  act(id) {
+    const s = this.at.get(id), all = ACTS[s?.room], now = Date.now(); if (!all || s.nap) return;
+    const taken = [...this.at.values()].filter(o => o !== s && o.room === s.room && o.actTill > now).map(o => o.act), due = prevDue?.[s.room];
+    let l = Object.keys(all).filter(k => !taken.includes(k) && !(all[k].one && taken.some(q => all[q]?.one)));
+    if (s.room === 'laundry') l = l.filter(k => k === (this.rackEmpty ? 'hang' : 'unhang'));
+    if (due && l.some(k => all[k].chore)) l = l.filter(k => all[k].chore); else if (l.length > 1) l = l.filter(k => k !== s.act);
+    const k = one(l); if (!k) return this.walk(id, rnd(18, 90));
+    const a = all[k], t = this.walk(id, a.x), ms = a.s * 1000; s.act = k; s.actTill = s.busy = now + t * 1000 + ms + 700; clearTimeout(s.t);
+    s.t = setTimeout(() => { if (s.nap) return; if (s.room === 'laundry') this.rackEmpty = k === 'unhang'; this.mode(id, 'work do-' + k); s.t = setTimeout(() => { s.actTill = 0; this.mode(id, ''); }, ms); }, t * 1000 + 60);
+  },
   dueRooms: () => Object.keys(ROOMS).filter(k => prevDue?.[k]),
   /* at night: two in the bed, two on the sofa, a sleepover on the floors for the rest */
   settle() {
@@ -116,9 +126,9 @@ const folk = {
       this.mode(m.id, 'jump'); s.t = setTimeout(() => this.mode(m.id, ''), 1300); return;
     }
     s.busy = Date.now() + 3600;
-    if (due.length && r < .55) { const k = due.includes(s.room) ? s.room : one(due); return k === s.room ? this.work(m.id) : this.goto(m.id, k, () => this.work(m.id)); }
-    if (r < .7) return this.goto(m.id, one(Object.keys(ROOMS)));
-    if (r < .92) return this.walk(m.id, rnd(18, 90));
+    const room = r < .4 && due.length ? one(due) : r < .7 ? s.room : r < .94 ? one(Object.keys(ROOMS)) : null;
+    if (room === s.room) return this.act(m.id);
+    if (room) { s.busy = Date.now() + 14000; return this.goto(m.id, room, () => this.act(m.id)); }
     this.mode(m.id, 'wave'); s.t = setTimeout(() => this.mode(m.id, ''), 1500);
   },
   /* two of them meet, turn to each other and take turns. A tap or a finished chore cuts it short */

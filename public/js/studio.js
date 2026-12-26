@@ -12,10 +12,16 @@ const STEPS = {
   ],
   pet: [
     {k: 'pet', t: 'מי זה?', zoom: 'full', g: [['one', 'איזו חיה?', 'pet']]},
-    {k: 'fur', t: 'פרווה', zoom: 'full', g: [['sw', 'צבע', 'fur', FUR], ['one', 'דוגמה', 'coat'], ['sw', 'צבע הדוגמה', 'fur2', FUR], ['one', 'אוזניים', 'ears']]},
+    {k: 'fur', t: 'פרווה', zoom: 'full', g: [['color', 'צבע', 'color', 'body'], ['sw', 'צבע', 'fur', FUR], ['one', 'דוגמה', 'coat'], ['sw', 'צבע הדוגמה', 'fur2', FUR], ['one', 'אוזניים', 'ears']]},
     {k: 'petx', t: 'אביזרים', zoom: 'full', g: [['color', 'צבע הקולר והאביזרים', 'color'], ['one', 'מה לובשים?', 'wear']]}
   ]
 };
+/* not everyone has fur. What the second step, its colours and its patterns are called for each animal */
+const PET_WORDS = {
+  bird: {step: 'נוצות', fur: 'צבע הנוצות', color: 'צבע הציצית והזנב', coat: {spots: 'מנומר', patch: 'כנפיים וכיפה', stripes: 'כנף מפוספסת'}},
+  turtle: {step: 'שריון', fur: 'צבע העור', color: 'צבע השריון', pat: 'דוגמה על השריון', coat: {plain: 'משבצות', spots: 'נקודות', patch: 'צבעוני', stripes: 'מסגרות'}},
+  fish: {step: 'קשקשים', fur: 'צבע הקשקשים', color: 'צבע הסנפירים', coat: {patch: 'כתמים'}}
+}, FURRY = {step: 'פרווה', fur: 'צבע הפרווה', coat: {patch: 'כתמים'}}, petWords = m => PET_WORDS[m.look.pet] || FURRY;
 const STAGE_SAY = {hair: ['איזה שיער!', 'רוח בשיער', 'יום של שיער טוב'], eyes: ['אני רואה אותך', 'קריצה'], face: ['זה כל כך אני', 'חיוך!'], wear: ['לזה קוראים סטייל', 'מוכנים ליציאה', 'גם לשטוף רצפה בזה?'], extra: ['וואו, איזה פריט', 'זה הולך עם הכול'], soul: ['תנו לי משימה!', 'הרחבה שלי'], base: ['נעים מאוד', 'זה אני!'], pet: ['אני בפנים!', 'יש חטיף?'], fur: ['מי ליטף אותי?', 'רך ונעים'], petx: ['מי הכי יפה בבית?', 'מוכנים לתצוגה']};
 const studio = {
   open(m, others, title, done) {
@@ -25,23 +31,24 @@ const studio = {
     d.setAttribute('aria-label', 'עיצוב הדמות');
     d.innerHTML = `<div class="st-top"><button class="wayb" data-st="x">ביטול</button><b>${esc(title)}</b><button class="ib" data-st="back" aria-label="צעד אחורה" disabled><svg class="i" viewBox="0 0 24 24"><path d="M15 6l5 5-5 5M20 11H9a5 5 0 0 0 0 10h2"/></svg></button><button class="ib" data-st="dice" aria-label="הפתעה"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4.500"/><g fill="currentColor" stroke="none"><circle cx="8.500" cy="8.500" r="1.500"/><circle cx="15.500" cy="8.500" r="1.500"/><circle cx="12" cy="12" r="1.500"/><circle cx="8.500" cy="15.500" r="1.500"/><circle cx="15.500" cy="15.500" r="1.500"/></g></svg></button></div>
       <div class="st-stage" data-st="poke"><i class="st-b" style="--x:12%;--s:46px;--d:0s"></i><i class="st-b" style="--x:80%;--s:62px;--d:-3s"></i><i class="st-b" style="--x:64%;--s:24px;--d:-5s"></i><i class="st-b" style="--x:26%;--s:20px;--d:-7s"></i><div class="st-who"></div><p class="st-say" aria-hidden="true"></p></div>
-      <div class="st-sheet"><div class="st-tabs" role="tablist">${this.steps.map((s, i) => `<button role="tab" id="stt${i}" aria-controls="stp${i}" data-st="go" data-v="${i}">${s.t}</button>`).join('')}</div>
+      <div class="st-sheet"><div class="st-tabs" role="tablist">${this.steps.map((s, i) => `<button role="tab" id="stt${i}" aria-controls="stp${i}" data-st="go" data-v="${i}">${this.named(s)}</button>`).join('')}</div>
       <div class="st-pages">${this.steps.map((s, i) => `<div class="st-page" role="tabpanel" id="stp${i}" aria-labelledby="stt${i}"></div>`).join('')}</div>
       <div class="st-foot"></div></div>`;
     this.pages = d.querySelector('.st-pages'); this.dirty = new Set(this.steps.keys());
     this.pages.addEventListener('scroll', () => { const i = Math.round(Math.abs(this.pages.scrollLeft) / (this.pages.clientWidth || 1)); if (i !== this.step && this.steps[i] && !(this.aim >= 0 && i !== this.aim)) { this.step = i; this.at(); } if (i === this.aim) this.aim = -1; }, {passive: true});
     d.showModal(); this.aim = -1; if (clayOn()) D3.stage(d.querySelector('.st-who')); this.at(); this.mood('wave', 1500);
   },
+  named(s) { return s.k === 'fur' ? petWords(this.m).step : s.t; },
   /* one listener for the whole dialog */
   wire(d) {
     /* a finger on the stage turns the figure around; a tap still makes it dance */
     let x = null, far = 0; d.addEventListener('pointerdown', e => { far = 0; if (clayOn() && e.target.closest('.st-stage')) x = e.clientX; }); d.addEventListener('pointermove', e => { if (x === null) return; const k = e.clientX - x; x = e.clientX; far += Math.abs(k); if (far > 6) D3.turn(k * .012); });
     for (const t of ['pointerup', 'pointercancel']) d.addEventListener(t, () => x = null);
     d.addEventListener('click', e => { if (far > 8 && e.target.closest('.st-stage')) e.stopImmediatePropagation(); far = 0; }, true);
-    d.addEventListener('cancel', e => { e.preventDefault(); this.leave(); });
+    d.addEventListener('cancel', e => { e.preventDefault(); this.ask ? this.stay() : this.leave(); });
     d.addEventListener('click', e => {
       const n = e.target.closest('[data-st]'); if (!n || n.disabled) return; e.stopPropagation(); const {st, f, v} = n.dataset;
-      if (st === 'x') return this.leave(); if (st === 'no') return this.close(); if (st === 'save') return this.finish(); if (st === 'stay') { this.ask = false; return this.foot(); } if (st === 'go') return this.go(+v);
+      if (st === 'x') return this.leave(); if (st === 'no') return this.close(); if (st === 'save') return this.finish(); if (st === 'stay') return n.classList.contains('st-ask') && e.target !== n ? 0 : this.stay(); if (st === 'go') return this.go(+v);
       if (st === 'next') return this.go(this.step + 1);
       if (st === 'poke') { this.say(); return this.mood('jump d-' + danceOf(this.m), 1900); }
       if (st === 'back') { const last = this.hist.pop(); if (last) { this.m = last; this.changed(); } return; }
@@ -49,6 +56,8 @@ const studio = {
       this.hist.push(this.m); if (this.hist.length > 40) this.hist.shift();
       if (st === 'dice') { this.m = this.shuffle(); this.changed(); this.say(['טה־דה!', 'מי זה?!', 'אהבתי', 'עוד פעם!']); return this.mood('jump d-spin', 900); }
       const l = this.m.look; if (st === 'many') this.m = {...this.m, look: {...l, [f]: l[f].includes(v) ? l[f].filter(x => x !== v) : [...l[f], v]}}; else this.m = setLook(this.m, f, v);
+      /* a new animal brings its own natural colour, unless a colour was chosen */
+      if (f === 'pet') { if (l.fur === furOf(l.pet)) this.m = setLook(this.m, 'fur', furOf(v)); if (v === 'fish' && ['kerchief', 'glasses', 'cape'].includes(l.wear)) this.m = setLook(this.m, 'wear', 'none'); }
       this.changed(); if (f === 'dance') this.mood('jump d-' + v, 1900); else if (f === 'tool') this.mood('work', 1900); else if (Math.random() < .3) this.say();
     });
     d.addEventListener('keydown', e => { if (e.target.role !== 'tab' && e.target.getAttribute('role') !== 'tab') return; const k = {ArrowLeft: 1, ArrowRight: -1}[e.key]; if (k && this.steps[this.step + k]) { e.preventDefault(); this.go(this.step + k); $('#stt' + this.step).focus(); } });
@@ -58,13 +67,18 @@ const studio = {
     Object.assign(o, {skin: one(SKIN), hairColor: one(HAIR), eyeColor: one(EYES), bottomColor: one(WEAR), shoeColor: one(WEAR), hatColor: one(WEAR), fur: one(FUR), fur2: ''});
     for (const k of ['beard', 'glasses', 'hat', 'wear']) if (Math.random() < .6) o[k] = 'none'; if (kid) { o.beard = 'none'; if (['receding', 'bald'].includes(o.hair)) o.hair = 'curly'; }
     for (const k in MULTI) o[k] = Object.keys(MULTI[k]).filter(x => !this.locked(k, x) && Math.random() < .13);
-    if (kid) o.marks = o.marks.filter(x => x !== 'lines'); if (pet) o.pet = this.m.look.pet; return {...this.m, look: o};
+    if (kid) o.marks = o.marks.filter(x => x !== 'lines'); if (pet) { o.pet = this.m.look.pet; if (o.pet === 'fish' && ['kerchief', 'glasses', 'cape'].includes(o.wear)) o.wear = 'none'; } return {...this.m, look: o};
   },
   /* how many bubbles are missing. What somebody already wears stays theirs */
   locked(f, k) { const pet = this.m.kind === 'pet', p = pet ? PET_PRIZED[f]?.[k] : priceOf(f, k), had = [this.m.look[f], this.was[f]].flat(); return !p || had.includes(k) ? 0 : Math.max(0, p - (pet ? earnedAll() : earned(this.m.id))); },
   /* leaving with changes asks first; saving is possible from every step */
-  leave() { if (!this.hist.length) return this.close(); this.ask = true; this.foot(); },
-  foot() { const nx = this.steps[this.step + 1]; $('#studio .st-foot').innerHTML = this.ask ? '<b role="alert">לשמור את השינויים?</b><button class="btn" data-st="save">שמירה</button><button class="btn q" data-st="no">לא לשמור</button><button class="link" data-st="stay">להמשיך לעצב</button>' : `<button class="btn" data-st="save">שמירה</button>${nx ? `<button class="btn q" data-st="next">הלאה: ${nx.t}</button>` : ''}`; },
+  leave() {
+    if (!this.hist.length) return this.close(); if (this.ask) return; this.ask = true; const d = $('#studio');
+    for (const n of d.children) n.inert = true;
+    d.insertAdjacentHTML('beforeend', '<div class="st-ask" data-st="stay"><div role="alertdialog" aria-modal="true" aria-labelledby="st-q"><b id="st-q">לשמור את השינויים?</b><button class="btn" data-st="save">שמירה</button><button class="btn q" data-st="no">לא לשמור</button><button class="link" data-st="stay">להמשיך לעצב</button></div></div>'); d.querySelector('.st-ask .btn').focus();
+  },
+  stay() { this.ask = false; const d = $('#studio'); d.querySelector('.st-ask')?.remove(); for (const n of d.children) n.inert = false; d.querySelector('[data-st=x]').focus({preventScroll: true}); },
+  foot() { const nx = this.steps[this.step + 1]; $('#studio .st-foot').innerHTML = `<button class="btn" data-st="save">שמירה</button>${nx ? `<button class="btn q" data-st="next">הלאה: ${this.named(nx)}</button>` : ''}`; },
   close() { clearTimeout(this.mt); this.q = []; D3.stage?.(null); putDown($('#studio')); $('#studio').close(); this.shut = Date.now(); },
   finish() { this.close(); this.done({color: this.m.color, look: this.m.look}); },
   go(i) { this.aim = i; this.step = i; this.at(); this.pages.scrollTo({left: -i * this.pages.clientWidth, behavior: calmMotion() ? 'auto' : 'smooth'}); setTimeout(() => this.aim = -1, 700); },
@@ -75,7 +89,7 @@ const studio = {
     for (const i of [this.step, this.step + 1, this.step - 1]) this.fill(i);
     this.stage();
   },
-  changed() { this.dirty = new Set(this.steps.keys()); $('#studio [data-st=back]').disabled = !this.hist.length; this.stage(true); this.fill(this.step); clearTimeout(this.ft); this.ft = setTimeout(() => { this.fill(this.step + 1); this.fill(this.step - 1); }, 250); },
+  changed() { this.dirty = new Set(this.steps.keys()); this.steps.forEach((s, i) => { if (s.k === 'fur') $('#stt' + i).textContent = this.named(s); }); if (this.m.kind === 'pet') this.foot(); $('#studio [data-st=back]').disabled = !this.hist.length; this.stage(true); this.fill(this.step); clearTimeout(this.ft); this.ft = setTimeout(() => { this.fill(this.step + 1); this.fill(this.step - 1); }, 250); },
   stage(pop) {
     /* a hat would hide the very hair being chosen */
     if (clayOn()) return D3.dress(this.steps[this.step].k === 'hair' ? {...this.m, look: {...this.m.look, hat: 'none'}} : this.m, this.steps[this.step].zoom), $('#studio').style.setProperty('--c', safe(this.m.color, '#0ea5e9'));
@@ -87,11 +101,12 @@ const studio = {
   say(l = STAGE_SAY[this.steps[this.step].k]) { const p = $('#studio .st-say'); p.textContent = one(l); p.classList.remove('on'); void p.offsetWidth; p.classList.add('on'); },
   fill(i) {
     const s = this.steps[i], n = $('#stp' + i); if (!s || !this.dirty.has(i)) return; this.dirty.delete(i); const k = n.contains(document.activeElement) && document.activeElement.dataset.k;
-    n.innerHTML = s.g.filter(g => this.fits(g[2])).map(([type, t, f, list]) => `<h3>${t}</h3>` + (type === 'sw' ? this.swatches(f, list, t) : type === 'color' ? this.colors() : this.tiles(f, type === 'many'))).join('');
+    n.innerHTML = s.g.filter(g => this.fits(g[2], g[3])).map(([type, t, f, list]) => `<h3>${s.k === 'fur' ? {fur: petWords(this.m).fur, color: petWords(this.m).color, coat: petWords(this.m).pat}[f] || t : t}</h3>` + (type === 'sw' ? this.swatches(f, list, t) : type === 'color' ? this.colors() : this.tiles(f, type === 'many'))).join('');
     if (k) n.querySelector(`[data-k="${CSS.escape(k)}"]`)?.focus({preventScroll: true});
   },
   /* no point in choosing what cannot be seen */
-  fits(f) {
+  fits(f, part) {
+    if (this.m.kind === 'pet' && f === 'color') return part === 'body' ? !!PET_WORDS[this.m.look.pet] : !PET_WORDS[this.m.look.pet] || ['bow', 'kerchief', 'party'].includes(this.m.look.wear);
     const l = this.m.look, has = x => ['chef', 'crown', 'none', 'unicorn', 'astro', 'wreath', 'pirate', 'halo'].includes(x); if (f === 'beard' && this.m.kind === 'child') return false;
     if (f === 'hatColor') return !has(l.hat); if (f === 'glassColor') return !['none', 'hearts', 'stars'].includes(l.glasses); if (f === 'hairColor') return l.hair !== 'bald'; if (f === 'eyeColor') return l.eyes !== 'happy'; if (f === 'shoeColor') return l.shoes !== 'bare';
     if (['bottom', 'bottomColor'].includes(f)) return !['overalls', 'pajama', ...DRESS].includes(l.top); if (f === 'fur2') return l.coat !== 'plain'; if (f === 'ears') return ['dog', 'rabbit'].includes(l.pet); return true;
@@ -100,7 +115,7 @@ const studio = {
   colors() { return `<div class="st-sw" role="group" aria-label="הצבע שלי">${COLORS.map((c, i) => { const o = this.taken.get(c); return `<button data-st="set" data-f="color" data-v="${c}" data-k="color${c}" style="--k:${c};color:${inkOn(c)}" ${o ? `disabled aria-label="הצבע של ${esc(clean(o.name) || 'מישהו אחר')}"` : `aria-label="צבע ${i + 1}"`} aria-pressed="${this.m.color === c}">${o ? esc([...(clean(o.name) || '?')][0]) : ''}</button>`; }).join('')}</div>${this.taken.size ? '<p class="note">צבע עם אות כבר שייך למישהו בבית.</p>' : ''}`; },
   tiles(f, many_) {
     const l = this.m.look, L = (many_ ? MULTI : LOOKS)[f], kid = this.m.kind === 'child';
-    return `<div class="st-tiles ${['eyes', 'lashes', 'brows', 'glasses'].includes(f) ? 'wide' : ['hair', 'hat', 'acc', 'dance', 'build', 'tall', 'wear', 'pet'].includes(f) ? 'high' : ''}" role="group">${Object.entries(L).filter(([k]) => !(kid && (k === 'lines' || k === 'receding')) && !(f === 'wear' && l.pet === 'fish' && ['kerchief', 'glasses', 'cape'].includes(k))).map(([k, t]) => { const on = many_ ? l[f].includes(k) : l[f] === k, miss = this.locked(f, k); if (miss) return `<button class="lk" data-st="lock" data-v="${miss}" data-k="${f + k}" aria-label="${t}, נפתח אחרי עוד ${ptsW(miss)}">${this.thumb(f, k, many_)}<span>${t}<small>עוד ${miss} ${ic('bub')}</small></span></button>`; return `<button data-st="${many_ ? 'many' : 'set'}" data-f="${f}" data-v="${k}" data-k="${f + k}" aria-pressed="${on}">${this.thumb(f, k, many_)}<span>${t}</span></button>`; }).join('')}</div>`;
+    return `<div class="st-tiles ${['eyes', 'lashes', 'brows', 'glasses'].includes(f) ? 'wide' : ['hair', 'hat', 'acc', 'dance', 'build', 'tall', 'wear', 'pet'].includes(f) ? 'high' : ''}" role="group">${Object.entries(L).filter(([k]) => !(kid && (k === 'lines' || k === 'receding')) && !(f === 'wear' && l.pet === 'fish' && ['kerchief', 'glasses', 'cape'].includes(k))).map(([k, t]) => { if (f === 'coat') t = petWords(this.m).coat[k] || t; const on = many_ ? l[f].includes(k) : l[f] === k, miss = this.locked(f, k); if (miss) return `<button class="lk" data-st="lock" data-v="${miss}" data-k="${f + k}" aria-label="${t}, נפתח אחרי עוד ${ptsW(miss)}">${this.thumb(f, k, many_)}<span>${t}<small>עוד ${miss} ${ic('bub')}</small></span></button>`; return `<button data-st="${many_ ? 'many' : 'set'}" data-f="${f}" data-v="${k}" data-k="${f + k}" aria-pressed="${on}">${this.thumb(f, k, many_)}<span>${t}</span></button>`; }).join('')}</div>`;
   },
   /* the clay pictures arrive one by one, so choosing never waits for them; until then the previous picture stays */
   clay(m, f, k, l) {
