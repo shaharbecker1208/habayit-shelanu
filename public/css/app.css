@@ -1,3 +1,5 @@
+@font-face{font-family:"Comix No2";src:url(/fonts/comix-no2-regular.woff) format("woff");font-weight:100 500;font-display:block}
+@font-face{font-family:"Comix No2";src:url(/fonts/comix-no2-bold.woff) format("woff");font-weight:501 900;font-display:block}
 :root{color-scheme:only light;
 --s1:#a9dcfb;--s2:#eef9ff;--on-sky:#1d1d1f;
 --bg:light-dark(#f5f5f7,#0f0c16);--card:light-dark(#fff,#1d1828);--ink:light-dark(#1d1d1f,#f5f3f8);--mute:light-dark(#66666e,#aaa3b5);
@@ -6,7 +8,7 @@
 --late:light-dark(#c9301a,#ff8a73);--late-s:light-dark(#ffddd6,#4a2023);
 --now:light-dark(#8f5300,#ffc65c);--now-s:light-dark(#ffe9b8,#45331a);
 --ok:light-dark(#0b7060,#6fd9c2);--ok-s:light-dark(#d3f1e9,#173b38);
---n:Fredoka,"Arial Hebrew",Arial,sans-serif;--h:Fredoka,"Arial Hebrew",Arial,sans-serif;--t:Fredoka,"Arial Hebrew",Arial,sans-serif;
+--n:"Comix No2",Fredoka,"Arial Hebrew",Arial,sans-serif;--h:"Comix No2",Fredoka,"Arial Hebrew",Arial,sans-serif;--t:"Comix No2",Fredoka,"Arial Hebrew",Arial,sans-serif;
 --safe-b:env(safe-area-inset-bottom,0px)}
 /* manipulation: quick taps must not zoom the page; pinching still does */
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
@@ -343,7 +345,7 @@ main .alw{background:none;padding:0}.nt,.gotc{background:#e4f5fe;border-radius:1
 .whos.sel{gap:12px!important}.whos.many.sel{grid-template-columns:repeat(auto-fit,minmax(124px,1fr))}
 .rb+.sec{margin-top:38px}
 
-/* ---------- type: Fredoka everywhere. 13 labels, 15 secondary, 17 body, 20 rows, 24 sections, 30+ headlines. 400 reads, 500 acts, 600 titles ---------- */
+/* ---------- type: Comix No2 everywhere; Fredoka only for what it lacks, such as English letters. 13 labels, 15 secondary, 17 body, 20 rows, 24 sections, 30+ headlines. 400 reads, 500 acts, 600 titles ---------- */
 b,strong{font-weight:500}h1,h2,h3{font-weight:600}h3{font-size:20px}main .rm .nm,.wd b{font-weight:500}.rp1 p,.jw p,#yay p{font-weight:400}.fld>b,.lbl{font-weight:500}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
