@@ -78,3 +78,71 @@ const DO3 = K && (() => {
   };
   return {step, shirt, CLOTH};
 })();
+
+/* ---------- and the animals: two things each, wherever they are. home: the cat prefers the sofa ---------- */
+const PET_ACTS = {
+  dog: {ball: {x: 53, s: 7}, bone: {s: 6.5}}, cat: {doze: {x: 84, s: 9, home: 'living'}, yarn: {s: 6}}, rabbit: {hops: {x: 53, s: 6.5}, carrot: {s: 6}}, hamster: {wheel: {s: 6.5}, seed: {s: 6}},
+  bird: {fly: {x: 53, s: 7}, sing: {s: 6}}, turtle: {hide: {s: 6.5}, leaf: {s: 6.5}}, fish: {bubbles: {s: 6}, leap: {s: 6}}
+};
+const PET3 = K && (() => {
+  const {mat, mesh, box, cyl, sph, caps, lathe, G, bubbleMat} = K, T = THREE, S = Math.sin, C = Math.cos, PI = Math.PI, ease = x => (x = Math.max(0, Math.min(1, x)), x * x * (3 - 2 * x)), io = (u, k = 8) => ease(u * k) * ease((1 - u) * k);
+  const ring = (r, w, m) => mesh(new T.TorusGeometry(r, w, 8, 36), m, 0, 0, 0), run = (g, t, k = 1, v = 13) => g.legs.forEach((p, i) => p.rotation.x = (i % 3 ? 1 : -1) * S(t * v) * .65 * k);
+  /* down on the belly, paws forward */
+  const lie = (g, o, k, y) => { o.y = -y * k; g.legs.forEach(p => p.rotation.x = -1.45 * k); };
+  /* round and round: x wide, z narrow, always looking where it is going */
+  const round = (o, a, rx, rz, k) => { o.x = S(a) * rx * k; o.z = (C(a) - .4) * rz * k; o.ry = Math.atan2(C(a) * rx, -S(a) * rz); };
+  const A = {
+    ball: {
+      make: () => { const b = G(sph(.085, '#ff6a55', 0, 0, 0), ring(.084, .01, '#ffffff')); b.position.set(0, .085, .5); return b; },
+      step(g, h, u, t, o) { const k = io(u, 7); round(o, t * 1.9, .36, .1, k); run(g, t); h.position.z = .46 + (S(t * 2.6) + 1) * .06; h.position.y = .085 + Math.abs(S(t * 5)) * .07; h.rotation.x = t * 9; g.up += Math.abs(S(t * 6.5)) * .035; }
+    },
+    bone: {
+      make: () => { const m = mat('#fff3dc'), b = G(caps(.022, .13, m, 0, 0, 0)); b.children[0].rotation.z = PI / 2; for (const x of [-1, 1]) for (const y of [-1, 1]) b.add(sph(.03, m, x * .085, y * .022, 0)); return b; },
+      step(g, h, u, t, o) { const k = io(u), c = S(t * 9); lie(g, o, k, .17); o.ry = .75; g.h.position.y -= .2 * k - Math.abs(c) * .016; g.h.position.z += .05 * k; g.h.rotation.x = .22 * k; g.h.rotation.z = S(t * 2.2) * .14; h.position.set(0, .245 - .02 * c, .43); h.rotation.z = g.h.rotation.z + c * .05; h.visible = u > .06 && u < .95; }
+    },
+    doze: { step(g, h, u, t, o, f) { const k = io(u, 7); lie(g, o, k, .2); if (f.sofa) { o.lift = .39 * k; o.z = (-.16 - .44) * k; } o.ry = .8; o.sy = 1 + S(t * 1.8) * .025; g.h.position.y -= .1 * k; g.h.rotation.z = .3 * k; g.h.rotation.x = .3 * k; g.tl.rotation.z = -.9 * k + S(t * 1.4) * .12; if (k > .6) g.eyes.scale.y = .1; } },
+    yarn: {
+      make: () => { const b = G(sph(.09, '#f06ba0', 0, 0, 0)); for (let i = 0; i < 4; i++) { const r = ring(.089, .007, i % 2 ? '#d94c86' : '#ff9cc2'); r.rotation.set(i * .8, i * 1.1, 0); b.add(r); } const tail = mesh(new T.TubeGeometry(new T.CatmullRomCurve3([[0, .012, 0], [.09, .012, .05], [.15, .012, -.03], [.24, .012, .03]].map(p => new T.Vector3(...p))), 24, .007, 6), '#f06ba0', 0, 0, 0); return G(b, tail); },
+      step(g, h, u, t, o) { const q = S(t * 3.4), k = io(u); o.ry = .6; g.legs[q > 0 ? 1 : 0].rotation.x = -Math.abs(q) * 1.25 * k; g.h.rotation.x = .3 * k; g.h.rotation.y = q * .3; g.h.position.y -= .05 * k; const x = -C(t * 3.4) * .12; h.children[0].position.set(x, .09, .4 + S(t * 6.8) * .02); h.children[0].rotation.z = -x * 11; h.children[1].position.set(x, 0, .4); }
+    },
+    hops: { step(g, h, u, t, o) { const k = io(u, 7), b = (t * 1.9) % 1, a = (Math.floor(t * 1.9) + ease(b)) * .62; round(o, a, .36, .1, k); g.up = S(b * PI) * .2; g.legs.forEach((p, i) => p.rotation.x = (i % 2 ? 1 : -1) * S(b * PI) * .8); g.h.rotation.x = -S(b * PI * 2) * .16; } },
+    carrot: {
+      make: () => { const c = mesh(new T.ConeGeometry(.036, .19, 16), '#ff8a2a', 0, 0, .06); c.rotation.x = PI / 2; const l = [-.5, 0, .5].map(a => { const q = sph(.02, '#3fae5c', a * .05, .012, .19, .7, .6, 2.4); q.rotation.y = a; return q; }); const g = G(c, l); c.rotation.x = -PI / 2; return g; },
+      step(g, h, u, t, o) { const c = S(t * 15), k = 1 - ease(u * 1.05) * .75; o.ry = .75; g.h.position.y += c * .006; g.h.rotation.x = .08; const y = g.h0.y - .075; h.position.set(0, y + c * .004, g.h0.z + .15); h.rotation.x = .12 + c * .04; h.scale.set(1, 1, k); h.visible = u < .92; g.legs[0].rotation.x = g.legs[2].rotation.x = -.9; }
+    },
+    wheel: {
+      make: () => { const w = new T.Group(), m = mat('#4fb7d8'), r = [-.13, .13].map(x => { const q = ring(.27, .014, m); q.rotation.y = PI / 2; q.position.x = x; return q; }); w.add(...r); for (let i = 0; i < 16; i++) { const a = i * PI / 8; w.add(box(.26, .012, .035, '#bfe8f4', 0, C(a) * .27, S(a) * .27, .005)); w.children[w.children.length - 1].rotation.x = a; } const sp = [0, PI / 2].map(a => { const q = box(.012, .54, .014, '#4fb7d8', -.135, 0, 0, .004); q.rotation.x = a; return q; }); w.add(...sp); w.position.y = .3; const st = [-1, 1].map(s => { const q = caps(.013, .34, '#ffffff', -.165, .16, s * .09); q.rotation.x = -s * .5; return q; }); return G(w, st, box(.05, .02, .36, '#ffffff', -.165, .01, 0, .008)); },
+      step(g, h, u, t, o) { const v = io(u, 6); o.ry = 1.15; g.run = (g.run || 0) + v * .16; h.children[0].rotation.x = -g.run; run(g, t, v, 24); o.y = .035 + Math.abs(S(t * 12)) * .012 * v; g.h.rotation.x = -.08; }
+    },
+    seed: {
+      make: () => { const s = sph(.03, '#5b4636', 0, 0, 0, .7, 1.25, .5), l = sph(.03, '#f3e6cf', .006, 0, .004, .28, 1.1, .5); return G(s, l); },
+      step(g, h, u, t, o) { const n = u * 4, f = n % 1, full = Math.min(3, Math.floor(n) + ease(f * 3 - 1)), c = S(t * 18); o.ry = .45; const p = u > .9 ? ease((1 - u) * 10) : 1; g.h.scale.set(1 + full * .085 * p, 1 - full * .012, 1 + full * .03 * p); g.h.position.y += c * .004; h.visible = f < .5 && u < .76; h.position.set(0, g.h0.y - .1 + ease(f * 2.5) * .05, g.h0.z + .15); h.rotation.z = c * .1; g.legs[0].rotation.x = g.legs[2].rotation.x = -.9; }
+    },
+    fly: { step(g, h, u, t, o, f) { const k = io(u, 4), a = t * 1.7; round(o, a, .36, .1, k); o.lift = k * (.42 + S(t * 2.1) * .07); const w = k > .04 ? S(t * 21) * .75 + .55 : 0; g.wings.forEach((q, i) => q.rotation.z = (i ? 1 : -1) * w); g.legs.forEach(p => p.rotation.x = .9 * k); o.rx = .18 * k; } },
+    sing: {
+      make: () => G(['#a855f7', '#0ea5e9', '#f43f8e'].map(c => G(sph(.03, c, 0, 0, 0, 1.25, .9, .8), cyl(.006, .006, .12, c, .032, .06, 0, 8), box(.05, .016, .012, c, .055, .115, 0, .005)))),
+      step(g, h, u, t, o) { const b = Math.abs(S(t * 5)); o.ry = .5; g.h.rotation.x = -.3 - b * .12; g.h.position.y += b * .012; o.sy = 1 + b * .04; g.wings.forEach((q, i) => q.rotation.z = (i ? 1 : -1) * b * .3); h.children.forEach((q, i) => { const k = (t * .42 + i / 3) % 1; q.position.set((i - 1) * .1 + S(k * 6 + i) * .05 + .1, .46 + k * .42, .15); q.scale.setScalar(S(k * PI) * 1.25 + .01); q.rotation.z = S(k * 7) * .25; }); }
+    },
+    hide: { step(g, h, u, t, o) { const peek = u > .5 && u < .62 ? S((u - .5) / .12 * PI) * .5 : 0, k = io(u, 7) * (1 - peek); o.ry = .7; g.h.position.z -= .2 * k; g.h.position.y -= .1 * k; g.h.scale.setScalar(1 - .35 * k); g.legs.forEach(p => { p.scale.setScalar(1 - .7 * k); }); o.y = -.045 * k; o.rz = k > .9 ? S(t * 9) * .035 : 0; g.tl.scale.setScalar(1 - k * .9); } },
+    leaf: {
+      make: () => { const l = mesh(new T.SphereGeometry(.1, 20, 12), '#7ecb5a', 0, 0, .06); l.scale.set(.85, .16, 1); return G(l, caps(.008, .15, '#d8f0b8', 0, .012, .06), sph(.05, '#93d86c', -.06, .012, .1, 1, .3, 1), sph(.045, '#6bbb4b', .06, .008, .03, 1, .3, 1.1)); },
+      step(g, h, u, t, o) { const c = S(t * 5), k = io(u); o.ry = .7; g.h.position.y -= (.085 + c * .02) * k; g.h.position.z += .02; g.h.rotation.x = (.2 + c * .08) * k; h.children[1].rotation.x = PI / 2; h.position.set(0, .05, .33); h.rotation.x = -.15; h.scale.setScalar(Math.max(.01, 1.15 - ease(u * 1.1) * 1.05)); }
+    },
+    bubbles: {
+      make: () => G(Array.from({length: 7}, (_, i) => { const q = sph(.02 + (i % 3) * .008, bubbleMat(['#8fd8f7', '#ffb3c9', '#c9bffa'][i % 3]), 0, 0, 0); q.castShadow = false; q.renderOrder = 6; return q; })),
+      step(g, h, u, t, o) { o.ry = .1; const p = g.h.position, a = g.h.rotation.y; g.h.scale.setScalar(1 + Math.max(0, S(t * 4)) * .04); h.children.forEach((q, i) => { const k = (t * .5 + i / 7) % 1; q.position.set(p.x + S(a) * .16 * (1 - k) + S(k * 9 + i) * .025, p.y + .02 + k * .62, p.z + C(a) * .16 * (1 - k)); q.scale.setScalar((.5 + k * 1.1) * ease((1 - k) * 8) * ease(k * 8) + .01); }); }
+    },
+    leap: {
+      make: () => G(Array.from({length: 10}, () => { const q = sph(.017, '#6cc6f2', 0, 0, 0); q.castShadow = false; return q; })),
+      step(g, h, u, t, o, f) { const k = (u * 3) % 1, j = k > .3 && k < .8 ? (k - .3) / .5 : -1; o.ry = .1; if (j >= 0) { g.h.position.set(0, .27 + S(j * PI) * .44, 0); g.h.rotation.x = -1.15 + ease(j) * 2.3; } else g.h.position.y -= S(Math.min(1, k / .3) * PI) * .05 * (k < .3); h.children.forEach((q, i) => { const d = i % 2 ? k - .33 : k - .76, a = i * 2.4; q.visible = d > 0 && d < .2; const v = d / .2; q.position.set(C(a) * (.05 + v * .16), .44 + S(v * PI) * .13, S(a) * (.05 + v * .16)); q.scale.setScalar(1.1 - v * .6); }); }
+    }
+  };
+  /* back to how it was built, then the act. o: how far from its place, in the room's own measure */
+  const step = (g, k, u, t, f, fix) => {
+    const o = {x: 0, y: 0, z: 0, lift: 0, ry: null, rx: 0, rz: 0, sy: 1}, a = A[k];
+    if (g.held !== k) { if (g.holds?.[g.held]) g.holds[g.held].visible = false; g.held = k; g.h.scale.setScalar(1); g.h.rotation.x = 0; g.tl.scale.setScalar(1); g.legs.forEach(p => { p.scale.setScalar(1); p.rotation.x = 0; }); g.wings.forEach(q => q.rotation.z = 0); g.h.rotation.y = g.h1; if (!g.pet_fish) g.h.position.copy(g.h0); if (a?.make) { g.holds ||= {}; if (!g.holds[k]) { g.add(g.holds[k] = a.make()); fix?.(g); } g.holds[k].visible = true; } }
+    if (a) { if (!g.pet_fish) g.h.position.copy(g.h0); g.h.rotation.x = 0; a.step(g, g.holds?.[k], u, t, o, f); }
+    return o;
+  };
+  return {step};
+})();

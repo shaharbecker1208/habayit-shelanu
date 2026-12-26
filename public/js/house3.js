@@ -109,16 +109,17 @@ function live(rt,dt,joy){let bed=0,sofa=0,rug=0,zi=0;const calm=calmMotion();zs.
   if(f.a){const u=clamp((rt-f.t0)/f.T);f.p=mixv(f.a,f.b,u);if(s.room!=='yard'||f.a[1]>0){/* round the wall between two rooms, with a small skip */const c=B.F>1&&f.b[1]>.5?B.wT:B.wB,w=((f.p[0]+c)/W%1+1)%1,e=Math.min(w,1-w)*W,q=Math.abs(f.b[0]-f.a[0])>.8||Math.sign(f.a[0]+c)&&Math.floor((f.a[0]+c)/W)!==Math.floor((f.b[0]+c)/W)?ez(1-e/.34):0;f.p[2]=lane(f)+(.86-lane(f))*q;f.p[1]=f.b[1]+q*.1}if(u>=1){f.a=null;f.p=f.b}}else if(!f.p)f.p=to;
   f.vis+=((n.style.opacity==='0'?0:1)-f.vis)*Math.min(1,dt*13);
   const g=f.g,nap=s.nap;g.visible=true;let face=0;if(f.a)face=Math.sign(f.b[0]-f.a[0])*1.25;else if(folk.chatting?.ids.includes(f.m.id))face=/-1/.test(n.querySelector('.fl')?.style.transform||'')?-.8:.8;else if(mode==='work')face=actRoom((n.getAttribute('class').split(' ')[2]||'').slice(3))?.face??.14;else face=(f.i%2?-1:1)*.14;
-  f.ry+=(face-f.ry)*Math.min(1,dt*9);let[x,y,z]=f.p,sc=f.s*Math.max(.001,f.vis),rz=0;
+  const ptok=isPet&&mode==='work'&&!joy&&!nap&&!calm&&!f.a?(n.getAttribute('class').split(' ')[2]||'').slice(3):'';if(isPet&&ptok!==f.act){f.act=ptok;f.act0=rt}const po=f.po||={x:0,y:0,z:0,lift:0,rx:0,rz:0,sy:1,ry:null};if(po.ry!==null)face=po.ry;
+  f.ry+=((face-f.ry+Math.PI*41)%(Math.PI*2)-Math.PI)*Math.min(1,dt*9);let[x,y,z]=f.p,sc=f.s*Math.max(.001,f.vis),rz=0;
   if(nap&&!isPet){const inBed=!!POS.bed&&bed<2,i=inBed?bed++:sofa+++(POS.living?0:2),R0=B.pos[s.room],len=1.6*f.s;rz=Math.PI/2;f.ry=0;[x,y,z]=inBed?[R0.x-.33+len*.72,R0.y+.45+i*.09,i?-.33:-.08]:i===0?[R0.x-.2+len*.86,R0.y+.45,-.1]:[R0.x-.1+(i%2)*.1+len*.5,R0.y+.1,.3];
    if(!f.bl){f.bl=box(1,1,1,safe(f.m.color,'#0ea5e9'),0,0,0,.12);H.add(f.bl)}f.bl.visible=true;f.bl.scale.set(len*.56,.17,.26);f.bl.position.set(x-len*.27,y+.005,z+.015)}else if(f.bl)f.bl.visible=false;
   if(nap&&isPet){const h=homeX(f.m.id);if(h!=null){x=yardX(h)-.02;y=-.07;z=1.42}else{x+=(rug++)*.05;z=.4}}
   if(nap&&zi<8&&!calm)for(let q=0;q<2&&zi<8;q++){const o=zs[zi++],u=(rt*.35+q*.5+f.i*.3)%1;o.visible=true;o.position.set(x-(isPet?-.1:1.35*f.s)+u*.16,y+(isPet?.42:.24)+u*.34,z+.2);o.scale.setScalar((.6+u*.7)*Math.sin(Math.PI*u))}
   if(f.pop){const u=(rt-f.pop)/.5;if(u<0)sc=.0001;else if(u<1){sc*=Math.max(.001,back(u));y+=Math.sin(Math.PI*u)*.25}else f.pop=0}
-  if(joy)f.ry=joy.ry;const token=mode==='work'&&!joy&&!nap&&!calm&&!f.a&&!isPet?(n.getAttribute('class').split(' ')[2]||'').slice(3):'',A=token&&actRoom(token);if(token!==f.act){f.act=token;f.act0=rt}
+  if(joy)f.ry=joy.ry;const token=mode==='work'&&!joy&&!nap&&!calm&&!f.a&&!isPet?(n.getAttribute('class').split(' ')[2]||'').slice(3):'',A=token&&actRoom(token);if(!isPet&&token!==f.act){f.act=token;f.act0=rt}
   g.tick(rt,nap?'sleep':calm?'':joy?.mode??(f.a&&mode==='walk'?'walk':mode==='walk'||A?'':mode),danceOf(f.m),calm);
   if(!isPet){const u=A?clamp((rt-f.act0)/A.s):0,q=1-Math.exp(-dt*8);f.dz=(f.dz||0)+((A?A.z-z:0)-(f.dz||0))*q;f.dy=(f.dy||0)+((A?.sit?.385-.5*f.s:0)-(f.dy||0))*q;z+=f.dz;y+=f.dy;DO3.step(g,token,u,rt,env3);if(A&&/hang/.test(token)&&B.rack){const k=Math.floor(u*4+(token==='hang'?.18:.8)),up=token==='hang';B.rackN=up?Math.max(rt-f.act0<.1?0:B.rackN,Math.min(4,k)):Math.min(B.rackN,4-Math.min(4,k));B.rack.children.forEach((c,i)=>c.visible=i<B.rackN)}}
-  if(isPet)y+=(g.up||0)*sc*1.6;g.position.set(x,y,z);g.rotation.set(0,f.ry,rz);g.scale.setScalar(sc);f.top=nap?.35:g.tall*f.s+(f.m.kind==='pet'?.06:0)}}
+  if(isPet){const a=PET_ACTS[lookOf(f.m).pet]?.[ptok],o=PET3.step(g,a?ptok:'',a?clamp((rt-f.act0)/a.s):0,rt,s,env3),q=1-Math.exp(-dt*13),z0=1-Math.exp(-dt*6);for(const k of['x','y','lift','rx','rz','sy'])po[k]+=(o[k]-po[k])*q;po.z+=(o.z-po.z)*(s.sofa?z0:q);po.ry=o.ry;x+=po.x;z+=po.z;y+=po.y*sc+po.lift+(g.up||0)*sc*1.6;rz=po.rz}g.position.set(x,y,z);g.rotation.set(isPet?po.rx:0,f.ry,rz,'YXZ');g.scale.set(sc,sc*(isPet?po.sy:1),sc);f.top=nap?.35:g.tall*f.s+(f.m.kind==='pet'?.06:0)}}
 
 /* ================= what moves by itself ================= */
 let fast=0,party=-9;const hurry=(s=1)=>fast=Math.max(fast,now()+s);

@@ -85,6 +85,15 @@ const folk = {
     const a = all[k], t = this.walk(id, a.x), ms = a.s * 1000; s.act = k; s.actTill = s.busy = now + t * 1000 + ms + 700; clearTimeout(s.t);
     s.t = setTimeout(() => { if (s.nap) return; if (s.room === 'laundry') this.rackEmpty = k === 'unhang'; this.mode(id, 'work do-' + k); s.t = setTimeout(() => { s.actTill = 0; this.mode(id, ''); }, ms); }, t * 1000 + 60);
   },
+  /* the animals have their own things to do, by kind (acts.js) */
+  play(id) {
+    const s = this.at.get(id), m = memberOf(id), all = m && PET_ACTS[lookOf(m).pet]; if (!all || s.nap) return; const now = Date.now(), k = one(Object.keys(all).filter(q => q !== s.act)), a = all[k];
+    const sofa = a.home && POS[a.home] && ![...this.at.values()].some(o => o !== s && o.act === k && o.actTill > now);
+    if (sofa && s.room !== a.home) { s.busy = now + 14000; return this.goto(id, a.home, () => { s.act = Object.keys(all).find(q => q !== k); this.play(id); }); }
+    const t = sofa || a.x && !a.home && s.room !== 'yard' ? this.walk(id, a.x) : s.room === 'yard' ? this.walk(id, Math.max(60, Math.min(300, s.x))) : this.walk(id, Math.max(28, Math.min(78, s.x))), ms = a.s * 1000;
+    s.act = k; s.sofa = !!sofa; s.actTill = s.busy = now + t * 1000 + ms + 700; clearTimeout(s.t);
+    s.t = setTimeout(() => { if (s.nap) return; this.mode(id, 'work do-' + k); s.t = setTimeout(() => { s.actTill = 0; this.mode(id, ''); }, ms); }, t * 1000 + 60);
+  },
   dueRooms: () => Object.keys(ROOMS).filter(k => prevDue?.[k]),
   /* at night: two in the bed, two on the sofa, a sleepover on the floors for the rest */
   settle() {
@@ -121,8 +130,8 @@ const folk = {
     const m = one(free), s = this.at.get(m.id), due = this.dueRooms(), r = Math.random();
     if (m.kind === 'pet') {
       const pal = r < .3 && one(this.list.filter(x => x.kind !== 'pet')), to = pal && this.at.get(pal.id);
-      if (to && !to.nap && to.room !== s.room) return this.goto(m.id, to.room); if (r < .5 && s.room !== 'yard' && homeX(m.id) != null) return this.goto(m.id, 'yard');
-      if (r < .85) return this.walk(m.id, s.room === 'yard' ? Math.max(16, Math.min(344, s.x + rnd(-90, 90))) : rnd(18, 88));
+      if (to && !to.nap && to.room !== s.room) { s.busy = Date.now() + 14000; return this.goto(m.id, to.room, () => this.play(m.id)); } if (r < .42 && s.room !== 'yard' && homeX(m.id) != null) { s.busy = Date.now() + 14000; return this.goto(m.id, 'yard', () => this.play(m.id)); }
+      if (r < .8) return this.play(m.id); if (r < .93) return this.walk(m.id, s.room === 'yard' ? Math.max(16, Math.min(344, s.x + rnd(-90, 90))) : rnd(18, 88));
       this.mode(m.id, 'jump'); s.t = setTimeout(() => this.mode(m.id, ''), 1300); return;
     }
     s.busy = Date.now() + 3600;
