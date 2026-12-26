@@ -104,7 +104,7 @@ const PLAN_ACT = {
   filter: () => open_({type: 'filter'}), unfilter: () => { span = 'day'; ACT.mine(''); }, later: () => { laterOn = !laterOn; render(); }, donebox: () => { doneOn = !doneOn; render(); },
   bell: () => { open_({type: 'bell'}); render(); },
   span: v => { span = v; pick = null; render(); },
-  pref: (v, id, n) => { const k = n.dataset.f; LS.set('habayit.' + k, v || null); paintMode(); if (k === 'lite') { pick = null; cache.delete('#list'); if (lite()) { room = null; clearTimeout(folk.timer); } else { folk.key = ''; } } if (draft) paintSheet(); render(); },
+  pref: (v, id, n) => { const k = n.dataset.f; LS.set('habayit.' + k, v || null); paintMode(); if (k === 'lite') { pick = null; cache.delete('#list'); if (lite()) { room = null; clearTimeout(folk.timer); } else { folk.key = ''; wake3(); } } if (draft) paintSheet(); render(); },
   tick: async (v, id, n) => { const x = chores.find(c => c.id === id) || tasks.find(t => t.id === id), who = x && doerOf(x); if (!who) return openPick(id); pick = {id, when: '0', date: today(), who: [], quick: 1}; await ACT.did(who.join(), id, n); },
   crew: () => open_({type: 'crew', back: draft}), starters: () => { const was = [...STARTERS.keys()].filter(i => active(chores).some(c => c.name === STARTERS[i][0])); open_({type: 'starters', was, picks: was.slice(), back: draft}); },
   'st-pick': v => { v = +v; draft.picks = draft.picks.includes(v) ? draft.picks.filter(x => x !== v) : [...draft.picks, v]; paintSheet(); },

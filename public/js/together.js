@@ -16,7 +16,7 @@ const prizeNow = () => (prizes || []).find(p => p.startedAt && !p.openedAt);
 const jarLogs = p => logs.filter(l => p ? new Date(l.createdAt) >= new Date(p.startedAt) : l.date >= weekStart());
 const JAR = 'M116 72V92q-22 10-22 38V232q0 24 24 24H242q24 0 24-24V130q0-28-22-38V72z';
 const JAR_FULL = 67; /* how many are drawn in a full jar */
-/* how many it holds: what was chosen for the prize, or 30 a week for each person at home */
+/* how many it holds: what was chosen for the prize, or 30 a week for each person at home. The number is only shown when there is a prize to reach */
 const jarUsual = () => 30 * Math.max(1, people().length), jarSize = p => p ? p.goal : jarUsual();
 /* the bubbles inside: they float, bump and dance. The fuller the jar, the closer and calmer they are */
 const jarFoam = {
@@ -70,10 +70,12 @@ function jarSvg(p, plain) {
   return `<svg class="jar" viewBox="0 0 360 ${plain ? 262 : 292}" aria-hidden="true">${plain ? '' : '<path d="M-900 262H0q90-10 180-6t180 0h900v400H-900z" class="ground"/>'}<ellipse cx="180" cy="259" rx="84" ry="5" fill="#000" opacity=".12"/><path d="${JAR}" fill="#fff" opacity=".55"/>${balls}<path d="${JAR}" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/><path d="M106 136v84" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".75"/><rect x="108" y="56" width="144" height="20" rx="5" fill="#d9965b"/><path d="M108 69h144" stroke="#b9763e" stroke-width="2.500"/>
     ${p ? `<g transform="rotate(-7 252 116)"><path d="M236 84q6 6 10 12" stroke="#b9763e" stroke-width="2" fill="none"/><rect x="224" y="94" width="58" height="46" rx="4" fill="#fffaf0"/><g transform="translate(253 117) scale(1.650)">${PIC[p.pic] || PIC.gift}</g></g>` : ''}${plain ? '' : fig(side.slice(0, half), 92, -1) + fig(side.slice(half), 268, 1)}</svg>`;
 }
+/* the same jar in clay: a list of colours, everyone's mixed in proportion to what they brought */
+const jarCols = (t, P, n) => { const left = P.map(m => (t.by[m.id] || 0) / (t.sum || 1) * n); return many(n, i => { const k = left.map((x, j) => x + ((i * 7 + j * 5) % 11) / 40).reduce((a, x, j, l) => x > l[a] ? j : a, 0); left[k]--; return colorOf(P[k]?.id); }); };
 function paintJar() {
   const all = people().length > 1, us = all ? ', כולם ביחד' : ''; const p = prizeNow(), sum = tally(jarLogs(p)).sum, full = p && sum >= p.goal;
-  set('#jar', `${jarSvg(p)}`); jarFoam.play();
-  set('#jar-words', `<h1>${p ? esc(p.title) : all ? 'הצנצנת שלנו' : 'הצנצנת שלך'}</h1><p>${full ? 'הצנצנת מלאה!' : p ? `${sum} בועות מתוך ${p.goal}${us}` : sum ? `${sum >= jarSize() ? 'הצנצנת מלאה! ' : ''}${sum} מתוך ${jarSize()} בועות השבוע${us}` : all ? 'כל בועה של כל אחד נכנסת לכאן' : 'כל בועה נכנסת לכאן'}</p>${!more() ? '' : full ? `<button class="btn" data-act="open-prize" data-id="${esc(p.id)}">פותחים את הצנצנת</button>` : `<button class="link" data-act="prize">${p ? 'הפרס והרעיונות' : !all ? 'לבחור פרס לעצמי' : adult() ? 'לבחור פרס משותף' : 'להציע פרס משותף'}</button>`}`);
+  if (clayOn()) { set('#jar', ''); const t = tally(jarLogs(p)), q = Math.min(1, t.sum / jarSize(p)); D3.jar(p, ready ? q : 0, jarCols(t, people(), D3.balls(q))); } else { set('#jar', jarSvg(p)); jarFoam.play(); }
+  set('#jar-words', `<h1>${p ? esc(p.title) : all ? 'הצנצנת שלנו' : 'הצנצנת שלך'}</h1><p>${full ? 'הצנצנת מלאה!' : p ? `${sum} בועות מתוך ${p.goal}${us}` : sum >= jarSize() ? 'הצנצנת מלאה!' : all ? 'כל בועה של כל אחד נכנסת לכאן' : 'כל בועה נכנסת לכאן'}</p>${!more() ? '' : full ? `<button class="btn" data-act="open-prize" data-id="${esc(p.id)}">פותחים את הצנצנת</button>` : `<button class="link" data-act="prize">${p ? 'הפרס והרעיונות' : !all ? 'לבחור פרס לעצמי' : adult() ? 'לבחור פרס משותף' : 'להציע פרס משותף'}</button>`}`);
 }
 const PRIZE_PICS = ['gift', 'pizza', 'cake', 'star', 'ball', 'sun', 'heart', 'coffee'], PRIZE_HE = {gift: 'מתנה', pizza: 'פיצה', cake: 'עוגה', star: 'כוכב', ball: 'כדור', sun: 'שמש', heart: 'לב', coffee: 'קפה'};
 const pace = () => { const f = shift(weekStart(), -28); return tally(logs.filter(l => l.date >= f && l.date < weekStart())).sum / 4; };

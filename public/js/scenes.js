@@ -110,6 +110,7 @@ function fly(from, who, n, wait) {
 }
 /* a clean copy of the house for the opening and the celebration */
 function tidyHouse(lamps) {
+  if (clayOn() && D3.ready()) { const i = new Image(); i.className = 'house'; i.alt = ''; i.src = D3.home(); return i; }
   const s = $('#house').cloneNode(true); s.removeAttribute('id'); s.removeAttribute('aria-label'); s.setAttribute('aria-hidden', 'true');
   s.querySelectorAll('.bdg,.hit,.ground,.folk,.dim').forEach(n => n.remove()); s.setAttribute('viewBox', houseBox(GEO));
   s.insertAdjacentHTML('afterbegin', `<ellipse cx="180" cy="274" rx="${GEO.frames.at(-1)[2] / 2 - 1}" ry="8" fill="#1d1d1f" opacity=".13"/>`);
@@ -123,7 +124,10 @@ let gated = false;
 const afterOpening = () => new Promise(r => { const t = setInterval(() => { if (!$('#splash')) { clearInterval(t); r(); } }, 120); });
 function opening(skip) {
   const sp = $('#splash'); if (!sp) return;
-  if (skip) return sp.remove();
+  /* back within the hour: straight home */
+  const was = +LS.get('habayit.in') || 0, ago = Date.now() - was; LS.set('habayit.in', Date.now());
+  if (skip || (ago >= 0 && ago < 36e5)) return sp.remove();
+  if (D3.on) return calmMotion() ? sp.remove() : D3.open();
   /* a small story: the house lands messy, the lights come on, foam sweeps through every room, and whoever lives here jumps in */
   const calm = calmMotion(), s = tidyHouse(!calm); sp.prepend(s); const fam = document.createElement('div'); fam.className = 's-fam'; s.after(fam);
   const h1 = sp.querySelector('h1'), txt = [...h1.childNodes].find(n => n.nodeType === 3);

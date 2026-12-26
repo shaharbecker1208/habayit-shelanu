@@ -42,12 +42,12 @@ const folk = {
   sleepy() { const h = new Date().getHours(); return h >= 23 || h < 6; },
   mount(list) {
     const h = $('#house'); let g = h.querySelector('.folkers');
-    const key = JSON.stringify(list.map(m => [m.id, m.kind, m.color, m.look, m.name]));
+    const key = clayOn() + JSON.stringify(list.map(m => [m.id, m.kind, m.color, m.look, m.name]));
     if (g && key === this.key) return;
     this.key = key;
     if (!g) { g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.setAttribute('class', 'folkers folk'); h.append(g); }
     for (const id of [...this.at.keys()]) if (!list.some(m => m.id === id)) this.at.delete(id);
-    g.innerHTML = list.map(m => `<g class="pn" id="pn-${esc(m.id)}" data-act="poke" data-id="${esc(m.id)}" role="button" tabindex="0" aria-label="${esc(m.name)}"><g class="up"><rect x="-10" y="${m.kind === 'pet' ? -26 : -47}" width="22" height="${m.kind === 'pet' ? 28 : 49}" fill="transparent"/><g class="fl">${figure(m)}</g></g><g class="nap" style="display:none"></g></g>`).join('') + '<g class="chat" aria-hidden="true"></g><g class="saying"></g>'; if (this.chatting) this.hush();
+    g.innerHTML = list.map(m => `<g class="pn" id="pn-${esc(m.id)}" data-act="poke" data-id="${esc(m.id)}" role="button" tabindex="0" aria-label="${esc(m.name)}"><g class="up"><rect x="-10" y="${m.kind === 'pet' ? -26 : -47}" width="22" height="${m.kind === 'pet' ? 28 : 49}" fill="transparent"/><g class="fl">${clayOn() ? '' : drawn(m)}</g></g><g class="nap" style="display:none"></g></g>`).join('') + '<g class="chat" aria-hidden="true"></g><g class="saying"></g>'; if (this.chatting) this.hush();
     list.forEach((m, i) => { const s = this.at.get(m.id) || {room: Object.keys(POS)[(i * 2 + 5) % Object.keys(POS).length], x: 26 + i * 17 % 60}; s.nap = null; this.at.set(m.id, s); this.place(m.id, 0); });
     this.list = list; this.settle();
     clearTimeout(this.timer); this.timer = setTimeout(() => this.tick(), 900);
@@ -144,19 +144,20 @@ const folk = {
     return true;
   },
   picture(m, k) {
+    if (clayOn()) return D3.say(m.id, `<svg viewBox="-11 -11 22 22">${k[0] === '=' ? `<g transform="translate(-9,-9) scale(.75)" fill="none" stroke="#1d1d1f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${P[k.slice(1)] || ''}</g>` : PIC[k]}</svg>`, 'pc');
     const g = $('#house .chat'), s = this.at.get(m.id); if (!g) return;
     const px = spotOf(s.room)[0] + s.x, x = Math.max(20, Math.min(340, px)), top = spotOf(s.room)[1] + this.FLOOR - (m.kind === 'pet' ? 28 : 53 * sizeOf(m)), y = top - 17, col = safe(m.color, '#0ea5e9');
     const pic = k[0] === '=' ? `<g transform="translate(-9,-9) scale(.75)" fill="none" stroke="#1d1d1f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${P[k.slice(1)] || ''}</g>` : PIC[k];
     g.innerHTML = `<g class="say pic"><rect x="${x - 16}" y="${y - 13}" width="32" height="26" rx="12" stroke="${col}" stroke-width="1.500"/><path d="M${px - 4} ${y + 12.200}h8l-4 6z" fill="#fff" stroke="${col}" stroke-width="1.500" stroke-linejoin="round"/><path d="M${px - 3.200} ${y + 11.800}h6.400" stroke="#fff" stroke-width="2.400"/><g transform="translate(${x},${y})">${pic}</g></g>`;
   },
   hush() {
-    const c = this.chatting, g = $('#house .chat'); if (g) g.innerHTML = ''; this.nextChat = Date.now() + rnd(7000, 15000); if (!c) return;
+    const c = this.chatting, g = $('#house .chat'); if (g) g.innerHTML = ''; if (clayOn()) D3.say(); this.nextChat = Date.now() + rnd(7000, 15000); if (!c) return;
     this.chatting = null; clearTimeout(c.t); for (const id of c.ids) { const s = this.at.get(id); if (s) { s.busy = Date.now() + 900; this.mode(id, ''); } }
   },
   /* a tap on the little house: its owner comes running and is happy about it */
   callHome(id) {
     const s = this.at.get(id); if (!s) return; if (this.chatting?.ids.includes(id)) this.hush(); s.awake = Date.now() + 20000; if (s.nap) this.settle(); s.busy = Date.now() + 3500;
-    const m = memberOf(id), go = () => { this.mode(id, 'jump'); this.picture(m, one([...(PET_TALK[lookOf(m).pet] || []), 'heart'])); clearTimeout(s.t); s.t = setTimeout(() => { this.mode(id, ''); if (!this.chatting) $('#house .chat').innerHTML = ''; }, 2000); };
+    const m = memberOf(id), go = () => { this.mode(id, 'jump'); this.picture(m, one([...(PET_TALK[lookOf(m).pet] || []), 'heart'])); clearTimeout(s.t); s.t = setTimeout(() => { this.mode(id, ''); if (!this.chatting) { $('#house .chat').innerHTML = ''; if (clayOn()) D3.say(id); } }, 2000); };
     if (s.room !== 'yard') return this.goto(id, 'yard', go); const t = this.walk(id, homeX(id) - 30); clearTimeout(s.t); s.t = setTimeout(go, t * 1000);
   },
   /* whoever did a chore runs to that room and celebrates */
@@ -176,10 +177,11 @@ const folk = {
     const n = openCount(), due = this.dueRooms(), mine = chores.filter(c => c.forWho.includes(id) && stat(c).due).length;
     const say = m.kind === 'pet' ? one({dog: ['הב!', 'טיול?', 'הב הב!'], cat: ['מיאו', 'אני הבוס כאן', 'פררר'], rabbit: ['גזר?', 'הופ!'], bird: ['ציוץ!', 'טוויט'], hamster: ['נום נום', 'מי ראה את הגלגל?'], turtle: ['לאט לאט', 'אני בדרך…'], fish: ['בלופ', 'המים מעולים']}[lookOf(m).pet] || ['!'])
       : mine ? (mine === 1 ? 'מטלה אחת שלי מחכה' : `${mine} מטלות שלי מחכות`) : !n ? one(['איזה בית מבריק!', 'עכשיו נחים', 'כל הכבוד לנו']) : one([`אני ${m.name}!`, n === 1 ? 'נשאר רק דבר אחד' : `נשארו ${n}, קטן עלינו`, ...(due.length ? [`מי בא איתי ${named(due[0]) ? 'אל ' : 'ל'}${ROOMS[due[0]]}?`] : [])]);
+    s.busy = Date.now() + 2600; this.mode(id, m.kind === 'pet' ? 'jump' : 'wave'); clearTimeout(s.t); s.t = setTimeout(() => this.mode(id, ''), 1700); clearTimeout(this.sayT);
+    if (clayOn()) { D3.say(id, esc(say)); this.sayT = setTimeout(() => D3.say(id), 2600); return; }
     const g = $('#house .saying'), w = say.length * 6.4 + 18, px = spotOf(s.room)[0] + s.x, x = Math.max(4, Math.min(356 - w, px - w / 2)), y = spotOf(s.room)[1] + this.FLOOR - (m.kind === 'pet' ? 28 : 53 * sizeOf(m)) - 26;
     g.innerHTML = `<g class="say"><rect x="${x}" y="${y}" width="${w}" height="21" rx="10.500"/><path d="M${px - 4} ${y + 20}h8l-4 6z" fill="#fff"/><text x="${x + w / 2}" y="${y + 14.500}" direction="rtl">${esc(say)}</text></g>`;
-    s.busy = Date.now() + 2600; this.mode(id, m.kind === 'pet' ? 'jump' : 'wave'); clearTimeout(s.t); s.t = setTimeout(() => this.mode(id, ''), 1700);
-    clearTimeout(this.sayT); this.sayT = setTimeout(() => g.innerHTML = '', 2600);
+    this.sayT = setTimeout(() => g.innerHTML = '', 2600);
   }
 };
 
@@ -192,10 +194,10 @@ function sunTimes(d = new Date()) {
 function partOf(h, [rise, set]) { return h < rise - .8 || h > set + 1.2 ? 'night' : h < rise + .6 ? 'dawn' : h < 11 ? 'morning' : h < set - 1.6 ? 'day' : h < set ? 'golden' : 'dusk'; }
 function paintSky(now = new Date()) {
   const h = now.getHours() + now.getMinutes() / 60, st = sunTimes(now), part = partOf(h, st), [rise, set] = st, root = document.documentElement;
-  root.dataset.part = part;
+  root.dataset.part = part; if (typeof D3 !== 'undefined') D3.light?.();
   const up = h >= rise && h <= set, t = up ? (h - rise) / (set - rise) : ((h - set + 24) % 24) / (24 - set + rise);
-  /* it travels over the roof: low at the sides, high in the middle */
-  const x = 5 + t * 90, y = 215 - Math.sin(Math.PI * t) * 185, k = `${part}|${Math.round(x)}`;
+  /* it travels behind the roof and stays under the greeting, so the words are always on clear sky */
+  const x = 5 + t * 90, y = 236 - Math.sin(Math.PI * t) * 44, k = `${part}|${Math.round(x)}`;
   const a = $('#skyart'); if (a.dataset.k === k) return; a.dataset.k = k;
   const dark = part === 'night' || part === 'dusk', r = i => (Math.sin(i * 127.1) * 43758.5453 % 1 + 1) % 1;
   a.innerHTML = (dark ? many(part === 'night' ? 46 : 14, i => `<i class="star" style="left:${r(i) * 100}%;top:${r(i + 50) * 270}px;animation-delay:-${r(i + 9) * 6}s;scale:${.6 + r(i + 7)}"></i>`).join('') + (part === 'night' ? '<i class="shoot" style="left:18%;top:60px"></i>' : '') : '')

@@ -69,7 +69,7 @@ Open [the app](https://habayit-shelanu-wine.vercel.app) and sign up with an emai
 
 ## 🧱 How it's built
 
-Plain HTML, CSS and JavaScript with no build step. Every person, pet and room is drawn in code as SVG. Data and sign-in live in Supabase, where database rules keep each home private, and the site is hosted on Vercel.
+Plain HTML, CSS and JavaScript with no build step. Every person, pet and room is modelled in code and shown in 3D with [three.js](https://threejs.org), with SVG drawings for devices without WebGL. Data and sign-in live in Supabase, where database rules keep each home private, and the site is hosted on Vercel.
 
 ## 🛠️ Set it up yourself
 

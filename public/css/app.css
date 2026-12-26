@@ -2,7 +2,7 @@
 @font-face{font-family:"Comix No2";src:url(/fonts/comix-no2-bold.woff) format("woff");font-weight:501 900;font-display:block}
 :root{color-scheme:only light;
 --s1:#a9dcfb;--s2:#eef9ff;--on-sky:#1d1d1f;
---bg:light-dark(#f5f5f7,#0f0c16);--card:light-dark(#fff,#1d1828);--ink:light-dark(#1d1d1f,#f5f3f8);--mute:light-dark(#66666e,#aaa3b5);
+--bg:light-dark(#f5f5f7,#0f0c16);--card:light-dark(#fff,#1d1828);--ink:light-dark(#1d1d1f,#f5f3f8);--mute:light-dark(#4b4b54,#c6bfd0);
 --soft:light-dark(#ececf1,#2c2539);--line:light-dark(#e6e6eb,#332c40);--spring:cubic-bezier(.3,1.45,.5,1);
 --go:#ffd23f;--go-ink:#1f1726;
 --late:light-dark(#c9301a,#ff8a73);--late-s:light-dark(#ffddd6,#4a2023);
@@ -37,7 +37,7 @@ main{padding-bottom:calc(116px + var(--safe-b));display:flex;flex-direction:colu
 #notice{background:var(--now-s);color:var(--ink);padding:12px 18px;font-weight:500;text-align:center}
 .hello{padding:10px 0 6px;display:flex;align-items:center;gap:14px}.hello>div{flex:1}
 .hello h1{font-size:clamp(30px,8vw,40px)}
-.hello p{font-size:17px;font-weight:500;opacity:.78;margin-top:6px}
+.hello p{font-size:18px;font-weight:500;opacity:.95;margin-top:6px}
 
 /* house */
 #house{width:100%;max-width:520px;margin:34px auto 0}
@@ -71,7 +71,7 @@ main{padding-bottom:calc(116px + var(--safe-b));display:flex;flex-direction:colu
 .tile::before{content:"";position:absolute;inset:auto 0 0;height:var(--f,0%);background:var(--c,var(--line));z-index:-1}
 .late{--c:var(--late-s);--k:var(--late)}.now{--c:var(--now-s);--k:var(--now)}.ok{--c:var(--ok-s);--k:var(--ok)}.new{--c:var(--line);--k:var(--mute)}
 .nm{display:block;font:600 17px/1.3 var(--h);overflow-wrap:anywhere}
-.sub{display:block;color:var(--mute);font-size:15px;margin-top:2px}
+.sub{display:block;color:var(--mute);font-size:16px;margin-top:2px}
 .sub em{font-style:normal;font-weight:500;color:var(--k)}
 .ck{width:48px;height:48px;border-radius:50%;border:2.5px solid var(--line);display:grid;place-items:center;color:var(--mute);flex:none;transition:transform .12s,background .2s}
 .ck:hover{border-color:var(--ink);color:var(--ink)}.ck:active{transform:scale(.88)}
@@ -122,7 +122,7 @@ input::placeholder{color:var(--mute);opacity:1}
 .gt i svg.i{width:18px;height:18px;stroke-width:3}
 .got .gt i{background:var(--ok);border-color:var(--ok);color:var(--bg)}
 .gm{flex:1;padding:10px 0;min-height:54px;font-weight:500;font-size:17px;overflow-wrap:anywhere}
-.gm small{display:block;font-weight:400;font-size:15px;color:var(--mute)}
+.gm small{display:block;font-weight:400;font-size:16px;color:var(--mute)}
 .got .gm{color:var(--mute);text-decoration:line-through}
 .qty{background:var(--soft);border-radius:99px;padding:4px 12px;font-weight:500;font-size:15px}
 
@@ -136,20 +136,20 @@ input::placeholder{color:var(--mute);opacity:1}
 .vs b{grid-column:1/-1;text-align:start;font:600 17px/1.25 var(--t)}
 .vs div{display:flex;gap:3px;height:12px}.vs i{border-radius:6px}
 .lg{display:flex;align-items:center;gap:12px;width:100%;padding:9px 0;min-height:56px;border-bottom:1px solid var(--line)}
-.lg>span:nth-child(2){flex:1;font-weight:500;overflow-wrap:anywhere}.lg small{display:block;font-weight:400;font-size:15px;color:var(--mute)}
+.lg>span:nth-child(2){flex:1;font-weight:500;overflow-wrap:anywhere}.lg small{display:block;font-weight:400;font-size:16px;color:var(--mute)}
 .pb{display:inline-flex;align-items:center;gap:4px;font:600 17px/1 var(--n);color:light-dark(#0b77a8,#7fd0f5)}.pb svg.i{width:20px;height:20px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
 .day{font:600 17px/1.2 var(--h);color:var(--mute);padding:18px 0 4px}
 
 /* nav */
 nav{position:fixed;z-index:5;inset:auto 12px calc(10px + var(--safe-b));max-width:480px;margin:auto;border-radius:36px;padding:6px;background:var(--card);box-shadow:0 10px 34px #0000002e,inset 0 0 0 1px color-mix(in srgb,var(--ink) 7%,transparent)}
-nav #nav{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr)) 58px;gap:6px;align-items:center;position:relative}
-#ind{position:absolute;top:6px;bottom:6px;inset-inline-start:6px;width:calc((100% - 58px - 12px - 6px*var(--n,4))/var(--n,4));border-radius:30px;background:var(--soft);transition:transform .5s var(--spring)}
+nav #nav{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr)) var(--pw,70px);gap:6px;align-items:center;position:relative}
+#ind{position:absolute;top:6px;bottom:6px;inset-inline-start:6px;width:calc((100% - var(--pw,70px) - 12px - 6px*var(--n,4))/var(--n,4));border-radius:30px;background:var(--soft);transition:transform .5s var(--spring)}
 nav button{position:relative;display:grid;justify-items:center;gap:3px;padding:7px 0;border-radius:18px;font:600 15px/1 var(--h);color:var(--mute);min-height:56px;align-content:center}
 nav button[aria-current=page]{color:var(--ink)}nav button:active svg{transform:scale(.86)}nav button svg{transition:transform .25s var(--spring)}
 nav button u{position:absolute;top:3px;inset-inline-start:calc(50% + 6px);background:var(--ink);color:var(--bg);border-radius:99px;min-width:21px;height:21px;padding:0 5px;font-size:13px;line-height:21px;text-align:center;text-decoration:none}
-nav .plus{background:var(--go);color:var(--go-ink);border-radius:50%;width:58px;height:58px;padding:0}
-nav .plus svg.i{width:30px;height:30px;stroke-width:2.6}
+/* one flat yellow button that says what it does */
+nav .plus{background:#ffdf6b;color:var(--go-ink);border-radius:30px;width:100%}
 
 /* sheet */
 dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:560px;max-height:92%;background:var(--bg);color:var(--ink);border-radius:30px 30px 0 0;overflow:hidden}
@@ -173,7 +173,7 @@ dialog::backdrop{background:#0d0a1470;backdrop-filter:blur(6px);-webkit-backdrop
 .cols button[aria-pressed=true]{border-width:3px;box-shadow:0 0 0 3px var(--ink)}
 .cols label{background:conic-gradient(red,#ff0,#0c4,#0cf,#40f,#f0c,red);overflow:hidden}.cols input{opacity:0;width:100%;height:100%}
 .err{color:var(--late);font-weight:500;margin-top:14px}
-.note{color:var(--mute);font-size:15px;margin-top:10px}
+.note{color:var(--mute);font-size:16px;margin-top:10px}
 
 
 /* opening, chore endings, celebration */
@@ -208,8 +208,8 @@ dialog{margin:auto;border-radius:30px}.in{max-width:620px}
 .sky{position:relative;isolation:isolate;transition:background .6s}
 .skyart{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;overflow:hidden;direction:ltr}
 .skyart>*{position:absolute}
-.sun{width:64px;height:64px;margin:-32px;border-radius:50%;background:#ffd95a;box-shadow:0 0 0 14px #ffe48a55,0 0 0 32px #ffe48a2e,0 0 90px 30px #ffe9a066}
-[data-part=golden] .sun,[data-part=dawn] .sun{background:#ffb45c;box-shadow:0 0 0 14px #ffc27a55,0 0 0 34px #ffb27a2e,0 0 110px 40px #ffb07a66}
+.sun{width:64px;height:64px;margin:-32px;border-radius:50%;background:#ffd95a;box-shadow:0 0 0 12px #ffe48a55,0 0 0 26px #ffe48a2e}
+[data-part=golden] .sun,[data-part=dawn] .sun{background:#ffb45c;box-shadow:0 0 0 12px #ffc27a55,0 0 0 26px #ffb27a2e}
 .moon{width:46px;height:46px;margin:-23px;border-radius:50%;box-shadow:inset -13px -5px 0 2px #fff3cf;filter:drop-shadow(0 0 16px #fff3cf99);transform:rotate(-18deg)}
 .star{width:3px;height:3px;border-radius:50%;background:#fff;animation:tw 3.4s ease-in-out infinite alternate}
 @keyframes tw{from{opacity:.95}to{opacity:.2}}
@@ -437,7 +437,7 @@ textarea{width:100%;border-radius:16px;border:1.5px solid var(--line);background
 .rtop{align-self:stretch;display:flex;justify-content:flex-end;gap:4px}#recap .rbar i{position:relative;overflow:hidden}#recap .rbar b{position:absolute;inset:0 0 0 auto;width:0;background:#1d1d1f;border-radius:9px}
 .ra .tr{width:min(84vw,400px);margin:0 auto;text-align:start}.ra .tr ul{list-style:none}.ra .tm2{border-radius:12px}.t-mess{animation:tmess 4s .8s both}@keyframes tmess{0%,30%{opacity:1}45%,100%{opacity:0}}.t-fix{animation:tfix 4s .8s both}@keyframes tfix{0%,34%{opacity:0}55%,100%{opacity:1}}
 .t-drop{animation:tdrop .7s both cubic-bezier(.4,0,.7,1)}@keyframes tdrop{from{transform:translateY(-190px);opacity:0}}.t-tap{animation:ttap 1.6s .6s infinite}@keyframes ttap{0%,60%,100%{transform:none}30%{transform:scale(1.3)}}.t-vw{margin-bottom:14px;pointer-events:none}
-@media(max-width:360px){nav button:not(.plus){font-size:13px}}
+@media(max-width:360px){nav{--pw:62px}nav button{font-size:13px}}
 @media(min-width:900px){.foot{padding-inline:5vw}}
 
 /* ---------- the inbox ---------- */
@@ -486,7 +486,7 @@ textarea{width:100%;border-radius:16px;border:1.5px solid var(--line);background
 .df .btn{flex:1}.df.ask{flex-wrap:wrap}.df.ask b,.st-foot b{flex:1 0 100%;text-align:center;font:600 19px/1.2 var(--h);margin-bottom:4px}.df.ask .link,.st-foot .link{flex:1 0 100%;text-align:center}
 .db>.btn.del{display:block;width:100%;margin-top:22px}
 .st-foot{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.st-foot .btn{flex:1;margin:0;max-width:300px;width:auto}.st-top .wayb{background:#ffffffa8}
-.mns{margin-top:18px}.menu small{display:block;color:var(--mute);font-size:15px;font-weight:400}.mns .menu:last-child{border:0}
+.mns{margin-top:18px}.menu small{display:block;color:var(--mute);font-size:16px;font-weight:400}.mns .menu:last-child{border:0}
 .top .ib{width:48px;height:48px}.top .ib svg.i{width:28px;height:28px}
 .lh .ltb{display:flex;width:auto;padding:0 14px;gap:6px;border-radius:99px;background:var(--soft);font-weight:500}.lh .ltb svg.i{width:20px;height:20px}
 .txt button svg.i{width:20px;height:20px}.tray>.link{margin-top:8px}
@@ -513,3 +513,48 @@ textarea{width:100%;border-radius:16px;border:1.5px solid var(--line);background
 #dlg .db:last-child{padding-bottom:calc(26px + var(--safe-b))}
 .ltr:last-child{margin-bottom:26px}.scr{scroll-margin-top:16px}
 .dnb .ltp i{background:#d5f2e2;color:#17694a}.ltr+.ltr{margin-top:12px}
+
+/* ---------- the clay house: one canvas fixed behind the page. The page scrolls by itself, and its white sheet slides over the house until only the list is left ---------- */
+#stage{position:fixed;inset:0 0 auto;z-index:0;overflow:hidden;pointer-events:none;direction:ltr;background:linear-gradient(var(--s1),var(--s2));transition:background .6s}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}#stage .skyart{z-index:0}
+.d3 main{position:relative;z-index:1}
+.d3 :is(#home,#score,#events){flex:1;display:flex;flex-direction:column}
+.d3 :is(#home,#score,#events) .sky{background:none;height:max(380px,58vh);height:max(380px,58svh);padding-bottom:0}
+.d3 #events .sky{height:max(330px,48vh);height:max(330px,48svh)}
+.d3 .sky:not(#shop .sky),.d3 .sky:not(#shop .sky) *{touch-action:pan-y pinch-zoom}
+.d3 .sky :is(button,a){touch-action:manipulation}
+.d3 :is(#home,#score,#events) .body{position:relative;flex:1;background:#fff;border-radius:30px 30px 0 0;margin-top:-22px;padding-top:24px;box-shadow:0 -10px 34px #1b3a5a22}
+.d3 main{padding-bottom:0}.d3 .foot{position:relative;background:#fff;padding-bottom:calc(116px + var(--safe-b))}
+.d3 #jar{display:none}
+.d3 #home .sky,.d3 #score .sky,.d3 #events .sky{-webkit-user-select:none;user-select:none}
+/* inside a room the greeting makes way */
+#home .hello,#home .top b{transition:opacity .3s}.in3 #home :is(.hello,.top b){opacity:0}.in3 #home .ib{background:#ffffffd9;color:#1d1d1f}
+/* the drawn house is still the model behind it, and the way in for a keyboard or a screen reader */
+.d3 #home .stick{position:relative;height:100%}.d3 #home .sky #house{position:absolute;inset:auto 0 24px;margin:auto;width:70%;max-height:60%;opacity:0;pointer-events:none}.d3 #house *{animation:none!important;transition:none!important}
+.d3 #home .stick:has(#house :focus-visible)::after{content:"";position:absolute;inset:auto 8% 30px;height:60%;border-radius:26px;box-shadow:0 0 0 3px var(--on-sky);pointer-events:none}
+.d3[data-tab=home] .cloud,.opn .cloud{display:none}
+.say3{position:absolute;left:0;top:0;max-width:min(260px,84vw);padding:7px 14px;border-radius:20px;background:#fff;box-shadow:0 0 0 2px var(--c),0 6px 16px #1b3a5a33;font:500 16px/1.25 var(--h);color:#1d1d1f;direction:rtl;text-align:center;text-wrap:balance}
+.say3::after{content:"";position:absolute;left:var(--x,50%);bottom:-7px;width:12px;height:12px;margin-left:-6px;background:#fff;box-shadow:2px 2px 0 var(--c);transform:rotate(45deg);clip-path:polygon(110% -10%,110% 110%,-10% 110%)}
+.say3.pc{padding:7px 12px}.say3 svg{display:block;width:30px;height:30px}
+/* the opening is this same canvas, over everything; at the end the page rises over it */
+.opn{overflow:hidden}.opn #stage{z-index:11}.opn main,.opn nav{visibility:hidden}
+#splash.d3s{align-content:start;padding-top:9vh}#splash.d3s::before{display:none}#splash.d3s .mark,#splash.d3s p{display:none}
+#splash.d3s h1{font-size:clamp(44px,13vw,72px);margin:0;color:#fff;text-shadow:0 2px 0 #3d86b8,0 10px 26px #1c5c8a66;opacity:0;transform:translateY(-14px) scale(.94);transition:opacity .45s,transform .6s var(--spring);animation:none}#splash.d3s.ttl h1{opacity:1;transform:none}
+.rise3 main .body,.rise3 .foot{animation:up3 .75s cubic-bezier(.2,.9,.3,1)}.rise3 nav{animation:up3 .75s .08s cubic-bezier(.2,.9,.3,1) backwards}.rise3 .sky .in{animation:fd3 .6s .2s backwards}
+@keyframes up3{from{transform:translateY(100vh)}}@keyframes fd3{from{opacity:0;transform:translateY(-12px)}}
+/* signing in happens at the front door */
+#gate.live{background:none}#gate.live .box{padding-top:calc(16px + env(safe-area-inset-top,0px))}#gate.live .hero{width:fit-content;margin:0 auto;padding:10px 24px 12px;border-radius:24px;background:#fffdf8f2;color:#1d1d1f;box-shadow:0 6px 18px #1b3a5a26}#gate.live .hero h1{margin-top:0;font-size:26px}#gate.live .hero p{margin-top:2px}#gate.live .panel{margin-top:max(150px,calc(43vh - 104px))}
+.opn:has(#gate.live.on) #stage::after{content:"";position:absolute;inset:46% 0 0;background:linear-gradient(#fff0,#fff 60px)}
+/* soft cards, a photo of each room, and a bubble to pop */
+.d3 .rb{border-radius:26px;margin-bottom:14px;box-shadow:inset 0 2px 0 #fffc,inset 0 -4px 0 #0000000d,0 8px 18px #24304a17}.d3 .rb::after{display:none}
+img.rpic{width:120px;aspect-ratio:330/276;object-fit:contain;bottom:auto;top:50%;transform:translateY(-50%);inset-inline-start:2px}.rb:has(.tray) img.rpic,.rb:has(.row+.row+.row) img.rpic{top:8px;transform:none}
+.d3 .ck:not(.on,.open){position:relative;background:radial-gradient(circle,#ffffff4d 40%,#9fd6ff42 60%,#9fd6ffbd 71%)}.d3 .ck:not(.on,.open) svg{display:none}
+.d3 .ck:not(.on,.open)::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 40deg,#ff9fd0,#ffe39a,#a5f0cf,#8fd0ff,#c9b0ff,#ff9fd0);-webkit-mask:radial-gradient(circle,#0000 57%,#000 70%);mask:radial-gradient(circle,#0000 57%,#000 70%);opacity:.75}
+.d3 .ck:not(.on,.open)::after{content:"";position:absolute;left:20%;top:15%;width:27%;height:18%;border-radius:50% 45% 40% 55%;background:#fff;transform:rotate(-38deg);box-shadow:1px 23px 0 -3px #ffffffb0}
+img.house{height:auto}
+@media(min-width:900px){
+.d3 #home{display:grid;min-height:100vh}.d3 #home .sky{height:auto}.d3 #home .stick{position:sticky;top:14px;height:calc(100vh - 28px)}
+.d3 #home .body{margin-top:0;border-radius:0;padding-top:44px;box-shadow:none}.d3[data-tab=home] #skyart{left:50%;width:50%}
+}
+/* while the family celebrates, "undo" waits lower down so it never covers the words */
+body:has(#yay) .back{bottom:calc(28px + var(--safe-b))}body:has(#yay) .back2{bottom:calc(132px + var(--safe-b))}

@@ -204,13 +204,16 @@ function petArt(m) {
   return `<ellipse rx="11" ry="1.600" fill="#000" opacity=".14"/><g class="fl2 hm">${art}</g>`;
 }
 const TALL = {short: .93, mid: 1, high: 1.07}, sizeOf = m => (m.kind === 'child' ? .68 : .9) * TALL[lookOf(m).tall];
-const figure = m => m.kind === 'pet' ? petArt(m) : `<g transform="scale(${sizeOf(m).toFixed(3)})">${personArt(m)}</g>`;
+/* everywhere outside the house they are a photo of the clay figure; without WebGL, and in the hidden model of the house, the drawing */
+const clayOn = () => typeof D3 !== 'undefined' && D3.on && !lite();
+const figure = (m, joy) => clayOn() ? D3.figure(m, joy) : drawn(m);
+const drawn = m => m.kind === 'pet' ? petArt(m) : `<g transform="scale(${sizeOf(m).toFixed(3)})">${personArt(m)}</g>`;
 const danceOf = m => m.kind === 'pet' ? 'hop' : lookOf(m).dance;
 const portrait = (m, cls = '') => `<svg class="${cls}" viewBox="${m.kind === 'pet' ? '-20 -31 44 34' : m.kind === 'child' ? '-14 -41 28 44' : '-17 -54 34 57'}" aria-hidden="true"><g class="pn">${figure(m)}</g></svg>`;
 /* the face alone, for small round badges */
-const bust = m => { const l = lookOf(m), [b, f] = headArt(l, safe(m.color, '#0ea5e9')); return m.kind === 'pet' ? `<svg x="-90" y="-90" width="180" height="180" viewBox="-14 -30 38 34">${petArt(m)}</svg>` : `<g transform="translate(0,14) scale(.94)">${b}<path d="M-16 40V74Q-60 78-64 120H64Q60 78 16 74V40z" fill="${safe(m.color, '#0ea5e9')}"/><path d="M-16 40V74Q0 88 16 74V40z" fill="${dk(l.skin, .18)}"/>${f}</g>`; };
+const bust = m => { if (clayOn()) return `<image x="-90" y="-90" width="180" height="180" href="${D3.face(m)}"/>`; const l = lookOf(m), [b, f] = headArt(l, safe(m.color, '#0ea5e9')); return m.kind === 'pet' ? `<svg x="-90" y="-90" width="180" height="180" viewBox="-14 -30 38 34">${petArt(m)}</svg>` : `<g transform="translate(0,14) scale(.94)">${b}<path d="M-16 40V74Q-60 78-64 120H64Q60 78 16 74V40z" fill="${safe(m.color, '#0ea5e9')}"/><path d="M-16 40V74Q0 88 16 74V40z" fill="${dk(l.skin, .18)}"/>${f}</g>`; };
 function familySvg(cheer, list = living(), min = 230) {
   const w = m => m.kind === 'pet' ? 36 : m.kind === 'child' ? 24 : 28; let x = 0;
-  const g = list.map(m => { x += w(m); return `<g class="pn ${cheer ? `jump d-${danceOf(m)}` : ''}" style="transform:translate(${x - w(m) / 2}px,0)"><g style="animation-delay:-${(x * 7) % 360}ms">${figure(m)}</g></g>`; }).join('');
+  const g = list.map(m => { x += w(m); return `<g class="pn ${cheer ? `jump d-${danceOf(m)}` : ''}" style="transform:translate(${x - w(m) / 2}px,0)"><g style="animation-delay:-${(x * 7) % 360}ms">${figure(m, cheer)}</g></g>`; }).join('');
   return `<svg class="family" viewBox="${Math.min(0, (x - min) / 2)} -56 ${Math.max(min, x)} 60" aria-hidden="true">${g}</svg>`;
 }

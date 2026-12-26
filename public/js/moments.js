@@ -7,7 +7,7 @@ const layer = () => $('#dlg').open ? $('#dlg') : document.body; /* an open sheet
 function toast(m, undo, o = {}) {
   $('#said').textContent = m + (o.sub ? `, ${o.sub}` : '') + (undo ? '. אפשר לבטל' : '');
   clearTimeout(momentT); document.querySelectorAll('.moment,.wash').forEach(n => n.remove()); backOff?.();
-  if (undo && lite()) { momentT = setTimeout(() => backBubble(undo, o.other, 1), 40); return; } /* the plain list: the line moved, that says it all */
+  if (undo && (lite() || o.small)) { momentT = setTimeout(() => backBubble(undo, o.other, lite()), 40); return; } /* the plain list: the line moved, that says it all */
   momentT = setTimeout(() => { /* after the sheet has closed or repainted */
     const calm = calmMotion(), big = (o.scene || o.over) && !calm && !lite(), ms = o.scene && big ? play(o.scene) : 0, n = document.createElement('div');
     n.className = big ? 'moment big' : 'moment'; n.setAttribute('aria-hidden', 'true');

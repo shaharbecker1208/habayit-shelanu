@@ -72,6 +72,7 @@ function paintHouse() {
   $('#attic').setAttribute('aria-label', `בועות השבוע: ${all.map(m => `${m.name} ${w.by[m.id] || 0}`).join(', ')}. למסך הבועות`);
   set('#suds', suds(all, pw)); paintSock(); paintYard();
   folk.mount(living());
+  if (clayOn()) D3.paint(due, late, ps.map(m => m ? [colorOf(m.id), pw(m)] : ['#7d7689', '+' + (all.length - 5)]));
 }
 /* soap bubbles from the chimney, in everyone's colours: at least one each, more for whoever did more this week */
 const soap = (m, r, st) => `<g class="sud" style="${st}"><circle cx="284" cy="2" r="${r}" fill="${colorOf(m.id)}" fill-opacity=".5" stroke="${colorOf(m.id)}" stroke-width="1.2"/><path d="M${284 - r * .55} ${2 - r * .15}a${r * .6} ${r * .6} 0 0 1 ${r * .5}-${r * .5}" fill="none" stroke="#fff" stroke-width="1.500" stroke-linecap="round"/></g>`;
@@ -115,7 +116,7 @@ function doneRow(x, chore) {
   const l = sorted(logs).find(y => y.date === today() && (chore ? y.choreId : y.taskId) === x.id), who = l ? l.who : chore ? x.lastWho : x.who, id = esc(x.id);
   return `<li class="row"><div class="rl">${faces(who)}<button class="rm" data-act="${chore ? 'chore' : 'task'}" data-id="${id}" data-k="c${id}"><span class="nm">${esc(x.name || x.title)}</span><span class="sub">${esc(nameOf(who) || 'נעשה')}${l && waiting(l) ? ', הבועות בדרך' : ''}</span></button>${l ? words(l) : ''}${ckBtn(x, true, chore ? 'undo-chore' : 'undo-task', x.name || x.title)}</div></li>`;
 }
-const roomPic = k => `<svg class="rpic" viewBox="0 0 106 86" aria-hidden="true">${RP[k][0]}${RP[k][2]}</svg>`;
+const roomPic = k => clayOn() ? `<img class="rpic" alt="" src="${D3.room(k)}">` : `<svg class="rpic" viewBox="0 0 106 86" aria-hidden="true">${RP[k][0]}${RP[k][2]}</svg>`;
 const NOTE = '<svg class="rpic" viewBox="0 0 106 86" aria-hidden="true"><rect x="24" y="20" width="58" height="58" fill="#ffd23f" transform="rotate(-5 53 49)"/><path d="M34 40l36-3M35 50l36-3M36 60l22-2" stroke="#b98a00" stroke-width="3" stroke-linecap="round"/><circle cx="51" cy="23" r="5" fill="#e5432a"/></svg>';
 const openCount = () => active(chores).filter(c => stat(c).due).length + active(tasks).filter(t => !t.eventId && !t.done && t.date <= today()).length;
 function paintHome() {
@@ -215,13 +216,15 @@ function render() {
   paintSky();
   for (const b of document.querySelectorAll('.brand')) b.textContent = home?.name || 'הבית שלנו';
   for (const t in TABS) $('#' + t).hidden = t !== tab;
+  document.documentElement.dataset.tab = tab;
   if (draft?.type === 'bell') bellRead(); const news = ready && bellNew(); for (const b of document.querySelectorAll('.bell')) { b.hidden = !ready; b.classList.toggle('new', news); b.setAttribute('aria-label', news ? 'הודעות, יש חדש' : 'הודעות'); }
   if (tab === 'events' && !events && ready) tab = 'home'; $('nav').style.setProperty('--n', tabs().length); $('.foot').hidden = !ready;
   const g = groc.filter(x => !x.got).length;
-  set('#nav', tabs().map(k => { const l = TABS[k], c = k === 'shop' ? g : 0; return `<button data-act="tab" data-v="${k}" data-k="${k}" ${tab === k ? 'aria-current="page"' : ''}>${ic({home: 'home', shop: 'cart', events: 'cal', score: 'bub'}[k])}${l}${c ? `<u>${c}</u>` : ''}</button>`; }).join('') + `<button class="plus" data-act="plus" aria-label="הוספה" ${ready ? '' : 'disabled'}>${ic('plus')}</button>`);
+  set('#nav', tabs().map(k => { const l = TABS[k], c = k === 'shop' ? g : 0; return `<button data-act="tab" data-v="${k}" data-k="${k}" ${tab === k ? 'aria-current="page"' : ''}>${ic({home: 'home', shop: 'cart', events: 'cal', score: 'bub'}[k])}${l}${c ? `<u>${c}</u>` : ''}</button>`; }).join('') + `<button class="plus" data-act="plus" ${ready ? '' : 'disabled'}>${ic('plus')}הוספה</button>`);
   $('#ind').style.transform = `translateX(calc(${-tabs().indexOf(tab)} * (100% + 6px)))`;
   if (['bell', 'filter'].includes(draft?.type)) paintSheet();
   ({home: paintHome, shop: paintShop, events: paintEvents, score: paintScore})[tab]();
+  D3.view?.();
   if (draft?.type === 'history' && $('#hist')) paintHist();
 }
 function notice(m) { $('#notice').textContent = m || ''; $('#notice').hidden = !m; }
@@ -241,11 +244,11 @@ const write = async (ts, f) => { await f(); await pull(...ts); };
 const DONE = ['chores', 'tasks', 'log'];
 
 /* ---------- writes ---------- */
-async function doneIt(c, t, who, date, quick) {
+async function doneIt(c, t, who, date, quick, big = true) {
   const id = uid(), x = c || t, pts = c ? c.points : taskPts();
   await write(DONE, () => api.insert('log', {id, homeId: home.id, kind: c ? 'chore' : 'task', choreId: c?.id || null, taskId: t?.id || null, title: x.name || x.title, who, date, points: pts}));
   const l = logs.find(z => z.id === id), team = l && waiting(l) ? '. הבועות בדרך' : l?.bonus > 0 ? `. עבודת צוות! עוד ${ptsW(l.bonus)} לכל ילד` : l?.bonus === null && !adult() ? '. ההורים יחליטו על בונוס' : '';
-  toast(x.name || x.title, () => write(DONE, () => api.remove('log', id)), {over: true, other: quick ? () => openPick(x.id) : null, sub: `${ptsW(pts)} ל${who.length > 1 ? 'כל אחד' : nameOf(who)}${team}`});
+  toast(x.name || x.title, () => write(DONE, () => api.remove('log', id)), {over: big, small: !big && !team, other: quick ? () => openPick(x.id) : null, sub: `${ptsW(pts)} ל${who.length > 1 ? 'כל אחד' : nameOf(who)}${team}`});
 }
 const logBack = l => ({id: l.id, homeId: l.homeId, kind: l.kind, choreId: l.choreId, taskId: l.taskId, title: l.title, who: l.who, date: l.date, points: l.points, createdAt: l.createdAt});
 async function removeLog(l) { await write(DONE, () => api.remove('log', l.id)); toast('הרישום נמחק', () => write(DONE, () => api.insert('log', logBack(l)))); }
@@ -388,14 +391,16 @@ const grown = f => (...a) => adult() ? f(...a) : toast('מבוגר בבית יכ
 const ACT = {
   ...FRIEND_ACT, ...REMIND_ACT, ...ALLOW_ACT, ...TOGETHER_ACT, ...EVENT_ACT, ...FUN_ACT, ...ABOUT_ACT, ...ROOM_ACT, ...PLAN_ACT, ...FORM_ACT,
   tab: v => { const ks = tabs(), dir = Math.sign(ks.indexOf(tab) - ks.indexOf(v)); if (dir) setTimeout(() => calmMotion() || $('#' + v).animate([{opacity: 0, transform: `translateX(${dir * 46}px) scale(.985)`}, {opacity: 1, transform: 'none'}], {duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)'})); tab = v; pick = null; LS.set('chores.tab', v); render(); scrollTo(0, 0); if (v === 'score' && ready) loadFriends(); },
-  room: v => { room = room === v ? null : v; pick = null; render(); if (room && innerWidth < 900) $('#list').scrollIntoView({behavior: calmMotion() ? 'auto' : 'smooth', block: 'center'}); },
+  room: v => { room = room === v ? null : v; pick = null; render(); if (room && innerWidth < 900 && !clayOn()) $('#list').scrollIntoView({behavior: calmMotion() ? 'auto' : 'smooth', block: 'center'}); },
   mine: v => { onlyMine = v || ''; LS.set('habayit.view.' + home.id, v || 'all'); pick = null; render(); }, poke: (v, id) => folk.poke(id), kennel: (v, id) => folk.callHome(id),
   pick: (v, id) => { pick = pick?.id === id ? null : {id, when: '0', date: today(), who: []}; render(); },
   multi: () => { pick.multi = true; pick.who = [me()?.id].filter(Boolean); render(); }, mark: v => { if (!adult() && v === me()?.id) return; pick.who = pick.who.includes(v) ? pick.who.filter(x => x !== v) : [...pick.who, v]; render(); },
   when: v => { pick.when = v; pick.date = v === '1' ? shift(today(), -1) : today(); render(); },
   did: async (v, id, n) => { const who = v.split(',').filter(Boolean), p = pick, c = chores.find(x => x.id === p.id), t = tasks.find(x => x.id === p.id); if (!who.length || !p.date || p.date > today()) return; const was = openCount(), before = who.map(earned), row = n.closest('.row'), at0 = n.getBoundingClientRect();
-    const ms = play(c ? sceneOf(c) : 'bubbles', row); fly(at0, who, worth(p.id), ms); pick = null;
-    if (!await run(() => doneIt(c, t, who, p.date, p.quick))) return render();
+    /* every chore pops a bubble in its room and sends the rest to the jar; only the one that closes the day gets the whole screen */
+    const last = was === 1 && p.date === today() && (c ? stat(c).due && !(c.times > 1 && nToday(c) + 1 < c.times) : !t.eventId && t.date <= today());
+    const ms = last ? play(c ? sceneOf(c) : 'bubbles', row) : 0; if (!last && c) D3.pop?.(roomOf(c)); fly(at0, who, worth(p.id), ms); pick = null;
+    if (!await run(() => doneIt(c, t, who, p.date, p.quick, last))) return render();
     if (lite()) return; funAfter(who, before, ms);
     setTimeout(() => folk.cheer(who, c && roomOf(c)), Math.max(0, ms - 500)); setTimeout(() => { if (was && !openCount() && !t?.eventId) celebrate(); }, ms + 500); },
   'undo-chore': (v, id) => run(async () => { const l = sorted(logs).find(x => x.choreId === id && x.date === today()); if (l) await removeLog(l); else ACT.chore(v, id); }),
@@ -419,7 +424,7 @@ const ACT = {
   switch: v => { LS.set('habayit.home', v); location.reload(); }, newhome: () => { draft = null; paintSheet(); gate.show({view: 'quick', members: null, kind: '', title: '', made: null, picks: null}); },
   leavedemo: () => leaveDemo(),
   password: async () => { const u = await api.user(); open_({type: 'password', email: u?.email || '', pw: '', back: draft}); },
-  signout: async () => { await pushOff(); try { await api.signOut(); } catch {} LS.set('habayit.mode', null); LS.set('habayit.home', null); location.href = location.pathname; },
+  signout: async () => { await pushOff(); try { await api.signOut(); } catch {} LS.set('habayit.sign', null); LS.set('habayit.mode', null); LS.set('habayit.home', null); location.href = location.pathname; },
   got: (v, id) => run(() => { const g = groc.find(x => x.id === id); return write(G1, () => api.update('groceries', id, g.got ? {got: false, gotAt: null} : {got: true, gotAt: new Date().toISOString()})); }),
   usual: v => run(() => addItem(v)), empty: () => run(emptyCart), per: v => { period = v; render(); }, close: leave_, save: () => { draft.ask = 0; return save(); }, del
 };
@@ -476,10 +481,12 @@ async function boot() {
   unwatch?.(); let late = new Set(), t = 0, first = true;
   unwatch = api.watch(home.id, tbl => { late.add(tbl); clearTimeout(t); t = setTimeout(() => { const l = [...late]; late = new Set(); if (l.includes('friends')) loadFriends(); if (l.includes('kudos') || l.includes('prizes')) loadTogether(); if (l.includes('reminders') || l.includes('notes')) loadReminders(); pull(...l.filter(x => SET[x])).catch(() => {}); }, 120); }, on => { if (on && !first) pull(...TABLES).catch(() => {}); if (on) first = false; });
 }
-const gateNow = x => { gated = true; gate.show(x); };
+const gateNow = x => { gated = true; if (D3.on && tab !== 'home') { tab = 'home'; render(); } gate.show(x); };
+/* the clay house needs WebGL; where there is none, and in the plain list, everything stays drawn */
+function wake3() { if (lite() || !D3.start?.()) return; document.fonts.load('600 62px "Comix No2"', 'אב1').then(() => D3.fonts()).catch(() => {}); }
 (async () => {
   tab = TABS[LS.get('chores.tab')] ? LS.get('chores.tab') : 'home';
-  applyRooms(storedRooms()); render(); opening(lite());
+  applyRooms(storedRooms()); wake3(); const back = Date.now() - (+LS.get('habayit.in') || 0); if (D3.on && !(back >= 0 && back < 36e5)) tab = 'home'; render(); opening(lite());
   const cfg = window.HABAYIT || {}, demo = LS.get('habayit.mode') === 'demo' && !inviteCode() && !friendCode();
   if (!demo && !cfg.url) return gateNow({view: 'setup'});
   api = demo ? demoApi() : supabaseApi(cfg);

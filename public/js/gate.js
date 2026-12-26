@@ -9,11 +9,11 @@ const STARTERS = [['שטיפת רצפה', 7, 3, 'living', '🧹'], ['זריקת 
   ['סידור החדר', 2, 1, 'bed', '🛏️', 'child'], ['סידור צעצועים', 1, 1, 'living', '🧺', 'child'], ['עריכת שולחן', 1, 1, 'kitchen', '🍽️', 'child'], ['טיול עם הכלב', 1, 1, 'living', '🐕', 'dog', 3], ['ניקוי ארגז חול', 2, 2, 'bath', '🐾', 'cat'], ['ניקוי הכלוב', 7, 2, 'living', '🐾', 'cage'], ['האכלת חיית המחמד', 1, 1, 'kitchen', '🥣', 'pet', 2]];
 let g = null;
 const gate = {
-  show(x) { g = {...g, ...x}; this.paint(); $('#gate').classList.add('on'); document.documentElement.style.overflow = 'hidden'; $('#gate').scrollTop = 0; },
-  hide() { putDown($('#gate')); $('#gate').classList.remove('on'); document.documentElement.style.overflow = ''; g = null; },
+  show(x) { g = {...g, ...x}; this.paint(); $('#gate').classList.add('on'); document.documentElement.style.overflow = 'hidden'; $('#gate').scrollTop = 0; D3.gate?.(true); },
+  hide() { putDown($('#gate')); $('#gate').classList.remove('on'); document.documentElement.style.overflow = ''; g = null; D3.gate?.(false); },
   paint() {
-    const n = $('#gate'), y = n.scrollTop, k = document.activeElement?.dataset?.k;
-    n.innerHTML = `<div class="box">${VIEWS[g.view]()}${/^(home|quick)/.test(g.view) && !homes.length ? wayOut() : ''}</div>`; const s = n.querySelector('.hero'); if (s) { const h = tidyHouse(); s.prepend(h); }
+    const n = $('#gate'), live = D3.on && !ready, y = n.scrollTop, k = document.activeElement?.dataset?.k;
+    n.innerHTML = `<div class="box">${VIEWS[g.view]()}${/^(home|quick)/.test(g.view) && !homes.length ? wayOut() : ''}</div>`; const s = n.querySelector('.hero'); n.classList.toggle('live', !!(live && s)); if (s && !live) s.prepend(tidyHouse());
     n.scrollTop = y; if (k) n.querySelector(`[data-k="${CSS.escape(k)}"]`)?.focus({preventScroll: true});
   },
   err(m) { g.err = m; g.wait = false; this.paint(); }
@@ -27,7 +27,7 @@ const suits = (s, all = g.members) => { const p = all.filter(m => m.kind === 'pe
 
 /* nobody gets stuck in setup: back to the sign-in page from the trial, or out of the wrong account */
 const wayOut = () => `<p class="note" style="text-align:center;margin-top:18px">${api.demo ? 'זאת גרסת הניסיון' : `נכנסת עם <bdi>${esc(user?.email)}</bdi>`}</p><button class="link" data-g="leave" data-k="leave" style="margin-top:0">${api.demo ? 'חזרה למסך הכניסה' : 'יציאה מהחשבון'}</button>`;
-const leaveDemo = () => { LS.set('habayit.mode', null); LS.set('habayit.home', null); location.href = location.pathname; };
+const leaveDemo = () => { LS.set('habayit.sign', null); LS.set('habayit.mode', null); LS.set('habayit.home', null); location.href = location.pathname; };
 /* a stand-in name for whoever has none yet, never the same twice */
 const spare = m => { const l = m.kind === 'pet' ? [PETS[m.look.pet]] : m.kind === 'child' ? ['ילד/ה'] : g.kind === 'couple' ? ['החצי השני'] : g.kind === 'roommates' ? ['שותף/ה'] : ['עוד מבוגר/ת'], used = g.members.filter(x => x !== m && x.kind === m.kind).map(x => clean(x.name)), before = g.members.slice(0, g.members.indexOf(m)).filter(x => x.kind === m.kind && (m.kind !== 'pet' || x.look.pet === m.look.pet) && g.members.indexOf(x)).length; let n = before + 1, t = l[0] + (n > 1 ? ` ${n}` : ''); while (used.includes(t)) t = `${l[0]} ${++n}`; return t; };
 const VIEWS = {
