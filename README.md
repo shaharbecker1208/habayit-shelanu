@@ -47,14 +47,11 @@ Nobody ever woke up excited to take out the trash. We can't fix that, but we can
 
 🏘️ **Friend homes.** Peek at how your friends' house is doing and send a flower. Your chores stay private.
 
-📖 **A weekly story.** Once a week, one nice thing about each person.
-
 ↩️ **Oops-proof.** Tapped by mistake? Catch the bubble before it floats away.
 
 <div align="center">
 
 <img src="docs/img/done.jpg" width="220" alt="Everything is done: the whole family is dancing in front of the house"> &nbsp;
-<img src="docs/img/recap.jpg" width="220" alt="A page from the weekly story"> &nbsp;
 <img src="docs/img/shop.jpg" width="220" alt="The shopping list">
 
 <img src="docs/img/studio-wide.jpg" width="680" alt="The character studio on a computer">
