@@ -25,9 +25,11 @@ const dueFor = id => [...active(chores).filter(c => stat(c).due), ...active(task
 /* one button with a funnel holds both questions; the title says what is shown now */
 const filtered = () => span === 'week' || !!onlyMine;
 const viewW = () => (span === 'week' ? 'השבוע' : 'היום') + (!onlyMine ? '' : onlyMine === me()?.id ? ' שלי' : ` של ${esc(memberOf(onlyMine)?.name || '')}`);
-const filterBtn = () => `<button class="flb${filtered() ? ' on' : ''}" data-act="filter" data-k="filter" aria-label="סינון: ${viewW()}">${ic('funnel')}סינון</button>`;
+const filterBtn = () => `<button class="flb${filtered() ? ' on' : ''}" data-act="filter" data-k="filter" aria-label="סינון: ${viewW()}">${ic('funnel')}</button>`;
 /* what is far off waits in one closed card */
-let laterOn = false;
+let laterOn = false, doneOn = false;
+/* and so does what is already done today */
+const doneBox = l => l.length ? `<section class="ltr dnb${doneOn ? ' on' : ''}"><button data-act="donebox" data-k="donebox" aria-expanded="${doneOn}"><span class="ltp" aria-hidden="true"><i>${ic('check')}</i></span><span class="ltt"><b>נעשה היום</b><small>${l.length === 1 ? 'מטלה אחת' : `${l.length} מטלות`}</small></span>${ic('down')}</button>${doneOn ? `<ul class="did">${l.join('')}</ul>` : ''}</section>` : '';
 const laterBox = l => { if (!l.length) return ''; const n = l.length;
   return `<section class="ltr${laterOn ? ' on' : ''}"><button data-act="later" data-k="later" aria-expanded="${laterOn}"><span class="ltp" aria-hidden="true">${l.slice(0, 3).map(r => `<i class="w-${roomOf(r.c)}">${emo(r.c.icon || guessIcon(r.c.name))}</i>`).join('')}</span><span class="ltt"><b>בהמשך</b><small>${n === 1 ? 'מטלה אחת' : `${n} מטלות`}, ${n === 1 ? '' : 'הראשונה '}${l[0].s.label}</small></span>${ic('down')}</button>${laterOn ? `<ul class="nx">${l.map(r => choreRow(r.c, 1)).join('')}</ul>` : ''}</section>`; };
 /* the bell: everything somebody wants to tell me, so the home screen keeps to the chores */
@@ -99,7 +101,7 @@ async function savePlan(d) {
   if (await run(() => write(['chores'], async () => { if (add.length) await api.insert('chores', firstChores(add, six()).map(x => ({...x, homeId: home.id}))); await Promise.all(out.map(c => api.update('chores', c.id, {archivedAt: new Date().toISOString()}))); }))) { done('starters'); close_(); render(); }
 }
 const PLAN_ACT = {
-  filter: () => open_({type: 'filter'}), unfilter: () => { span = 'day'; ACT.mine(''); }, later: () => { laterOn = !laterOn; render(); },
+  filter: () => open_({type: 'filter'}), unfilter: () => { span = 'day'; ACT.mine(''); }, later: () => { laterOn = !laterOn; render(); }, donebox: () => { doneOn = !doneOn; render(); },
   bell: () => { open_({type: 'bell'}); render(); },
   span: v => { span = v; pick = null; render(); },
   pref: (v, id, n) => { const k = n.dataset.f; LS.set('habayit.' + k, v || null); paintMode(); if (k === 'lite') { pick = null; cache.delete('#list'); if (lite()) { room = null; clearTimeout(folk.timer); } else { folk.key = ''; } } if (draft) paintSheet(); render(); },

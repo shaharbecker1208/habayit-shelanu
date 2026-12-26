@@ -33,9 +33,9 @@ const PET_PRIZED = {wear: {glasses: 100, party: 250, cape: 500, crown: 1000}}, e
 const priceOf = (f, k) => PRIZED.find(p => p[0] === f && p[1] === k)?.[2] || 0;
 const prizedName = ([f, k]) => (LOOKS[f]?.[k] || MULTI[f]?.[k]);
 
-/* ---------- the two buttons above the list ---------- */
+/* ---------- the wheel, next to the filter ---------- */
 const openNow = () => [...active(chores).filter(c => stat(c).due && isMine(c)).map(c => ({id: c.id, n: c.name, p: c.points, r: roomOf(c)})), ...active(tasks).filter(t => !t.eventId && !t.done && t.date <= today() && isMine(t)).map(t => ({id: t.id, n: t.title, p: taskPts(), r: 'note'}))];
-const funBar = () => openNow().length > 1 && logs.length > 2 ? `<div class="fun"><button data-act="wheel" data-k="wheel">${ic('wheel')}גלגל מזל</button></div>` : '';
+const funBar = () => openNow().length > 1 && logs.length > 2 ? `<button class="flb whb" data-act="wheel" data-k="wheel" aria-label="גלגל מזל">${ic('wheel')}</button>` : '';
 const mixUp = l => l.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
 function goTo(id) { draft = null; paintSheet(); tab = 'home'; room = null; onlyMine = ''; span = 'day'; pick = {id, when: '0', date: today(), who: []}; render(); document.querySelector(`#list [data-id="${CSS.escape(id)}"]`)?.closest('.row').scrollIntoView({behavior: calmMotion() ? 'auto' : 'smooth', block: 'center'}); }
 const WHEEL_C = ['#ffd23f', '#8fd8f7', '#ff9db5', '#a8e0b8', '#c9bffa', '#ffb98a', '#7fd6c8', '#f4a6e0'];

@@ -70,3 +70,5 @@ const FORM_ACT = {
     draft.far = v === 'x'; if (v !== 'x') draft.every = Number(v); else if (usualFreq(draft.every)) draft.every = 3; if (draft.day != null && draft.day !== '') draft.start = naturalStart(draft); paintSheet(); },
   sub: v => open_({type: v, back: draft, ...(v === 'homeset' ? {title: home.name, tp: taskPts()} : {})}), cancel: () => close_(), stay: () => { draft.ask = 0; paintSheet(); }
 };
+/* the hint inside an empty date field looks at the attribute, so the attribute follows what was picked */
+document.addEventListener('input', e => { if (/^(date|time)$/.test(e.target.type)) e.target.setAttribute('value', e.target.value); });
