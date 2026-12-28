@@ -18,7 +18,7 @@ const LOOKS = {
   brows: {soft: 'רכות', straight: 'ישרות', arched: 'מקושתות', thick: 'עבות', thin: 'דקות'},
   nose: {small: 'קטן', button: 'כפתור', straight: 'ישר', wide: 'רחב', long: 'ארוך', bump: 'עם אופי'},
   mouth: {smile: 'חיוך', grin: 'צחוק', soft: 'רגוע', smirk: 'חצי חיוך', lips: 'שפתיים', tongue: 'לשון', gap: 'שן חסרה'},
-  beard: {none: 'בלי', stubble: 'זיפים', tache: 'שפם', goatee: 'זקנקן', beard: 'זקן', full: 'זקן ארוך'},
+  beard: {none: 'בלי', stubble: 'זיפים', tache: 'שפם', goatee: 'זקנקן', short: 'זקן קצר', beard: 'זקן', full: 'זקן ארוך'},
   top: {tee: 'טי שירט', stripes: 'פסים', heart: 'לב', star: 'כוכב', jersey: 'ספורט', tank: 'גופייה', shirt: 'מכופתרת', hoodie: 'קפוצ׳ון', knit: 'סוודר', jacket: 'ז׳קט', blazer: 'חליפה', overalls: 'סרבל', dress: 'שמלה', pajama: 'פיג׳מה', vneck: 'צווארון וי', blouse: 'חולצה חגיגית', cardigan: 'קרדיגן', sundress: 'שמלת קיץ', wrap: 'שמלת מעטפת', gown: 'שמלה ארוכה', galaxy: 'חולצת גלקסיה'},
   bottom: {jeans: 'ג׳ינס', wide: 'רחבים', tights: 'טייץ', shorts: 'קצרים', skirt: 'חצאית', maxi: 'חצאית ארוכה', flare: 'מתרחבים', pencil: 'חצאית צרה', tutu: 'חצאית טוטו'},
   shoes: {sneakers: 'סניקרס', boots: 'מגפיים', sandals: 'סנדלים', slippers: 'נעלי בית', socks: 'גרביים', bare: 'יחפים', flats: 'נעלי בובה', heels: 'עקבים', skates: 'גלגיליות'},
@@ -98,13 +98,13 @@ function noseArt(l) {
   return `<path d="${d}" stroke="${c}" stroke-width="3.600" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
 }
 function mouthArt(l) {
-  const c = mix(l.skin, l.marks.includes('lipstick') ? '#c4143c' : '#a02c38', l.marks.includes('lipstick') ? .92 : .62), y = l.beard === 'beard' || l.beard === 'full' ? 2 : 0, ln = d => `<path d="${d}" stroke="${y ? lt(c, .2) : c}" stroke-width="4" fill="none" stroke-linecap="round"/>`, open = 'M-18 28Q0 33 18 28Q15 48 0 48T-18 28z';
+  const c = mix(l.skin, l.marks.includes('lipstick') ? '#c4143c' : '#a02c38', l.marks.includes('lipstick') ? .92 : .62), y = ['short', 'beard', 'full'].includes(l.beard) ? 2 : 0, ln = d => `<path d="${d}" stroke="${y ? lt(c, .2) : c}" stroke-width="4" fill="none" stroke-linecap="round"/>`, open = 'M-18 28Q0 33 18 28Q15 48 0 48T-18 28z';
   return `<g transform="translate(1,${y})">${{smile: ln('M-15 31Q0 44 15 31'), grin: `<path d="${open}" fill="#7a2230"/><path d="M-16 29.500Q0 34 16 29.500L14 35Q0 39-14 35z" fill="#fff"/><path d="M-9 44Q0 37 9 44Q0 50-9 44z" fill="#f2788a"/>`, soft: ln('M-10 34Q0 39 10 34'), smirk: ln('M-11 36Q4 40 15 29'),
     lips: `<path d="M-15 33Q-6 26 0 30Q6 26 15 33Q8 43 0 43T-15 33z" fill="${c}"/><path d="M-15 33Q0 37 15 33" stroke="${dk(c, .35)}" stroke-width="2" fill="none"/>`, tongue: `<path d="M2 37Q3 50 10 48T15 32z" fill="#f2788a"/>${ln('M-15 31Q0 44 15 31')}`, gap: `<path d="${open}" fill="#7a2230"/><path d="M-16 29.500Q-8 32-3 32.500V38Q-9 38-14 35zM5 32.500Q10 32 16 29.500L14 35Q10 37.500 5 38z" fill="#fff"/>`}[l.mouth]}</g>`;
 }
 function beardArt(l) {
   const c = dk(l.hairColor, .12), low = 'M-46 2C-45 36-27 62 0 64S45 36 46 2C41 18 33 22 21 22Q0 15-21 22C-33 22-41 18-46 2z', tache = '<path d="M0 23C-8 17-22 20-27 31C-14 33-6 31 0 27C6 31 14 33 27 31C22 20 8 17 0 23z"', gap = '<path d="M-17 31Q0 27 17 31Q10 44 0 44T-17 31z" fill="' + l.skin + '" opacity=".9"/>';
-  return {none: '', stubble: `<clipPath id="fc-${l.face}"><path d="${FACE[l.face]}"/></clipPath><path clip-path="url(#fc-${l.face})" d="${low}" fill="${c}" opacity=".22"/>`, tache: `${tache} fill="${c}"/>`, goatee: `${tache} fill="${c}"/><path d="M-13 47Q0 42 13 47Q10 66 0 67T-13 47z" fill="${c}"/>`, beard: `<path d="${low}" fill="${c}"/>${gap}`, full: `<path d="M-46 2C-47 44-34 94 0 96S47 44 46 2C41 18 33 22 21 22Q0 15-21 22C-33 22-41 18-46 2z" fill="${c}"/>${gap}<path d="M-14 58Q-10 74-12 84M12 58Q10 72 12 82" stroke="${lt(c, .2)}" stroke-width="3" fill="none" stroke-linecap="round" opacity=".5"/>`}[l.beard];
+  return {none: '', stubble: `<clipPath id="fc-${l.face}"><path d="${FACE[l.face]}"/></clipPath><path clip-path="url(#fc-${l.face})" d="${low}" fill="${c}" opacity=".22"/>`, tache: `${tache} fill="${c}"/>`, goatee: `${tache} fill="${c}"/><path d="M-13 47Q0 42 13 47Q10 66 0 67T-13 47z" fill="${c}"/>`, short: `<path d="${low}" fill="${c}" opacity=".78"/>${gap}`, beard: `<path d="${low}" fill="${c}"/>${gap}`, full: `<path d="M-46 2C-47 44-34 94 0 96S47 44 46 2C41 18 33 22 21 22Q0 15-21 22C-33 22-41 18-46 2z" fill="${c}"/>${gap}<path d="M-14 58Q-10 74-12 84M12 58Q10 72 12 82" stroke="${lt(c, .2)}" stroke-width="3" fill="none" stroke-linecap="round" opacity=".5"/>`}[l.beard];
 }
 function specArt(l) {
   const f = (d, x = '#ffffff40', s0 = '#2b2430', w = 4, s = l.glassColor || s0) => `<g fill="${x}" stroke="${s}" stroke-width="${w}" stroke-linejoin="round">${two(`<path d="${d}"/>`)}<path d="M-5-2Q0-6 5-2" fill="none"/></g>`;
