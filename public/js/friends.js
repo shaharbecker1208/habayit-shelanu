@@ -30,7 +30,7 @@ const FRIEND_SHEETS = {
   share: () => ['מה רואים עלינו?', shareFld(), 1],
   addfriend: () => ['בית חבר חדש', `<p class="note">יוצרים קישור ושולחים אותו לחברים. כשמבוגר בבית שלהם יאשר, הבתים יתחברו. הקישור טוב לבית אחד ולשבועיים.</p>` + shareFld(), 1],
   befriend: () => [`${esc(draft.name)} רוצים להיות חברים`, `<div style="text-align:center;margin-top:10px">${miniHouse({id: draft.code})}</div>` + shareFld(), 1],
-  friend: () => [esc(draft.name), `<p class="note">אחרי הניתוק אף אחד מהבתים לא יראה את השני. אפשר להתחבר שוב עם קישור חדש.</p><button class="btn del${draft.sure ? ' sure' : ''}" style="width:100%;margin-top:14px" data-act="unfriend" data-k="unfriend">${draft.sure ? 'בטוח? לנתק' : 'ניתוק הבית'}</button>`]
+  friend: () => [esc(draft.name), `<p class="note">אחרי הניתוק אף אחד מהבתים לא יראה את השני. אפשר להתחבר שוב עם קישור חדש.</p><button class="btn del" style="width:100%;margin-top:14px" data-act="unfriend" data-k="unfriend">ניתוק הבית</button>`]
 };
 const FRIEND_SAVE = {share: 'שמירה', addfriend: 'יצירת קישור', befriend: 'להיות חברים'};
 async function saveFriend(d) {
@@ -47,7 +47,7 @@ const FRIEND_ACT = {
   share: () => open_({type: 'share', share: home.share || 'none'}),
   addfriend: () => open_({type: 'addfriend', share: friends?.length || home.share !== 'none' ? home.share : 'total'}),
   friend: (v, id) => { if (adult()) open_({type: 'friend', id, name: friends.find(f => f.id === id).name}); },
-  unfriend: () => { if (!draft.sure) { draft.sure = true; return paintSheet(); } const d = draft; return run(async () => { await api.unfriend(home.id, d.id); close_(); toast(`${d.name}: הבתים כבר לא מחוברים`); await loadFriends(); }); },
+  unfriend: v => { if (v !== 'yes') return askSure(`לנתק את ״${esc(draft.name)}״?`, '', 'unfriend', 'ניתוק'); const d = draft; return run(async () => { await api.unfriend(home.id, d.id); close_(); toast(`${d.name}: הבתים כבר לא מחוברים`); await loadFriends(); }); },
   cheer: (v, id, n) => run(async () => { const f = friends.find(x => x.id === id), was = f.sent; if (was === v) return; f.sent = v; render(); if (!calmMotion()) n.querySelector('.pic')?.animate([{transform: 'none'}, {transform: 'translateY(-26px) scale(1.7) rotate(-12deg)'}, {transform: 'none'}], {duration: 620, easing: 'cubic-bezier(.3,1.45,.5,1)'}); try { await api.cheer(home.id, id, v); toast(`נשלח אל ״${f.name}״`); } catch (e) { f.sent = was; render(); throw e; } }),
   tofriends: () => { if (draft?.type === 'bell') close_(); scoreOn = 'friends'; if (tab !== 'score') ACT.tab('score'); else render(); setTimeout(() => $('#sc-friends')?.scrollIntoView({block: 'start'}), 60); }
 };

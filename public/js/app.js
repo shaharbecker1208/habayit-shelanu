@@ -313,11 +313,11 @@ function paintSheet() {
   if (!draft) { if (d.open) { putDown(d); d.close(); } return; }
   const top0 = d.querySelector('.db')?.scrollTop || 0, [title, body, save] = SHEETS[draft.type](), key = draft.type + (draft.id || ''), same = d.dataset.t === key;
   d.dataset.t = key;
-  const own = draft.type === 'member' && memberOf(draft.id)?.userId, del = draft.id && ['chore', 'task', 'log', 'item', 'member', 'remind', 'event'].includes(draft.type) && !(draft.type === 'member' && (!adult() || draft.id === me()?.id));
+  const del = draft.id && ['chore', 'task', 'log', 'item', 'member', 'remind', 'event'].includes(draft.type) && !(draft.type === 'member' && (!adult() || draft.id === me()?.id));
   const a = document.activeElement, k = d.contains(a) && a.dataset.k;
   d.setAttribute('aria-label', title.replace(/<[^>]*>/g, ' ').trim());
   draft.hasSave = !!save; const saveW = save && (MORE_SAVE[draft.type] ? MORE_SAVE[draft.type] : draft.id || ['homeset', 'password'].includes(draft.type) ? 'שמירה' : 'הוספה'), was = d.open;
-  d.innerHTML = `${sheetHead(title)}<div class="db">${body}${del ? `<button class="btn del${draft.sure ? ' sure' : ''}" data-act="del" data-k="fdel">${draft.sure ? own ? 'בטוח? הגישה תיפסק' : 'בטוח? להסיר' : draft.type === 'member' ? 'להסיר מהבית' : 'מחיקה'}</button>` : ''}${draft.err ? `<p class="err" role="alert">${esc(draft.err)}</p>` : ''}</div>${sheetFoot(draft, saveW)}`;
+  d.innerHTML = `${sheetHead(title)}<div class="db">${body}${del ? `<button class="btn del" data-act="del" data-k="fdel">${draft.type === 'member' ? 'להסיר מהבית' : 'מחיקה'}</button>` : ''}${draft.err ? `<p class="err" role="alert">${esc(draft.err)}</p>` : ''}</div>${sheetFoot(draft, saveW)}`;
   if (draft.type === 'history') paintHist();
   if (!d.open) {
     d.showModal();
@@ -373,9 +373,9 @@ async function save() {
   });
   if (ok) { if (d.fresh) d.back = null; close_(); toast(d.id ? 'נשמר' : d.type === 'log' ? 'הביצוע נרשם' : `נוסף: ${nm}`); }
 }
-async function del() {
+async function del(yes) {
   const d = draft; if (d.type === 'remind') return ACT['drop-reminder']();
-  if (['chore', 'member', 'event'].includes(d.type) && !d.sure) { d.sure = true; return paintSheet(); }
+  if (['chore', 'member', 'event'].includes(d.type) && yes !== 'yes') { const x = {chore: chores, member: members, event: events}[d.type].find(y => y.id === d.id), n = esc(x.name || x.title); return askSure(d.type === 'member' ? `להסיר את ${n} מהבית?` : `למחוק את ״${n}״?`, x.userId ? 'הגישה לבית תיפסק.' : '', 'del', d.type === 'member' ? 'להסיר' : 'מחיקה'); }
   if (await run(async () => {
     if (d.type === 'log') return removeLog(logs.find(l => l.id === d.id));
     if (d.type === 'item') { const g = groc.find(x => x.id === d.id); await write(G1, () => api.remove('groceries', g.id)); return toast(`${g.name} ירד מהרשימה`, () => write(G1, () => api.insert('groceries', gBack(g)))); }
@@ -424,7 +424,7 @@ const ACT = {
   password: async () => { const u = await api.user(); open_({type: 'password', email: u?.email || '', pw: '', back: draft}); },
   signout: async () => { await pushOff(); try { await api.signOut(); } catch {} LS.set('habayit.sign', null); LS.set('habayit.mode', null); LS.set('habayit.home', null); location.href = location.pathname; },
   got: (v, id) => run(() => { const g = groc.find(x => x.id === id); return write(G1, () => api.update('groceries', id, g.got ? {got: false, gotAt: null} : {got: true, gotAt: new Date().toISOString()})); }),
-  usual: v => run(() => addItem(v)), empty: () => run(emptyCart), per: v => { period = v; render(); }, close: leave_, save: () => { draft.ask = 0; return save(); }, del
+  usual: v => run(() => addItem(v)), empty: () => run(emptyCart), per: v => { period = v; render(); }, close: leave_, save: () => save(), del
 };
 let busy = false;
 addEventListener('pointerdown', e => { tap = [e.clientX, e.clientY]; }, true);

@@ -49,12 +49,16 @@ const LOOSE = ['back', 'err', 'sure', 'ask', 'open', 'all', 'far', 'snap', 'sel'
 const shot = d => JSON.stringify(d, (k, v) => LOOSE.includes(k) ? undefined : v);
 const dirty = d => !d.hasSave ? false : !d.id && ['task', 'chore'].includes(d.type) ? !!clean(d.name) : shot(d) !== d.snap;
 const sheetHead = title => `<div class="dh">${draft.back ? `<button class="wayb" data-act="close" data-k="hback">${ic('back')}חזרה</button>` : ''}<h2>${title}</h2>${draft.back ? '' : `<button class="wayb x" data-act="close" data-k="hx">סגירה${ic('x')}</button>`}</div>`;
-const sheetFoot = (d, save) => d.ask ? `<div class="df ask" role="alert"><b>לשמור את השינויים?</b><button class="btn" data-act="save" data-k="fsave">שמירה</button><button class="btn q" data-act="cancel" data-k="fno">לא לשמור</button><button class="link" data-act="stay" data-k="fstay">להמשיך לערוך</button></div>`
-  : save ? `<div class="df"><button class="btn" data-act="save" data-k="fsave">${save}</button></div>` : '';
-function leave_() { if (draft && dirty(draft)) { draft.ask = 1; return paintSheet(); } close_(); }
+const sheetFoot = (d, save) => save ? `<div class="df"><button class="btn" data-act="save" data-k="fsave">${save}</button></div>` : '';
+/* a question that must be noticed: it jumps to the middle and everything behind it goes dark. Any answer closes it, and so does a tap beside it */
+function askPop(q, note, buttons) { const p = $('#askd'); p.innerHTML = `<b id="ask-q">${q}</b>${note ? `<p>${note}</p>` : ''}${buttons}<button class="link" data-act="stay">${buttons.includes('data-act="save"') ? 'להמשיך לערוך' : 'ביטול'}</button>`; if (!p.open) p.showModal(); }
+const askSure = (q, note, act, word, id = '') => askPop(q, note, `<button class="btn del" data-act="${act}" data-v="yes" data-id="${esc(id)}">${word}</button>`);
+$('#askd').addEventListener('click', e => { if (e.target === e.currentTarget || e.target.closest('[data-act]')) e.currentTarget.close(); });
+function leave_() { if (draft && dirty(draft)) return askPop('לשמור את השינויים?', '', '<button class="btn" data-act="save">שמירה</button><button class="btn q" data-act="cancel">לא לשמור</button>'); close_(); }
 
 /* the phone's own back button, or a swipe, closes what is open instead of leaving the site */
 const topLayer = () => {
+  if ($('#askd').open) return () => $('#askd').close();
   if ($('#studio')?.open) return () => studio.leave(); if ($('#recap')) return () => $('#recap [data-r=x]')?.click(); if (draft) return leave_;
   if (g && $('#gate').classList.contains('on')) return {home3: G.to1, home1: G.toquick, mail: G.back, quick: homes.length ? G.cancel : null}[g.view] || null;
   if (pick) return () => { pick = null; render(); }; if (room) return () => ACT.room(room); if (ready && tab !== 'home') return () => ACT.tab('home'); return null;
@@ -68,7 +72,7 @@ const FORM_ACT = {
   all: () => { draft.all = !draft.all; if (!draft.all && ['room', 'points', 'icon'].includes(draft.open)) draft.open = ''; paintSheet(); },
   freq: v => { if (v === 'once') { if (draft.type !== 'task') ACT.kind('task'); return; } if (draft.type === 'task') ACT.kind('chore'); if (draft.type !== 'chore') return;
     draft.far = v === 'x'; if (v !== 'x') draft.every = Number(v); else if (usualFreq(draft.every)) draft.every = 3; if (draft.day != null && draft.day !== '') draft.start = naturalStart(draft); paintSheet(); },
-  sub: v => open_({type: v, back: draft, ...(v === 'homeset' ? {title: home.name, tp: taskPts()} : {})}), cancel: () => close_(), stay: () => { draft.ask = 0; paintSheet(); }
+  sub: v => open_({type: v, back: draft, ...(v === 'homeset' ? {title: home.name, tp: taskPts()} : {})}), cancel: () => close_(), stay: () => {}
 };
 /* the hint inside an empty date field looks at the attribute, so the attribute follows what was picked */
 document.addEventListener('input', e => { if (/^(date|time)$/.test(e.target.type)) e.target.setAttribute('value', e.target.value); });
