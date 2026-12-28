@@ -9,6 +9,7 @@ const EVENT_KINDS = {
   trip: ['טיול או חופשה', 'sun', ['לסגור לינה', 'לבדוק מסמכים', 'לארוז', 'מטענים ותרופות', 'למצוא מי ישקה עציצים', 'לזרוק זבל לפני שיוצאים']],
   other: ['משהו אחר', 'gift', []]
 };
+const evKind = e => Object.keys(EVENT_KINDS).find(k => EVENT_KINDS[k][1] === e.pic) || 'other';
 const evOf = t => (events || []).find(e => e.id === t.eventId);
 const evTasks = e => active(tasks).filter(t => t.eventId === e.id).sort((a, b) => a.done - b.done || a.createdAt.localeCompare(b.createdAt));
 const evLive = () => active(events || []).filter(e => e.date >= shift(today(), -2)).sort((a, b) => a.date.localeCompare(b.date));
@@ -25,7 +26,7 @@ function eventBlock(e) {
 function paintEvents() {
   const l = evLive(), old = active(events || []).filter(e => !l.includes(e)).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
   $('#events-n').textContent = l.length ? `${l[0].title}, ${evWhen(l[0])}` : 'מה מתקרב אצלכם?';
-  if (clayOn()) D3.cake(l[0], l[0] ? evTasks(l[0]) : []);
+  if (clayOn()) D3.event(l[0] ? evKind(l[0]) : 'none', l[0], l[0] ? evTasks(l[0]) : []);
   set('#events-list', l.map(eventBlock).join('')
     + (adult() ? `<div class="evk">${Object.entries(EVENT_KINDS).map(([k, [n, p]]) => `<button data-act="new-event" data-v="${k}" data-k="ek${k}">${pic(p)}${n}</button>`).join('')}</div>` : '')
     + (old.length ? `<section class="sec evold"><h2>כבר היו</h2>${old.map(e => `<button class="menu" data-act="event" data-id="${esc(e.id)}">${pic(PIC[e.pic] ? e.pic : 'gift')}<span class="rt"><b>${esc(e.title)}</b><small>${fmt(e.date)}</small></span></button>`).join('')}</section>` : ''));

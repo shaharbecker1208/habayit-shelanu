@@ -24,8 +24,16 @@ const PET_TALK = {dog: ['bone', 'ball'], cat: ['fish', 'heart'], rabbit: ['carro
 
 /* ---------- the yard: every dog and cat has a little house of its own under the big one, up to five ---------- */
 const yardPets = () => living().filter(m => m.kind === 'pet' && ['dog', 'cat'].includes(lookOf(m).pet)).slice(0, 5);
-const YARD = [0, 243], homeX = id => { const l = yardPets(), i = l.findIndex(m => m.id === id); return i < 0 ? null : 298 - i * Math.min(84, 248 / Math.max(1, l.length - 1)); };
+const YARD = [0, 243], homeX = id => { const l = yardPets(), i = l.findIndex(m => m.id === id); return i < 0 ? null : 298 - i * Math.min(84, (tented() ? 118 : 248) / Math.max(1, l.length - 1)); };
+const tented = () => [...bedsOf(living()).values()].some(b => b.k === 'tent');
 const spotOf = r => POS[r] || YARD;
+/* who sleeps where. Grown-ups first: two in the bed, one on the sofa, a mattress in the living room and one in the bedroom, and everybody else in a tent in the yard.
+   It depends only on who lives here, so whoever wakes up for a moment goes back to the same place */
+const TENT = 105, bedsOf = l => {
+  const p = l.filter(m => m.kind !== 'pet'), all = [...p.filter(m => m.kind !== 'child'), ...p.filter(m => m.kind === 'child')], at = new Map(); let t = 0;
+  const free = [['bed', 0, 'bed'], ['bed', 1, 'bed'], ['sofa', 0, 'living'], ['mat', 0, 'living'], ['mat', 1, 'bed']].filter(q => POS[q[2]]);
+  all.forEach((m, i) => { const [k, n, room] = free[i] || ['tent', t++, 'yard']; at.set(m.id, {k, i: n, room}); }); return at;
+};
 const petHome = m => { const c = safe(m.color, '#f43f8e'), d = dk(c, .22), cat = lookOf(m).pet === 'cat';
   return cat ? `<ellipse rx="25" ry="2.500" fill="#000" opacity=".16"/><path d="M-17-29L-19-47-4-37zM17-29L19-47 4-37z" fill="${d}"/><path d="M-15.500-33l-1.200-9 7.500 5zM15.500-33l1.200-9-7.500 5z" fill="#ffd9e4"/><path d="M-21 0V-20Q-21-39 0-39T21-20V0z" fill="${c}"/><path d="M-21-6H21V0H-21z" fill="${d}"/><circle cy="-13" r="10.500" fill="#3b2a3f"/><path d="M-9.500-8.500a10.500 10.500 0 0 0 19 0Q0-12-9.500-8.500z" fill="#ffe9c9"/><g transform="translate(0 -31) scale(.55)"><rect x="-13" y="-8" width="26" height="16" rx="8" fill="#fff"/>${PIC.fish}</g><rect x="28" y="-25" width="5" height="25" fill="#d9b98a"/><path d="M28-21l5 2M28-16l5 2M28-11l5 2M28-6l5 2" stroke="#b08f5e" stroke-width="1"/><rect x="24" y="-2.500" width="13" height="2.500" rx="1" fill="${d}"/><rect x="25" y="-27.500" width="11" height="3" rx="1.500" fill="${d}"/>`
     : `<ellipse rx="26" ry="2.500" fill="#000" opacity=".16"/><rect x="-19" y="-25" width="38" height="25" fill="#e3ae6e"/><path d="M-19-17H19M-19-9H19" stroke="#c98f4e" stroke-width="1"/><path d="M-19-24L0-42 19-24z" fill="#d49a58"/><path d="M-26-21L0-46 26-21l-4 3L0-39-22-18z" fill="${c}"/><path d="M-22-18L0-39 22-18l-1.600 1.300L0-35.500-20.400-16.700z" fill="${d}"/><path d="M-9.500 0V-11a9.500 9.500 0 0 1 19 0V0z" fill="#4a2f22"/><path d="M-9.500 0v-3Q0-6 9.500-3v3z" fill="#ffe9c9"/><g transform="translate(0 -27.500) scale(.5)"><rect x="-12" y="-7" width="24" height="14" rx="7" fill="#fff"/>${PIC.bone}</g><path d="M26-6h14l2 6H24z" fill="${c}"/><ellipse cx="33" cy="-6" rx="7" ry="1.800" fill="#8d5a3b"/>`; };
@@ -95,9 +103,8 @@ const folk = {
     s.t = setTimeout(() => { if (s.nap) return; this.mode(id, 'work do-' + k); s.t = setTimeout(() => { s.actTill = 0; this.mode(id, ''); }, ms); }, t * 1000 + 60);
   },
   dueRooms: () => Object.keys(ROOMS).filter(k => prevDue?.[k]),
-  /* at night: two in the bed, two on the sofa, a sleepover on the floors for the rest */
   settle() {
-    const night = this.sleepy(); let bed = 0, sofa = 0, rug = 0;
+    const night = this.sleepy(); const beds = bedsOf(this.list || []); let rug = 0;
     for (const m of this.list || []) {
       const n = this.el(m.id), s = this.at.get(m.id); if (!n) continue;
       const nap = night && !(s.awake > Date.now());
@@ -107,11 +114,11 @@ const folk = {
       const Z = (x, y) => `<text class="zz" x="${x}" y="${y}" font-size="9" fill="#fff" stroke="#1d1d1f55" stroke-width=".4">z</text>`;
       clearTimeout(s.t);
       const hx = m.kind === 'pet' ? homeX(m.id) : null; if (hx != null) { s.room = 'yard'; s.x = hx; this.place(m.id, 0); z.innerHTML = `<g transform="translate(-1,2) scale(.72,.62)">${petArt(m).replace(/class="(tail|eye)"/g, '')}</g>${Z(12, -20)}`; continue; }
-      if (m.kind === 'pet') { s.room = POS.living ? 'living' : Object.keys(POS)[0]; s.x = 48 + rug++ * 20; this.place(m.id, 0); z.innerHTML = `<g transform="translate(0,1) scale(.92,.8)">${petArt(m).replace(/class="(tail|eye)"/g, '')}</g>${Z(12, -22)}`; continue; }
-      const inBed = !!POS.bed && bed < 2, i = inBed ? bed++ : sofa++ + (POS.living ? 0 : 2), floors = ['living', 'laundry', 'kitchen', 'bath', 'bed', 'balcony'].filter(q => POS[q]), k = sizeOf(m), l = lookOf(m);
-      const f = inBed ? -1 : i - 2, onFloor = f >= 0; s.room = inBed ? 'bed' : onFloor ? floors[f % floors.length] : 'living'; s.x = inBed ? 29 : onFloor ? 20 + (f / floors.length | 0) % 2 * 46 : 44 + i % 2 * 34; this.place(m.id, 0);
-      const y = inBed ? -26 - (1 - i) * 7 : onFloor ? -7 : -24, w = inBed ? 52 : 22;
-      z.innerHTML = `<g transform="translate(0,${y})"><g transform="rotate(-90) scale(${k})"><g transform="scale(${m.kind === 'child' ? .165 : .135})">${headArt({...l, hat: 'none', glasses: 'none'}, safe(m.color, '#0ea5e9'), true).join('')}</g></g></g><rect x="${inBed ? 8 : 6}" y="${y - 3}" width="${w}" height="${inBed ? 13 : 12}" rx="5" fill="${safe(m.color, '#0ea5e9')}"/><path d="M${inBed ? 14 : 11} ${y - 2}v11" stroke="#ffffff80" stroke-width="2.500"/>${Z(0, y - 10)}`;
+      if (m.kind === 'pet') { s.room = POS.living ? 'living' : Object.keys(POS)[0]; s.x = 48 + rug++ * 20; s.rug = rug; this.place(m.id, 0); z.innerHTML = `<g transform="translate(0,1) scale(.92,.8)">${petArt(m).replace(/class="(tail|eye)"/g, '')}</g>${Z(12, -22)}`; continue; }
+      const b = beds.get(m.id), k = sizeOf(m), l = lookOf(m), inBed = b.k === 'bed', mat = b.k === 'mat', tent = b.k === 'tent', c = safe(m.color, '#0ea5e9'); s.room = b.room;
+      s.x = inBed ? 29 : mat ? 34 : tent ? TENT + (b.i % 2 ? 24 : -14) : 44; this.place(m.id, 0);
+      const y = inBed ? -26 - (1 - b.i) * 7 : mat ? -9 : tent ? -20 + (b.i % 6 >> 1) * 9 : -24, w = inBed ? 52 : mat ? 40 : 22;
+      z.innerHTML = `${mat ? '<rect x="-12" y="-7" width="62" height="7" rx="3" fill="#fff7ea"/>' : tent && !b.i ? '<path d="M-24 4L-8-46H42L58 4z" fill="#f2a73d"/><path d="M-12 4L0-38H34L46 4z" fill="#7a4d1c"/>' : ''}<g transform="translate(0,${y})"><g transform="rotate(-90) scale(${k})"><g transform="scale(${m.kind === 'child' ? .165 : .135})">${headArt({...l, hat: 'none', glasses: 'none'}, c, true).join('')}</g></g></g><rect x="${inBed ? 8 : 6}" y="${y - 3}" width="${w}" height="${inBed ? 13 : 12}" rx="5" fill="${c}"/><path d="M${inBed ? 14 : 11} ${y - 2}v11" stroke="#ffffff80" stroke-width="2.500"/>${Z(0, y - 10)}`;
     }
     this.dim();
   },
