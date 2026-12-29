@@ -53,6 +53,8 @@ function supabaseApi({url, key}) {
     /* reminders, notifications, team bonus (supabase/3-reminders-team.sql) */
     async saveReminder(home, p) { return must(await sb.rpc('save_reminder', {p_home: home, p})); },
     async deleteReminder(id) { must(await sb.rpc('delete_reminder', {p_id: id})); },
+    /* a chore for when it is needed (supabase/11-when-needed.sql) */
+    async needChore(id, on) { must(await sb.rpc('need_chore', {p_id: id, p_on: on})); },
     async nudge(member, text, chore) { must(await sb.rpc('nudge', {p_member: member, p_text: text, p_chore: chore})); },
     async seenNote(id) { must(await sb.rpc('seen_note', {p_id: id})); },
     async setBonus(log, bonus) { must(await sb.rpc('set_bonus', {p_log: log, p_bonus: bonus})); },
@@ -68,7 +70,7 @@ function supabaseApi({url, key}) {
 
 function demoApi() {
   const K = 'habayit.demo', read = () => JSON.parse(LS.get(K) || 'null') || Object.fromEntries(TABLES.map(t => [t, []]));
-  let d = read(); d.reminders ||= []; d.notes ||= []; d.prizes ||= []; d.kudos ||= []; for (const m of d.members) m.parent ??= m.kind === 'adult' && d.homes.find(h => h.id === m.homeId)?.kind === 'family'; for (const c of d.chores) { c.rotate ||= []; c.times ||= 1; c.onDay ??= null; } d.events ||= []; for (const t of d.tasks) t.eventId ??= null; for (const h of d.homes) { h.kudosFirst ||= false; h.rooms ??= null; h.teamMode ||= 'off'; h.teamPoints ||= 1; } const save = () => LS.set(K, JSON.stringify(d));
+  let d = read(); d.reminders ||= []; d.notes ||= []; d.prizes ||= []; d.kudos ||= []; for (const m of d.members) m.parent ??= m.kind === 'adult' && d.homes.find(h => h.id === m.homeId)?.kind === 'family'; for (const c of d.chores) { c.rotate ||= []; c.times ||= 1; c.onDay ??= null; c.onNeed ??= false; c.neededAt ??= null; } d.events ||= []; for (const t of d.tasks) t.eventId ??= null; for (const h of d.homes) { h.kudosFirst ||= false; h.rooms ??= null; h.teamMode ||= 'off'; h.teamPoints ||= 1; } const save = () => LS.set(K, JSON.stringify(d));
   const last = (k, id) => d.log.filter(l => l[k] === id).sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))[0];
   /* the same bookkeeping the database triggers do */
   const follow = () => {
@@ -78,7 +80,7 @@ function demoApi() {
     save();
   };
   const bonus = l => { const h = d.homes.find(x => x.id === l.homeId); return h.teamMode === 'off' || d.members.filter(m => m.kind === 'child' && l.who.includes(m.id)).length < 2 ? 0 : h.teamMode === 'auto' ? h.teamPoints : null; };
-  const base = {homes: {taskPoints: 1, share: 'none', teamMode: 'off', teamPoints: 1, rooms: null}, members: {look: {}, sort: 0, userId: null}, chores: {forWho: [], rotate: [], times: 1, baseDone: null, onDay: null}, tasks: {forWho: [], eventId: null}, log: {choreId: null, taskId: null}, groceries: {qty: '', note: '', got: false}, usuals: {}};
+  const base = {homes: {taskPoints: 1, share: 'none', teamMode: 'off', teamPoints: 1, rooms: null}, members: {look: {}, sort: 0, userId: null}, chores: {forWho: [], rotate: [], times: 1, baseDone: null, onDay: null, onNeed: false, neededAt: null}, tasks: {forWho: [], eventId: null}, log: {choreId: null, taskId: null}, groceries: {qty: '', note: '', got: false}, usuals: {}};
   return {
     demo: true,
     async user() { return {id: 'demo'}; }, async signOut() { LS.set(K, null); },
@@ -89,6 +91,7 @@ function demoApi() {
     async remove(t, ids) { ids = [ids].flat(); d[t] = d[t].filter(r => !ids.includes(r.id)); follow(); },
     async setUsuals(home, counts) { for (const [name, count] of Object.entries(counts)) { const u = d.usuals.find(x => x.homeId === home && x.name === name); u ? u.count = count : d.usuals.push({homeId: home, name, count}); } save(); },
     async createHome(name, kind, members, me) { const id = uid(); await this.insert('homes', {id, name, kind}); await this.insert('members', members.map((m, i) => ({...m, parent: m.kind === 'adult' && kind === 'family', homeId: id, sort: i, userId: i === me ? 'demo' : null}))); return id; },
+    async needChore(id, on) { d.chores.find(c => c.id === id).neededAt = on ? new Date().toISOString() : null; save(); },
     async invite() { throw new Error('demo'); }, async peek() { return null; }, async join() { throw new Error('demo'); },
     /* two made-up neighbours, to show how it looks */
     async friends() {

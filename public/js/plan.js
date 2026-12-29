@@ -33,6 +33,11 @@ let laterOn = false, doneOn = false;
 const doneBox = l => l.length ? `<section class="ltr dnb${doneOn ? ' on' : ''}"><button data-act="donebox" data-k="donebox" aria-expanded="${doneOn}"><span class="ltp" aria-hidden="true"><i>${ic('check')}</i></span><span class="ltt"><b>נעשה היום</b><small>${l.length === 1 ? 'מטלה אחת' : `${l.length} מטלות`}</small></span>${ic('down')}</button>${doneOn ? `<ul class="did">${l.join('')}</ul>` : ''}</section>` : '';
 const laterBox = l => { if (!l.length) return ''; const n = l.length;
   return `<section class="ltr${laterOn ? ' on' : ''}"><button data-act="later" data-k="later" aria-expanded="${laterOn}"><span class="ltp" aria-hidden="true">${l.slice(0, 3).map(r => `<i class="w-${roomOf(r.c)}">${emo(r.c.icon || guessIcon(r.c.name))}</i>`).join('')}</span><span class="ltt"><b>בהמשך</b><small>${n === 1 ? 'מטלה אחת' : `${n} מטלות`}, ${n === 1 ? '' : 'הראשונה '}${l[0].s.label}</small></span>${ic('down')}</button>${laterOn ? `<ul class="nx">${l.map(r => choreRow(r.c, 1)).join('')}</ul>` : ''}</section>`; };
+/* chores for when they are needed wait aside. Whoever sees that it is time says so, and it moves up to today's list for everybody */
+let needOn = false;
+const eleven = () => !!api.demo || chores.some(c => c.onNeed !== undefined);
+const needRow = c => { const id = esc(c.id), w = whoseW(c); return `<li class="row"><div class="rl"><button class="rm" data-act="chore" data-id="${id}" data-k="c${id}"><span class="nm">${esc(c.name)}</span><span class="lsub"><span class="sub">${[stat(c).label, w].filter(Boolean).join(', ')}</span></span></button><button class="ndb" data-act="need" data-v="1" data-id="${id}" data-k="nd${id}" aria-label="צריך עכשיו: ${esc(c.name)}">צריך עכשיו</button>${ckBtn(c, false, '', c.name)}</div>${tray(c.id)}</li>`; };
+const needBox = l => !l.length ? '' : `<section class="ltr${needOn ? ' on' : ''}"><button data-act="needbox" data-k="needbox" aria-expanded="${needOn}"><span class="ltp" aria-hidden="true">${l.slice(0, 3).map(r => `<i class="w-${roomOf(r.c)}">${emo(r.c.icon || guessIcon(r.c.name))}</i>`).join('')}</span><span class="ltt"><b>כשצריך</b><small>${l.length === 1 ? 'מטלה אחת' : `${l.length} מטלות`}, בלי תאריך</small></span>${ic('down')}</button>${needOn ? `<ul class="nx">${l.map(r => needRow(r.c)).join('')}</ul>` : ''}</section>`;
 /* the bell: everything somebody wants to tell me, so the home screen keeps to the chores */
 const bellHtml = () => { const c = gotCheers(); return startHtml() + waitingHtml() + bonusHtml() + notesHtml() + (c ? `<div class="gots">${c}</div>` : ''); };
 const bellIds = () => [...notes.filter(n => !n.seenAt).map(n => n.id), ...(isParent() ? logs.filter(waiting).map(l => 'w' + l.id) : []), ...(adult() ? logs.filter(l => l.bonus === null && !waiting(l)).map(l => 'b' + l.id) : []), ...(friends || []).filter(f => f.got).map(f => 'f' + f.id + f.got), ...freshMail().map(m => 'm' + m.id), (nextStep().match(/data-v="(\w+)" aria-label="לא עכשיו"/) || [])[1]].filter(Boolean);
@@ -46,6 +51,7 @@ function weekHtml(who) {
   const T = today(), end = shift(T, 6), by = new Map(many(7, i => [shift(T, i), []])), daily = [], mineOf = w => !who || w.includes(who); let open = 0;
   const line = (act, x, name, w, sub = '') => { const of = w.length && people().length > 1 && !who ? `של ${esc(nameOf(w) === 'ביחד' ? 'שניכם' : nameOf(w))}` : ''; return `<li class="row"><div class="rl"><button class="rm" data-act="${act}" data-id="${esc(x.id)}"><span class="nm">${esc(name)}</span>${of || sub ? `<span class="sub">${[sub, of].filter(Boolean).join(', ')}</span>` : ''}</button>${w.length && !who && people().length > 1 ? faces(w) : ''}</div></li>`; };
   for (const c of active(chores)) {
+    if (c.onNeed) { if (stat(c).due) { if (who && !c.forWho.length) open++; else if (mineOf(c.forWho)) by.get(T).push(choreRow(c)); } continue; }
     const s = stat(c), r = (c.rotate || []).filter(id => memberOf(id) && !memberOf(id).archivedAt), at = Math.max(0, r.indexOf(c.forWho[0]));
     if (who && !c.forWho.length) { if (s.due || choreDue(c) <= end) open++; continue; }
     if (Number(c.everyDays) === 1) { if (mineOf(c.forWho) || r.includes(who)) daily.push(s.due ? choreRow(c) : line('chore', c, c.name, c.forWho, s.left > 1 ? s.label : 'להיום נעשה')); continue; }
@@ -103,7 +109,8 @@ async function savePlan(d) {
   if (await run(() => write(['chores'], async () => { if (add.length) await api.insert('chores', firstChores(add, six()).map(x => ({...x, homeId: home.id}))); await Promise.all(out.map(c => api.update('chores', c.id, {archivedAt: new Date().toISOString()}))); }))) { done('starters'); close_(); render(); }
 }
 const PLAN_ACT = {
-  filter: () => open_({type: 'filter'}), unfilter: () => { span = 'day'; ACT.mine(''); }, later: () => { laterOn = !laterOn; render(); }, donebox: () => { doneOn = !doneOn; render(); },
+  filter: () => open_({type: 'filter'}), unfilter: () => { span = 'day'; ACT.mine(''); }, needbox: () => { needOn = !needOn; render(); },
+  need: (v, id) => run(async () => { const c = chores.find(x => x.id === id), on = v === '1', set = x => write(['chores'], () => api.needChore(id, x)); await set(on); if (draft) close_(); toast(on ? `״${c.name}״ מחכה עכשיו ברשימה` : `״${c.name}״ חזר לכשצריך`, () => set(!on)); }), later: () => { laterOn = !laterOn; render(); }, donebox: () => { doneOn = !doneOn; render(); },
   bell: () => { open_({type: 'bell'}); render(); },
   span: v => { span = v; pick = null; render(); },
   pref: (v, id, n) => { const k = n.dataset.f; LS.set('habayit.' + k, v || null); paintMode(); if (k === 'lite') { pick = null; cache.delete('#list'); if (lite()) { room = null; clearTimeout(folk.timer); } else { folk.key = ''; wake3(); } } if (draft) paintSheet(); render(); },

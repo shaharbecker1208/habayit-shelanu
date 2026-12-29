@@ -12,7 +12,7 @@ q.execute(pathlib.Path(__file__).parent.parent.joinpath('supabase/schema.sql').r
 q.execute("drop schema if exists cron cascade; create schema cron; create table cron.job_run_details(end_time timestamptz); create function cron.schedule(text,text,text) returns bigint language sql as 'select 1::bigint'")
 q.execute("drop schema if exists net cascade; create schema net; create table net.sent(id bigserial, url text, body jsonb); create table net._http_response(id bigint, status_code int, content text)")
 q.execute("create function net.http_post(url text, body jsonb default '{}', params jsonb default '{}', headers jsonb default '{}', timeout_milliseconds int default 1) returns bigint language sql as 'insert into net.sent(url, body) values($1, $2) returning id'")
-for f in ('2-friends', '3-reminders-team', '4-allowance', '5-together', '6-events-times', '7-inbox', '8-rooms', '9-weekday', '10-own-look') * 2:  # twice: they must be safe to run again. pgserver has no time zone files
+for f in ('2-friends', '3-reminders-team', '4-allowance', '5-together', '6-events-times', '7-inbox', '8-rooms', '9-weekday', '10-own-look', '11-when-needed') * 2:  # twice: they must be safe to run again. pgserver has no time zone files
     q.execute(pathlib.Path(__file__).parent.parent.joinpath(f'supabase/{f}.sql').read_text(encoding='utf8').replace('Asia/Jerusalem', 'UTC').replace('create extension', '-- '))
 U = {n: f'00000000-0000-0000-0000-00000000000{i}' for i, n in enumerate(['mom', 'dad', 'kid', 'stranger'], 1)}
 for u in U.values(): q.execute('insert into auth.users values(%s)', [u])
@@ -204,6 +204,17 @@ sh = as_('mom', "insert into chores(home_id,name,every_days,on_day,base_done) va
 sw = lambda d: q.execute('select chore_waits(c, %s) from chores c where id=%s', [d, sh]).fetchone()[0]
 ok('sheets wait on Friday, not before', not sw('2026-12-24') and sw('2026-12-25') and sw('2026-12-27')); no('no eighth day', 'mom', 'update chores set on_day=7 where id=%s', [sh]); no('kid cannot set a day', 'kid', 'update chores set on_day=1 where id=%s returning id', [sh]); no('next_due is closed', 'mom', "select next_due('2026-12-18',7,5)")
 q.execute('delete from chores where id=%s', [sh])
+# part 11: a chore for when it is needed
+nc = as_('mom', "insert into chores(home_id,name,on_need) values(%s,'Bins',true) returning id", [h])[0][0]; rg = as_('mom', "insert into chores(home_id,name) values(%s,'Regular') returning id", [h])[0][0]
+nw = lambda i=None: q.execute('select chore_waits(c, current_date) from chores c where id=%s', [i or nc]).fetchone()[0]
+need = 'select need_chore(%s,%s)'
+ok('it waits aside, a regular one waits as before', not nw() and nw(rg)); as_('kid', need, [nc, True]); ok('a child says it is needed', nw())
+as_('kid', need, [nc, False]); ok('and takes it back', not nw()); as_('dad', need, [nc, True])
+lg = as_('dad', "insert into log(home_id,kind,chore_id,title,who,date) values(%s,'chore',%s,'Bins',%s,current_date) returning id", [h, nc, [m['Dad']]])[0][0]
+ok('done: aside again', not nw()); as_('dad', 'delete from log where id=%s', [lg]); ok('undone: waiting again', nw())
+as_('dad', "insert into log(home_id,kind,chore_id,title,who,date) values(%s,'chore',%s,'Bins',%s,current_date)", [h, nc, [m['Dad']]]); as_('mom', need, [nc, True]); ok('needed twice in one day', nw())
+no('a stranger cannot', 'stranger', need, [nc, True]); no('nor someone signed out', None, need, [nc, True]); no('not on a regular chore', 'mom', need, [rg, True]); no('the time is not written directly', 'mom', 'update chores set needed_at=now() where id=%s', [nc]); no('a child does not change the kind', 'kid', 'update chores set on_need=false where id=%s returning id', [nc])
+q.execute('delete from chores where id = any(%s)', [[nc, rg]]); q.execute("delete from log where title='Bins'")
 # part 8: the shape of the house
 up = 'update homes set rooms=%s where id=%s'; J = json.dumps
 ok('an adult arranges the house', as_('mom', up, [J([{'k': 'bed', 'n': 'של נועה'}, {'k': 'living', 'n': ''}]), h]) == 1 and as_('kid', 'select rooms from homes')[0][0][0]['n'] == 'של נועה')
@@ -211,7 +222,7 @@ for x in ('kid', 'stranger', None): no(f'{x} cannot', x, up + ' returning id', [
 for w in ([{'k': 'bed'}], [{'k': 'bed'}, {'k': 'bed'}], [{'k': 'bed'}, {'k': '<b>'}], [{'k': 'bed'}, {'k': 'bath', 'n': 'x' * 21}], [{'k': 'bed'}, {'k': 'bath', 'z': 1}], {'k': 'bed'}, 'x', [1, 2], [{'k': f'r{i}'} for i in range(10)]): no(f'bad rooms {str(w)[:40]}', 'mom', up, [J(w), h])
 ok('back to the usual house', as_('mom', up, [None, h]) == 1)
 as_('dad', "update members set archived_at=now() where id=%s", [m['Kid']]); ok('removed member loses access', not as_('kid', 'select * from homes'))
-COLS = dict(homes=('', 'name task_points share team_mode team_points kudos_first rooms'), members=('home_id name kind color look sort parent', 'name kind color look archived_at parent'), chores=('id home_id name icon room every_days points rotate for_who base_done times on_day', 'name icon room every_days points for_who base_done archived_at times on_day'),
+COLS = dict(homes=('', 'name task_points share team_mode team_points kudos_first rooms'), members=('home_id name kind color look sort parent', 'name kind color look archived_at parent'), chores=('id home_id name icon room every_days points rotate for_who base_done times on_day on_need', 'name icon room every_days points for_who base_done archived_at times on_day on_need'),
   events=('id home_id title pic date', 'title pic date archived_at'), tasks=('id home_id title date for_who event_id', 'title for_who archived_at'), log=('id home_id kind chore_id task_id title who date points created_at', 'kind chore_id task_id title who date points'),
   groceries=('id home_id name qty note cat got got_at added_by created_at', 'name qty note cat got got_at'), usuals=('home_id name count', 'home_id name count'))
 for x, (i, u) in COLS.items():

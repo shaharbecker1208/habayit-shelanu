@@ -14,9 +14,11 @@ function typeDays(el) {
 document.addEventListener('focusin', e => { if (e.target.id === 'd-every') setTimeout(() => e.target.select()); });
 document.addEventListener('focusout', e => { if (e.target.id === 'd-every' && draft?.every) e.target.value = draft.every; });
 const whenFld = () => (Number(draft.every) === 1 && six() ? `<h3 class="f3">כמה פעמים ביום?</h3>${seg('times', [[1, 'פעם אחת'], [2, 'פעמיים'], [3, '3'], [4, '4']])}` : '') + dayFld() + startFld();
-const freqFld = () => { const cur = draft.type === 'task' ? 'once' : draft.far || !usualFreq(draft.every) ? 'x' : String(draft.every);
-  return fld('כל כמה זמן?', `<div class="seg fq" role="group">${[...(draft.id ? [] : [['once', 'פעם אחת']]), ...FREQ, ['x', 'אחר']].map(([v, l]) => `<button data-act="freq" data-v="${v}" data-k="fq${v}" aria-pressed="${cur === String(v)}">${l}</button>`).join('')}</div>`
-    + (cur === 'x' ? `<div class="step" style="margin-top:12px"><button data-act="step" data-v="1" data-k="s+" aria-label="עוד יום">+</button><label><span>כל</span><input id="d-every" data-f="every" data-k="every" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" aria-label="כל כמה ימים" value="${draft.every}"><span id="every-w">${dayWord(draft.every)}</span></label><button data-act="step" data-v="-1" data-k="s-" aria-label="פחות יום">−</button></div>` : '')); };
+const freqFld = () => { const cur = draft.type === 'task' ? 'once' : draft.onNeed ? 'need' : draft.far || !usualFreq(draft.every) ? 'x' : String(draft.every);
+  return fld('כל כמה זמן?', `<div class="seg fq" role="group">${[...(draft.id ? [] : [['once', 'פעם אחת']]), ...FREQ, ...(eleven() ? [['need', 'כשצריך']] : []), ['x', 'אחר']].map(([v, l]) => `<button data-act="freq" data-v="${v}" data-k="fq${v}" aria-pressed="${cur === String(v)}">${l}</button>`).join('')}</div>`
+    + (cur === 'x' ? `<div class="step" style="margin-top:12px"><button data-act="step" data-v="1" data-k="s+" aria-label="עוד יום">+</button><label><span>כל</span><input id="d-every" data-f="every" data-k="every" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" aria-label="כל כמה ימים" value="${draft.every}"><span id="every-w">${dayWord(draft.every)}</span></label><button data-act="step" data-v="-1" data-k="s-" aria-label="פחות יום">−</button></div>` : cur === 'need' ? needNote() : '')); };
+/* waiting right now? then here is also where to say it isn't needed after all */
+const needNote = () => { const c = draft.id && chores.find(x => x.id === draft.id), on = c && c.onNeed && needed(c); return `<p class="note">${on ? 'מחכה עכשיו ברשימה.' : 'בלי תאריך ובלי איחור. מחכה בצד, ועולה לרשימה כשלוחצים ״צריך עכשיו״.'}</p>${on ? `<button class="link" data-act="need" data-v="" data-id="${esc(c.id)}" data-k="unneed">כבר לא צריך</button>` : ''}`; };
 const optText = {
   who: () => { const d = draft, n = l => l.map(id => esc(memberOf(id)?.name || '')).join(', '); return d.own === 'turn' ? d.rotate.length ? `בתורות: ${n(d.rotate)}` : 'בתורות' : d.forWho.length ? n(d.forWho) : d.own === 'some' ? 'בוחרים מי' : 'של כולם'; },
   when: () => { const d = draft, T = today(), n = nextAt(d), many_ = Number(d.every) === 1 && d.times > 1 ? `${timesW(d.times)} ביום, ` : ''; return many_ + (weekly(d.every) && d.day !== '' ? `ב${dayW(Number(d.day))}` : !n || n < T ? 'מחכה עכשיו' : n === T ? 'מהיום' : n === shift(T, 1) ? 'ממחר' : fmt(n)); },
@@ -28,7 +30,7 @@ const FORM_SHEETS = {
   task: () => [draft.id ? 'עריכת משימה' : 'מה להוסיף?', inp('name', 'מה צריך לעשות?', 'maxlength="80" placeholder="למשל: לאסוף חבילה"') + (draft.id ? '' : freqFld()) + `<div class="fold">${whoRow()}</div>` + pastBtn(), 1],
   chore: () => { const id = draft.id, n = id ? logs.filter(l => l.choreId === id).length : 0, x = `data-id="${esc(id || '')}" data-v="${esc(id || '')}"`;
     return [id ? 'עריכת מטלה' : 'מה להוסיף?', inp('name', 'מה צריך לעשות?', 'maxlength="60" placeholder="למשל: להשקות עציצים"') + freqFld() + `<div class="fold">${whoRow()}`
-      + optRow('when', 'מתי?', optText.when(), whenFld)
+      + (draft.onNeed ? '' : optRow('when', 'מתי?', optText.when(), whenFld))
       + (draft.all ? optRow('room', 'איפה בבית?', optText.room(), roomFld) + optRow('points', 'כמה זה שווה?', optText.points(), () => seg('points', LEVEL)) + optRow('icon', 'סמל', optText.icon(), () => seg('icon', Object.keys(EMO).map((e, i) => [e, emo(e), `aria-label="${EMO_HE[i]}"`]), 'icons')) : '') + '</div>'
       + `<button class="link moreb" data-act="all" data-k="all" aria-expanded="${!!draft.all}">${draft.all ? 'פחות אפשרויות' : 'עוד אפשרויות'}</button>`
       + (id ? !draft.all ? '' : `<div class="mns">${reminders ? menuRow('remind', 'bell', 'תזכורת למטלה', x) : ''}${reminders && adult() && reachable().length > 1 ? menuRow('nudge', 'mail', 'להזכיר למישהו עכשיו', x) : ''}${n ? menuRow('history', 'cal', 'מתי עשינו את זה', x, n > 1 ? `${n} פעמים עד היום` : '') : ''}${menuRow('add-log', 'check', 'לרשום שכבר נעשה', x)}</div>` : pastBtn()), 1]; },
@@ -71,6 +73,7 @@ const FORM_ACT = {
   opt: v => { draft.open = draft.open === v ? '' : v; paintSheet(); $('#dlg .opt.on')?.scrollIntoView({block: 'nearest', behavior: calmMotion() ? 'auto' : 'smooth'}); },
   all: () => { draft.all = !draft.all; if (!draft.all && ['room', 'points', 'icon'].includes(draft.open)) draft.open = ''; paintSheet(); },
   freq: v => { if (v === 'once') { if (draft.type !== 'task') ACT.kind('task'); return; } if (draft.type === 'task') ACT.kind('chore'); if (draft.type !== 'chore') return;
+    draft.onNeed = v === 'need'; if (draft.onNeed) { draft.far = false; if (draft.open === 'when') draft.open = ''; return paintSheet(); }
     draft.far = v === 'x'; if (v !== 'x') draft.every = Number(v); else if (usualFreq(draft.every)) draft.every = 3; if (draft.day != null && draft.day !== '') draft.start = naturalStart(draft); paintSheet(); },
   sub: v => open_({type: v, back: draft, ...(v === 'homeset' ? {title: home.name, tp: taskPts()} : {})}), cancel: () => close_(), stay: () => {}
 };

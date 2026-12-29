@@ -319,6 +319,7 @@ main .usual button,main .seg button{background:var(--soft)}main h2{font-size:24p
 .rm{display:block;padding:9px 0;min-height:56px}.nm{font-size:20px;line-height:1.2}.rb .sub{color:#1d1d1fb8}
 .rb .tray{background:#ffffffa8;margin-inline-start:-110px;position:relative;z-index:2;border-radius:16px}
 .ck{border:0;width:46px;height:46px}.ck svg:not(.i){width:46px;height:46px;overflow:visible}.ck circle{fill:#ffffffb3;stroke:#1d1d1f;stroke-opacity:.32;stroke-width:1.8}.ck path{fill:none}.ck:not(.on,.open) path{stroke:#fff;stroke-width:3;stroke-linecap:round}.ck:hover circle{fill:#fff;stroke-opacity:.8}.ck.on{width:38px;height:38px;margin:4px}.ck.on svg.i{width:22px;height:22px;stroke-width:2.6}
+.ndb{flex:none;min-height:44px;padding:0 14px;border-radius:22px;background:#ffd23f;color:#1d1d1f;font:600 15px/1.1 var(--h)}@media(max-width:360px){.ndb{padding:0 10px;font-size:14px}}
 .nx .ck circle{fill:none}.nx .nm{font-weight:500}.did .nm{font-weight:500}.did .rl{gap:12px}
 .faces{display:flex;flex:none}.face{width:36px;height:36px;border-radius:50%;overflow:hidden;background:#fff}.face+.face{margin-inline-start:-12px}
 .said{display:flex;align-items:center;flex:none}.said .pic{width:24px;height:24px}.said button{width:44px;height:44px;display:grid;place-items:center;color:var(--mute)}.said button svg.i{width:23px;height:23px}
@@ -511,7 +512,7 @@ textarea{width:100%;border-radius:16px;border:1.5px solid var(--line);background
 .scr{margin-top:12px}.sec+.scr{margin-top:0}.scr .ltp i{background:#fff}.scb{padding:6px 16px 16px;animation:drop .3s}.scb ul{padding:0}.scb .sec{margin:18px 0 0}.scb .wkb{margin:4px 0 0}.scb #friends .sh{display:none}.scb .btn.q{background:#fff}.scr+.sec{margin-top:26px}
 #dlg .db:last-child{padding-bottom:calc(26px + var(--safe-b))}
 .ltr:last-child{margin-bottom:26px}.scr{scroll-margin-top:16px}
-.dnb .ltp i{background:#d5f2e2;color:#17694a}.ltr+.ltr{margin-top:12px}
+.dnb .ltp i{background:#d5f2e2;color:#17694a}.ltr+.ltr{margin-top:12px}.ltr+.sec{margin-top:34px}
 
 /* ---------- the clay house: one canvas fixed behind the page. The page scrolls by itself, and its white sheet slides over the house until only the list is left ---------- */
 #stage{position:fixed;inset:0 0 auto;z-index:0;overflow:hidden;pointer-events:none;direction:ltr;background:linear-gradient(var(--s1),var(--s2));transition:background .6s}
