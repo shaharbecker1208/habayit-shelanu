@@ -98,9 +98,9 @@ function tray(id) {
   if (pick?.id !== id) return '';
   const w = pick.when, kid = !adult(), p = kid ? [me(), ...(teamOn() ? kids().filter(m => m.id !== me()?.id) : [])].filter(Boolean) : order(), two = p.length === 2, shown = kid && !pick.multi ? p.slice(0, 1) : p;
   const btn = (ids, l, act, on) => `<button class="${pick.multi && !on ? 'off' : ''}" style="${bg(ids)}" data-act="${act}" data-v="${ids.join()}" data-k="did${ids.join()}" ${pick.multi ? `aria-pressed="${on}"` : ''}>${esc(l)}</button>`;
-  return `<div class="tray"><h3>${pick.multi ? 'מי היה שותף?' : 'מי עשה את זה?'}<span class="pb">${worth(id)}${ic('bub')}</span></h3><div class="whos ${two ? '' : 'many'}">${shown.map(m => btn([m.id], m.name, pick.multi ? 'mark' : 'did', pick.who.includes(m.id))).join('')}${two ? btn(p.map(m => m.id), 'ביחד', 'did') : ''}</div>${teamOn() ? `<p class="note">${home.teamMode === 'auto' ? `ילדים שעושים ביחד מקבלים עוד ${ptsW(home.teamPoints)} כל אחד` : 'ילדים עשו ביחד? ההורים יכולים להוסיף בונוס'}</p>` : ''}
-  <div class="seg">${p.length > 2 ? pick.multi ? `<button aria-pressed="true" data-act="did" data-v="${pick.who.join()}" data-k="ok" ${pick.who.length ? '' : 'disabled'}>${ic('check')}סימון</button>` : '<button data-act="multi" data-k="multi">כמה ביחד</button>' : ''}${[['0', 'היום'], ['1', 'אתמול'], ...(adult() ? [['d', 'תאריך אחר']] : [])].map(([v, l]) => `<button aria-pressed="${w === v}" data-act="when" data-v="${v}" data-k="w${v}">${l}</button>`).join('')}</div>
-  ${w === 'd' ? `<input type="date" id="pick-date" aria-label="תאריך" style="margin-top:10px" max="${today()}" value="${esc(pick.date)}">` : ''}<button class="link" data-act="pick" data-id="${esc(id)}" data-k="nopick">ביטול</button></div>`;
+  return `<div class="tray"><h3>מתי?<span class="pb">${worth(id)}${ic('bub')}</span></h3><div class="seg">${[['0', 'היום'], ['1', 'אתמול'], ...(adult() ? [['d', 'תאריך אחר']] : [])].map(([v, l]) => `<button aria-pressed="${w === v}" data-act="when" data-v="${v}" data-k="w${v}">${l}</button>`).join('')}</div>
+  ${w === 'd' ? `<input type="date" id="pick-date" aria-label="תאריך" style="margin-top:10px" max="${today()}" value="${esc(pick.date)}">` : ''}<h3 class="who2">${pick.multi ? 'מי היה שותף?' : 'מי עשה את זה?'}</h3><div class="whos ${two ? '' : 'many'}">${shown.map(m => btn([m.id], m.name, pick.multi ? 'mark' : 'did', pick.who.includes(m.id))).join('')}${two ? btn(p.map(m => m.id), 'ביחד', 'did') : ''}</div>${teamOn() ? `<p class="note">${home.teamMode === 'auto' ? `ילדים שעושים ביחד מקבלים עוד ${ptsW(home.teamPoints)} כל אחד` : 'ילדים עשו ביחד? ההורים יכולים להוסיף בונוס'}</p>` : ''}
+  ${p.length > 2 ? `<div class="seg">${pick.multi ? `<button aria-pressed="true" data-act="did" data-v="${pick.who.join()}" data-k="ok" ${pick.who.length ? '' : 'disabled'}>${ic('check')}סימון</button>` : '<button data-act="multi" data-k="multi">כמה ביחד</button>'}</div>` : ''}<button class="link" data-act="pick" data-id="${esc(id)}" data-k="nopick">ביטול</button></div>`;
 }
 const whoseW = x => x.rotate?.length ? `התור של ${esc(nameOf(x.forWho))}` : x.forWho.length > 2 ? `של ${x.forWho.length} מכם` : x.forWho.length && people().length > 1 ? `של ${esc(nameOf(x.forWho) === 'ביחד' ? 'שניכם' : nameOf(x.forWho))}` : '';
 const SOAP = '<svg viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="21"/><path d="M10 20a14 14 0 0 1 9-9"/></svg>';
@@ -250,7 +250,7 @@ async function doneIt(c, t, who, date, quick, big = true) {
   const id = uid(), x = c || t, pts = c ? c.points : taskPts();
   await write(DONE, () => api.insert('log', {id, homeId: home.id, kind: c ? 'chore' : 'task', choreId: c?.id || null, taskId: t?.id || null, title: x.name || x.title, who, date, points: pts}));
   const l = logs.find(z => z.id === id), team = l && waiting(l) ? '. הבועות בדרך' : l?.bonus > 0 ? `. עבודת צוות! עוד ${ptsW(l.bonus)} לכל ילד` : l?.bonus === null && !adult() ? '. ההורים יחליטו על בונוס' : '';
-  toast(x.name || x.title, () => write(DONE, () => api.remove('log', id)), {over: big, small: !big && !team, other: quick ? () => openPick(x.id) : null, sub: `${ptsW(pts)} ל${who.length > 1 ? 'כל אחד' : nameOf(who)}${team}`});
+  toast(x.name || x.title, () => write(DONE, () => api.remove('log', id)), {over: big, small: !big && !team, other: quick ? () => openFix(id) : null, sub: `${ptsW(pts)} ל${who.length > 1 ? 'כל אחד' : nameOf(who)}${team}`});
 }
 const logBack = l => ({id: l.id, homeId: l.homeId, kind: l.kind, choreId: l.choreId, taskId: l.taskId, title: l.title, who: l.who, date: l.date, points: l.points, createdAt: l.createdAt});
 async function removeLog(l) { await write(DONE, () => api.remove('log', l.id)); toast('הרישום נמחק', () => write(DONE, () => api.insert('log', logBack(l)))); }
@@ -319,7 +319,7 @@ function paintSheet() {
   const del = draft.id && ['chore', 'task', 'log', 'item', 'member', 'remind', 'event'].includes(draft.type) && !(draft.type === 'member' && (!adult() || draft.id === me()?.id));
   const a = document.activeElement, k = d.contains(a) && a.dataset.k;
   d.setAttribute('aria-label', title.replace(/<[^>]*>/g, ' ').trim());
-  draft.hasSave = !!save; const saveW = save && (MORE_SAVE[draft.type] ? MORE_SAVE[draft.type] : draft.id || ['homeset', 'password'].includes(draft.type) ? 'שמירה' : 'הוספה'), was = d.open;
+  draft.hasSave = !!save; const saveW = save && (MORE_SAVE[draft.type] ? MORE_SAVE[draft.type] : draft.id || ['fix', 'homeset', 'password'].includes(draft.type) ? 'שמירה' : 'הוספה'), was = d.open;
   d.innerHTML = `${sheetHead(title)}<div class="db">${body}${del ? `<button class="btn del" data-act="del" data-k="fdel">${draft.type === 'member' ? 'להסיר מהבית' : 'מחיקה'}</button>` : ''}${draft.err ? `<p class="err" role="alert">${esc(draft.err)}</p>` : ''}</div>${sheetFoot(draft, saveW)}`;
   if (draft.type === 'history') paintHist();
   if (!d.open) {
@@ -336,7 +336,7 @@ const startOf = c => { const next = c.lastDone ? choreDue(c) : '', day = c.onDay
 const newLog = (id, back) => ({type: 'log', ref: id || '', name: '', who: [me()?.id || people()[0]?.id], date: today(), points: chores.find(x => x.id === id)?.points || 1, back});
 
 async function save() {
-  if (draft.type === 'contact') return saveMessage(draft); if (draft.type === 'rooms') return saveRooms(draft); if (PLAN_SAVE[draft.type]) return savePlan(draft); if (draft.type === 'event') return saveEvent(draft);
+  if (draft.type === 'contact') return saveMessage(draft); if (draft.type === 'fix') return saveFix(draft); if (draft.type === 'rooms') return saveRooms(draft); if (PLAN_SAVE[draft.type]) return savePlan(draft); if (draft.type === 'event') return saveEvent(draft);
   const d = draft, bad = m => { d.err = m; paintSheet(); }, nm = clean(d.name), H = home.id;
   if (d.type === 'homeset') {
     if (!adult() || await run(() => write(['homes'], () => api.update('homes', H, {name: clean(d.title) || 'הבית שלנו', taskPoints: Number(d.tp)})))) { close_(); toast('נשמר'); }

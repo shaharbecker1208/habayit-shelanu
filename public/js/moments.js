@@ -38,7 +38,7 @@ function backBubble(undo, other, still) {
   const wait = () => { time.pause(); up?.pause(); }, on = () => { if (!b.matches(':focus-visible,:hover')) { time.play(); up?.play(); } };
   b.onpointerenter = b.onfocus = wait; b.onpointerleave = b.onblur = on;
   const gone = backOff = () => { if (backOff === gone) backOff = null; time.onfinish = null; time.cancel(); b.remove(); c?.remove(); };
-  if (c) { c.onpointerenter = c.onfocus = wait; c.onpointerleave = c.onblur = on; c.onclick = async e => { e.stopPropagation(); if (busy) return; gone(); busy = true; try { if (await run(undo)) other(); } finally { busy = false; } }; }
+  if (c) { c.onpointerenter = c.onfocus = wait; c.onpointerleave = c.onblur = on; c.onclick = async e => { e.stopPropagation(); if (busy) return; gone(); busy = true; try { await other(); } finally { busy = false; } }; }
   time.onfinish = () => { if (!still) burst(b, '#cfeafb'); gone(); };
   b.onclick = async e => { e.stopPropagation(); if (busy) return; if (!still) burst(b, '#38a3e0'); gone(); busy = true; try { if (await run(undo)) toast('כאילו לא קרה'); } finally { busy = false; } };
 }

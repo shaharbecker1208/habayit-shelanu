@@ -81,7 +81,7 @@ main{padding-bottom:calc(116px + var(--safe-b));display:flex;flex-direction:colu
 .tray{background:var(--soft);border-radius:22px;padding:14px;margin-bottom:14px;animation:drop .22s ease-out}
 @keyframes drop{from{opacity:0;transform:translateY(-8px)}}
 .tray h3{font-size:17px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
-.whos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tray .who2{margin-top:18px}.whos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .whos button{border-radius:18px;padding:14px 6px;text-align:center;font:600 17px/1.1 var(--h);min-height:60px;transition:transform .12s;overflow-wrap:anywhere}
 .whos button:active{transform:scale(.95)}
 .whos.sel button[aria-pressed=true]{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--ink)}

@@ -26,7 +26,24 @@ const optText = {
 };
 const whoRow = () => people().length < 2 ? '' : optRow('who', 'של מי?', optText.who(), () => draft.type === 'chore' && more() ? turnFld() : forFld());
 const menuRow = (act, i, l, x = '', sub = '') => `<button class="menu" data-act="${act}" ${x}>${ic(i)}<span>${l}${sub ? `<small>${sub}</small>` : ''}</span></button>`;
+/* who and when, after a quick tick: opens on what was written, any order, and nothing changes until it is saved */
+const openFix = id => { const l = logs.find(x => x.id === id), T = today(); if (l) open_({type: 'fix', log: id, title: l.title, who: l.who.slice(), date: l.date, w: l.date === T ? '0' : l.date === shift(T, -1) ? '1' : 'd', multi: people().length > 2 && l.who.length > 1}); };
+function fixFld() {
+  const d = draft, all = people().map(m => m.id), p = adult() ? order() : [me(), ...(teamOn() ? kids().filter(m => m.id !== me()?.id) : [])].filter(Boolean), two = all.length === 2 && p.length === 2, same = l => l.length === d.who.length && l.every(i => d.who.includes(i));
+  const b = (ids, l, on) => `<button style="${bg(ids)}" data-act="fwho" data-v="${ids.join()}" data-k="fw${ids.join()}" aria-pressed="${on}">${esc(l)}</button>`;
+  return (p.length < 2 ? '' : fld(d.multi ? 'מי היה שותף?' : 'מי עשה את זה?', `<div class="whos many sel" style="grid-template-columns:repeat(auto-fit,minmax(92px,1fr))" role="group">${p.map(m => b([m.id], m.name, d.multi ? d.who.includes(m.id) : same([m.id]))).join('')}${two ? b(all, 'ביחד', same(all)) : ''}</div>${p.length > 2 || p.length === 2 && !two ? `<div class="seg" style="margin-top:14px"><button data-act="fmulti" data-k="fmulti" aria-pressed="${!!d.multi}">כמה ביחד</button></div>` : ''}`))
+    + fld('מתי?', `<div class="seg" role="group">${[['0', 'היום'], ['1', 'אתמול'], ...(adult() ? [['d', 'תאריך אחר']] : [])].map(([v, l]) => `<button data-act="fwhen" data-v="${v}" data-k="fd${v}" aria-pressed="${d.w === v}">${l}</button>`).join('')}</div>${d.w === 'd' ? `<input type="date" data-f="date" data-k="fdate" aria-label="תאריך" style="margin-top:12px" max="${today()}" value="${esc(d.date)}">` : ''}`);
+}
+async function saveFix(d) {
+  const bad = m => { d.err = m; paintSheet(); }, l = logs.find(x => x.id === d.log); if (!l) return close_();
+  if (!d.who.length) return bad('בוחרים מי עשה את זה.'); if (!d.date || d.date > today()) return bad('צריך תאריך שכבר היה.');
+  if (!dirty(d)) return close_();
+  /* a child may add and take back their own, not edit: so theirs is written again, and only then the first one goes */
+  if (!await run(() => write(DONE, async () => { if (adult()) return api.update('log', l.id, {who: d.who, date: d.date}); await api.insert('log', {...logBack(l), id: uid(), who: d.who, date: d.date}); await api.remove('log', l.id); }))) return;
+  close_(); if (openCount()) $('#yay')?.remove(); toast(`עודכן: ${people().length > 1 ? nameOf(d.who) + ', ' : ''}${d.date === today() ? 'היום' : d.date === shift(today(), -1) ? 'אתמול' : fmt(d.date)}`);
+}
 const FORM_SHEETS = {
+  fix: () => [esc(draft.title), fixFld(), 1],
   task: () => [draft.id ? 'עריכת משימה' : 'מה להוסיף?', inp('name', 'מה צריך לעשות?', 'maxlength="80" placeholder="למשל: לאסוף חבילה"') + (draft.id ? '' : freqFld()) + `<div class="fold">${whoRow()}</div>` + pastBtn(), 1],
   chore: () => { const id = draft.id, n = id ? logs.filter(l => l.choreId === id).length : 0, x = `data-id="${esc(id || '')}" data-v="${esc(id || '')}"`;
     return [id ? 'עריכת מטלה' : 'מה להוסיף?', inp('name', 'מה צריך לעשות?', 'maxlength="60" placeholder="למשל: להשקות עציצים"') + freqFld() + `<div class="fold">${whoRow()}`
@@ -47,7 +64,7 @@ const FORM_SHEETS = {
 const pastBtn = () => draft.id ? '' : '<button class="link moreb" data-act="kind" data-v="log" data-k="kindlog">כבר נעשה? לרשום ביצוע מהעבר</button>';
 
 /* ---------- leaving: a word that says where it goes, and a question only when something would be lost ---------- */
-const LOOSE = ['back', 'err', 'sure', 'ask', 'open', 'all', 'far', 'snap', 'sel', 'swap', 'fresh'];
+const LOOSE = ['back', 'err', 'sure', 'ask', 'open', 'all', 'far', 'snap', 'sel', 'swap', 'fresh', 'w', 'multi'];
 const shot = d => JSON.stringify(d, (k, v) => LOOSE.includes(k) ? undefined : v);
 const dirty = d => !d.hasSave ? false : !d.id && ['task', 'chore'].includes(d.type) ? !!clean(d.name) : shot(d) !== d.snap;
 const sheetHead = title => `<div class="dh">${draft.back ? `<button class="wayb" data-act="close" data-k="hback">${ic('back')}חזרה</button>` : ''}<h2>${title}</h2>${draft.back ? '' : `<button class="wayb x" data-act="close" data-k="hx">סגירה${ic('x')}</button>`}</div>`;
@@ -70,6 +87,9 @@ addEventListener('click', () => setTimeout(holdBack, 60));
 addEventListener('popstate', () => { const f = topLayer(); if (!f) return history.back(); f(); setTimeout(holdBack, 60); });
 
 const FORM_ACT = {
+  fwho: v => { const d = draft, ids = v.split(','); if (!d.multi) d.who = ids; else if (adult() || v !== me()?.id) d.who = d.who.includes(v) ? d.who.filter(x => x !== v) : [...d.who, v]; d.err = ''; paintSheet(); },
+  fmulti: () => { const d = draft; d.multi = !d.multi; if (!d.multi && d.who.length > 1) d.who = [d.who.includes(me()?.id) ? me().id : d.who[0]]; paintSheet(); },
+  fwhen: v => { const d = draft; d.w = v; if (v !== 'd') d.date = shift(today(), -v); d.err = ''; paintSheet(); },
   opt: v => { draft.open = draft.open === v ? '' : v; paintSheet(); $('#dlg .opt.on')?.scrollIntoView({block: 'nearest', behavior: calmMotion() ? 'auto' : 'smooth'}); },
   all: () => { draft.all = !draft.all; if (!draft.all && ['room', 'points', 'icon'].includes(draft.open)) draft.open = ''; paintSheet(); },
   freq: v => { if (v === 'once') { if (draft.type !== 'task') ACT.kind('task'); return; } if (draft.type === 'task') ACT.kind('chore'); if (draft.type !== 'chore') return;
